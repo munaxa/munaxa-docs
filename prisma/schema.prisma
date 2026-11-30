@@ -4001,7 +4001,7 @@ model IdentityProvider {
   /// Whether a first-time signer is created at all. Off means federation authenticates people who
   /// already have an account and refuses everybody else, which is what a tenant that provisions
   /// through its own onboarding wants.
-  jitProvisioning Boolean              @default(true) @map("jit_provisioning")
+  jitProvisioning Boolean              @default(false) @map("jit_provisioning")
   enabled         Boolean              @default(false)
   createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
   createdBy       String?              @map("created_by") @db.Uuid

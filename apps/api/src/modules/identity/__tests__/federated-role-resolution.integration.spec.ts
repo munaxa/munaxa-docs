@@ -190,6 +190,8 @@ beforeAll(async () => {
       clientSecret: 'secret',
       domains: ['federated-roles.test'],
       defaultRoleKeys: [MAPPED_KEY],
+      // Off by default since ADR-0011 (R-4); this suite is about what JIT grants when it is on.
+      jitProvisioning: true,
       enabled: true,
     },
   });

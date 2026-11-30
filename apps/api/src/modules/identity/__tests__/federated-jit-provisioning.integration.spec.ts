@@ -5,6 +5,7 @@ import { createSign, generateKeyPairSync } from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { upsertIdentityProviderSchema } from '@edms/contracts';
 import { SystemRole, type TenantId } from '@edms/domain';
 import { uuidv7 } from '@edms/utils';
 
@@ -796,6 +797,26 @@ describe('a refused federated sign-in leaves evidence', () => {
         data: { jitProvisioning: true },
       });
     }
+  });
+});
+
+describe('just-in-time accounts are the administrator’s choice (ADR-0011, R-4)', () => {
+  it('is off unless an administrator turns it on, in the API and in the database', async () => {
+    // One customer is one Munaxa organisation across Docs, Work and School: whoever can add people
+    // to it must not thereby give them Docs accounts. A Docs administrator adds people, or opts in.
+    const body = upsertIdentityProviderSchema.parse({
+      name: 'Munaxa',
+      issuer: 'https://identity.example',
+      discoveryUrl: 'https://identity.example/.well-known/openid-configuration',
+      clientId: 'docs-acme',
+      clientSecret: 'secret',
+      domains: ['acme.example'],
+    });
+    expect(body.jitProvisioning).toBe(false);
+    const [column] = await owner.$queryRaw<{ column_default: string }[]>`
+      select column_default from information_schema.columns
+      where table_name = 'identity_provider' and column_name = 'jit_provisioning'`;
+    expect(column?.column_default).toBe('false');
   });
 });
 
