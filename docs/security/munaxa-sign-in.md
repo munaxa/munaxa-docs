@@ -19,6 +19,13 @@ Munaxa account (Munaxa Identity, its ADR-0008), not with a Docs password.
   creates one (JIT), only when the id token says `email_verified: true`. Munaxa Identity sends
   that only for an address shown to belong to the person (munaxa-identity#34). Otherwise only an
   account already bound to that subject signs in (`EMAIL_NOT_VERIFIED`).
+- **Docs decides who is in Docs.** Just-in-time accounts are off unless a Docs administrator turns
+  them on for the provider (`jitProvisioning`, default `false`; migration
+  `20261203110000_jit_off_by_default` turned it off everywhere). One customer is one Munaxa
+  organisation across Docs, Work and School (munaxa-identity ADR-0011), so being a member of the
+  organisation is not enough: a Docs administrator adds the person on the users page, and their
+  first Munaxa sign-in links that account by its checked address (`NO_ACCOUNT_AND_JIT_OFF`
+  otherwise).
 - **Administrators need a second factor.** The roles that need MFA with a password
   (`TENANT_ADMIN`, `DOCUMENT_CONTROLLER`, `AUDITOR`) need one through Munaxa too, at every
   sign-in and before anything is linked or created: Identity's `acr: "mfa"`, or an `amr` naming a

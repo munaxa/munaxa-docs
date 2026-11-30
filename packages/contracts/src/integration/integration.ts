@@ -259,7 +259,11 @@ export const upsertIdentityProviderSchema = z
       .max(100)
       .default([]),
     defaultRoleKeys: z.array(z.string().trim().min(1).max(80)).max(8).default([]),
-    jitProvisioning: z.boolean().default(true),
+    /**
+     * Create an account on a first sign-in. Off unless the administrator turns it on: one customer
+     * is one Munaxa organisation across products, so membership alone must not open Docs (ADR-0011).
+     */
+    jitProvisioning: z.boolean().default(false),
     enabled: z.boolean().default(false),
   })
   .strict();
