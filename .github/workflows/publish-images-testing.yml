@@ -25,8 +25,7 @@
 #   gates and pins only images from the owner-approved release path.
 #
 # Everything else is the release path's: build and load, verify, scan (HIGH or CRITICAL refuses an
-# image; only the Testing-only D-SSL exception, until it expires, can accept a listed finding),
-# push, pull back by digest, the antivirus probe (clean passes, EICAR blocked) before and after the
+# image), push, pull back by digest, the antivirus probe (clean passes, EICAR blocked) before and after the
 # push, and the release smoke with no AWS session. No registry credential exists; the role is
 # assumed through GitHub OIDC.
 
@@ -234,14 +233,10 @@ jobs:
             org.opencontainers.image.version=${{ env.SHORT }}
             org.opencontainers.image.title=${{ matrix.image }}
 
-      # Permanent gate first; only if it fails, the TEMPORARY Testing-only D-SSL exception (expires
-      # 2026-12-08T00:00:00Z, exact OpenSSL 3.5.9-r2 findings only). An image accepted this way is a
-      # Testing-only image: the platform stack refuses every product image in production while the
-      # exception exists (munaxa-platform infra/aws/stack/dssl-exception.tf).
-      - name: Scan before pushing (SBOM, HIGH and CRITICAL fail; D-SSL Testing exception only)
+      - name: Scan before pushing (SBOM, HIGH and CRITICAL fail)
         env:
           IMAGE: ${{ matrix.image }}
-        run: .github/scripts/scan-image-testing.sh "$REPOSITORY:testing-sha-$SHA" "$IMAGE" image-reports testing
+        run: .github/scripts/scan-image.sh "$REPOSITORY:testing-sha-$SHA" "$IMAGE" image-reports
 
       - name: Keep the SBOM and scan report
         if: always()
