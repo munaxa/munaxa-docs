@@ -13,21 +13,24 @@ import { type CompanySignInState, companySignInAction } from './actions';
 const EMPTY: CompanySignInState = { reason: null };
 
 /**
- * Sign-in through Munaxa Identity: the work address and the organisation, nothing else. The
- * organisation's own sign-in (Munaxa password, Microsoft or Google, with MFA) happens at Identity.
+ * Sign-in through Munaxa Identity. With `oneClick` (this Docs knows the organisation) one button and
+ * nothing to type, like Work and School; otherwise the work address and the organisation. The
+ * person's own sign-in (Munaxa password, Microsoft or Google, with MFA) happens at Identity.
  */
 export function CompanyForm({
   next,
   failed = false,
+  oneClick = false,
 }: {
   next: string;
   failed?: boolean;
+  oneClick?: boolean;
 }): React.ReactNode {
   const translate = useTranslate();
   const [state, action] = useActionState<CompanySignInState, FormData>(companySignInAction, EMPTY);
   const message =
     state.reason === 'NOT_OFFERED'
-      ? translate('auth.federationNotOffered')
+      ? translate(oneClick ? 'auth.federationNotSetUp' : 'auth.federationNotOffered')
       : state.reason === 'UNAVAILABLE'
         ? translate('auth.signInUnavailable')
         : failed
@@ -38,7 +41,9 @@ export function CompanyForm({
     <form action={action} className="flex flex-col gap-6" noValidate>
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold">{translate('auth.signInWithMunaxa')}</h1>
-        <p className="text-muted-foreground text-sm">{translate('auth.signInWithMunaxaHint')}</p>
+        <p className="text-muted-foreground text-sm">
+          {translate(oneClick ? 'auth.signInWithMunaxaOneStep' : 'auth.signInWithMunaxaHint')}
+        </p>
       </header>
 
       {message ? (
@@ -49,19 +54,25 @@ export function CompanyForm({
 
       <input type="hidden" name="next" value={next} />
 
-      <Field label={translate('auth.emailLabel')} required>
-        <Input name="email" type="email" autoComplete="username" required autoFocus />
-      </Field>
+      {oneClick ? (
+        <input type="hidden" name="munaxa" value="1" />
+      ) : (
+        <>
+          <Field label={translate('auth.emailLabel')} required>
+            <Input name="email" type="email" autoComplete="username" required autoFocus />
+          </Field>
 
-      <Field
-        label={translate('auth.organisationLabel')}
-        hint={translate('auth.organisationHint')}
-        required
-      >
-        <Input name="tenant" autoComplete="organization" spellCheck={false} required />
-      </Field>
+          <Field
+            label={translate('auth.organisationLabel')}
+            hint={translate('auth.organisationHint')}
+            required
+          >
+            <Input name="tenant" autoComplete="organization" spellCheck={false} required />
+          </Field>
+        </>
+      )}
 
-      <Submit />
+      <Submit oneClick={oneClick} />
 
       <Link
         className="text-sm underline"
@@ -73,12 +84,14 @@ export function CompanyForm({
   );
 }
 
-function Submit(): React.ReactNode {
+function Submit({ oneClick }: { oneClick: boolean }): React.ReactNode {
   const translate = useTranslate();
   const { pending } = useFormStatus();
   return (
     <Button type="submit" disabled={pending}>
-      {pending ? translate('auth.signingIn') : translate('auth.federationContinue')}
+      {pending
+        ? translate('auth.signingIn')
+        : translate(oneClick ? 'auth.signInWithMunaxaButton' : 'auth.federationContinue')}
     </Button>
   );
 }

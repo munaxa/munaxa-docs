@@ -18,6 +18,13 @@ export interface RateLimitRule {
 export const RATE_LIMIT_RULES: readonly RateLimitRule[] = Object.freeze([
   { name: 'auth.login', windowSeconds: 300, limit: 10, by: ['ip', 'identity'] },
   { name: 'auth.password-reset', windowSeconds: 3_600, limit: 5, by: ['ip', 'identity'] },
+  /**
+   * Starting and finishing a federated sign-in (review L-3, 1 Dec 2026). Starting needs no input
+   * and writes a ten-minute pending authorization to Redis, so an unbounded caller could fill the
+   * cache; the callback exchanges a code with the provider. Per IP, generous for a person who
+   * retries.
+   */
+  { name: 'auth.federation', windowSeconds: 300, limit: 30, by: ['ip'] },
   { name: 'search', windowSeconds: 60, limit: 60, by: ['identity'] },
   { name: 'upload.presign', windowSeconds: 60, limit: 120, by: ['identity', 'tenant'] },
   { name: 'export', windowSeconds: 3_600, limit: 10, by: ['identity', 'tenant'] },
@@ -61,6 +68,18 @@ export interface RouteRule {
 
 export const ROUTE_RULES: readonly RouteRule[] = Object.freeze([
   { method: 'POST', pattern: /^\/auth\/login$/, rule: 'auth.login', credentialSensitive: true },
+  {
+    method: 'GET',
+    pattern: /^\/auth\/federation$/,
+    rule: 'auth.federation',
+    credentialSensitive: true,
+  },
+  {
+    method: 'POST',
+    pattern: /^\/auth\/federation\/callback$/,
+    rule: 'auth.federation',
+    credentialSensitive: true,
+  },
   {
     method: 'POST',
     pattern: /^\/documents\/[^/]+\/signatures$/,

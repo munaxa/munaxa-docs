@@ -12,6 +12,7 @@ import {
 import { requireTransaction } from '../../../core/prisma/unit-of-work';
 import { requireContext } from '../../../core/tenancy/tenant-context';
 import type {
+  MunaxaProviderOutcome,
   IdentityProviderCredential,
   IdentityProviderRecord,
   IdentityProviderRepository,
@@ -97,6 +98,91 @@ export class PrismaIdentityProviderRepository implements IdentityProviderReposit
       select: PROVIDER_FIELDS,
     });
     return toRecord(row);
+  }
+
+  async ensureMunaxa(input: {
+    readonly id: AnyId;
+    readonly issuer: string;
+    readonly discoveryUrl: string;
+    readonly clientId: string;
+  }): Promise<MunaxaProviderOutcome> {
+    const context = requireContext();
+    const transaction = requireTransaction();
+    // One row per tenant (unique `tenant_id`), deleted or not.
+    const row = await transaction.identityProvider.findFirst({
+      where: { tenantId: context.tenantId },
+      select: {
+        id: true,
+        issuer: true,
+        discoveryUrl: true,
+        clientId: true,
+        clientSecret: true,
+        enabled: true,
+        deletedAt: true,
+      },
+    });
+    const forced = {
+      issuer: input.issuer,
+      discoveryUrl: input.discoveryUrl,
+      clientId: input.clientId,
+      // The configured secret is the deployment's and never stored; a secret an administrator
+      // once typed for another provider must not outlive the switch either.
+      clientSecret: '',
+      enabled: true,
+    };
+    if (row === null) {
+      await transaction.identityProvider.create({
+        data: {
+          id: input.id,
+          tenantId: context.tenantId,
+          name: 'Munaxa',
+          ...forced,
+          domains: [],
+          claimMapping: { ...DEFAULT_CLAIM_MAPPING },
+          roleMappings: [],
+          defaultRoleKeys: [],
+          jitProvisioning: false,
+        },
+      });
+      return { id: input.id, change: 'CREATED', before: null };
+    }
+    const current =
+      row.deletedAt === null &&
+      row.issuer === forced.issuer &&
+      row.discoveryUrl === forced.discoveryUrl &&
+      row.clientId === forced.clientId &&
+      row.clientSecret === '' &&
+      row.enabled;
+    if (current) return { id: asId<AnyId>(row.id), change: null, before: null };
+    // Another issuer or client: its subjects mean nothing to Munaxa Identity, so the links made
+    // through it are cut and each person links again by their checked address (review L-2).
+    // Otherwise they would stay bound to a subject Munaxa never sends and be locked out.
+    const repointed = row.issuer !== forced.issuer || row.clientId !== forced.clientId;
+    if (repointed) {
+      await transaction.user.updateMany({
+        where: { identityProviderId: row.id },
+        data: { identityProviderId: null, externalId: null },
+      });
+    }
+    await transaction.identityProvider.update({
+      where: { id: row.id },
+      data: {
+        ...forced,
+        deletedAt: null,
+        deletedBy: null,
+        version: { increment: 1 },
+      },
+    });
+    return {
+      id: asId<AnyId>(row.id),
+      change: repointed ? 'REPOINTED' : 'RESTORED',
+      before: {
+        issuer: row.issuer,
+        clientId: row.clientId,
+        enabled: row.enabled,
+        deleted: row.deletedAt !== null,
+      },
+    };
   }
 
   async remove(id: AnyId, at: Date): Promise<void> {

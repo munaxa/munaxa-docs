@@ -8,6 +8,7 @@ import {
   type UserId,
   AuditOutcome,
   AuditSubjectType,
+  DEFAULT_CLAIM_MAPPING,
   DocsFeature,
   MFA_REQUIRED_ROLES,
   Settings,
@@ -23,7 +24,7 @@ import {
   type AuditActor,
   type AuditWriter,
 } from '../../../core/audit/audit-writer.port';
-import { APP_CONFIG, type AppConfig } from '../../../core/config';
+import { APP_CONFIG, type AppConfig, type MunaxaSignInConfig } from '../../../core/config';
 import { UnauthenticatedError } from '../../../core/errors/application-errors';
 import { EntitlementService } from '../../../core/licensing/entitlement.service';
 import { LOGGER, type Logger } from '../../../core/observability/logger';
@@ -45,15 +46,17 @@ import { normalizeEmail } from '../domain/user';
 import {
   ACCESS_TOKEN_ISSUER,
   type AccessTokenIssuer,
-  type AuthenticationResult,
   REFRESH_TOKEN_FACTORY,
   type RefreshTokenFactory,
 } from './authentication.ports';
 import {
   IDENTITY_PROVIDER_REPOSITORY,
   OIDC_DISCOVERY,
+  type FederatedAuthenticationResult,
   type FederationOffer,
   type FederationService,
+  type IdentityProviderCredential,
+  type IdentityProviderRecord,
   type IdentityProviderRepository,
   type OidcDiscovery,
   type PendingAuthorization,
@@ -144,6 +147,61 @@ export class DefaultFederationService implements FederationService {
     @Inject(EntitlementService) private readonly entitlements: EntitlementService,
   ) {
     this.redirectUri = config.auth.federationRedirectUri;
+    this.munaxa = config.auth.munaxaSignIn ?? { issuer: null, tenants: new Map() };
+  }
+
+  /** MUNAXA_SIGN_IN_*: the tenants that sign in through Munaxa Identity by configuration. */
+  private readonly munaxa: MunaxaSignInConfig;
+
+  /**
+   * The tenant's Munaxa sign-in, when this deployment configures one for it (owner, 1 Dec 2026:
+   * "Docs signs in like Work and School"). Deployment configuration rather than the tenant's own
+   * record: the client and its secret are a security decision reviewed with the deployment
+   * (Identity ADR-0008), so the secret is never in a database, and neither the tenant setting nor
+   * the `sso.federation` plan feature can switch off the product's own sign-in. Null otherwise.
+   */
+  private async munaxaProviderFor(tenantId: TenantId): Promise<IdentityProviderCredential | null> {
+    if (this.munaxa.issuer === null || this.munaxa.tenants.size === 0) return null;
+    const placement = await this.registry.byId(tenantId);
+    const configured = placement ? this.munaxa.tenants.get(placement.slug) : undefined;
+    if (configured === undefined) return null;
+    const issuer = this.munaxa.issuer;
+    return {
+      // Only the discovery cache is keyed by this id; people are linked to the tenant's own row
+      // (`ensureMunaxa`), which the foreign key on `user` requires.
+      id: asId<AnyId>(`munaxa-${configured.clientId}`),
+      kind: 'OIDC',
+      name: 'Munaxa',
+      issuer,
+      discoveryUrl: `${issuer.replace(/\/+$/, '')}/api/auth/oidc/.well-known/openid-configuration`,
+      clientId: configured.clientId,
+      clientSecret: configured.clientSecret,
+      domains: [],
+      claimMapping: DEFAULT_CLAIM_MAPPING,
+      roleMappings: [],
+      defaultRoleKeys: [],
+      jitProvisioning: false,
+      enabled: true,
+      version: 0,
+    };
+  }
+
+  /**
+   * The tenant whose Munaxa sign-in starts when the person names none: the only tenant this
+   * deployment configures Munaxa sign-in for, else (an on-premise installation) its only tenant.
+   * With several, the person names their organisation, as before.
+   */
+  private async tenantWithoutSlug(): Promise<TenantId | null> {
+    if (this.munaxa.issuer !== null && this.munaxa.tenants.size === 1) {
+      const [slug] = [...this.munaxa.tenants.keys()];
+      return slug === undefined ? null : this.resolveTenant(slug);
+    }
+    if (this.munaxa.tenants.size > 1) return null;
+    return this.resolveTenant('');
+  }
+
+  async organisationNeeded(): Promise<boolean> {
+    return (await this.tenantWithoutSlug()) === null;
   }
 
   /**
@@ -160,6 +218,7 @@ export class DefaultFederationService implements FederationService {
   }
 
   async requiredFor(tenantId: TenantId): Promise<boolean> {
+    if ((await this.munaxaProviderFor(tenantId)) !== null) return true;
     if (!(await this.settings.get(Settings.FEATURE_FEDERATION))) return false;
     if (!(await this.federationIncluded(tenantId))) return false;
     const provider = await this.providers.find();
@@ -185,8 +244,24 @@ export class DefaultFederationService implements FederationService {
   private readonly redirectUri: string;
 
   async offerFor(email: string, tenantSlug: string): Promise<FederationOffer> {
-    const tenantId = await this.resolveTenant(tenantSlug);
+    const tenantId =
+      tenantSlug === '' ? await this.tenantWithoutSlug() : await this.resolveTenant(tenantSlug);
     if (!tenantId) {
+      return NOT_FEDERATED;
+    }
+
+    const munaxa = await this.munaxaProviderFor(tenantId);
+    if (munaxa !== null) {
+      // The product's own sign-in: no address needed and no domain to match, because the Identity
+      // client is bound to this tenant's organisation and Identity decides who belongs to it. A
+      // cancelled tenant still gets nothing (the plan's operation check, without the feature).
+      const open = await this.within(tenantId, () =>
+        this.unitOfWork.run(() => this.tenantMaySignIn(tenantId)),
+      );
+      return open ? this.authorizationFor(munaxa, tenantId, email) : NOT_FEDERATED;
+    }
+    if (email === '') {
+      // A tenant's own provider is chosen by the address's domain; without one, nothing is.
       return NOT_FEDERATED;
     }
 
@@ -224,6 +299,20 @@ export class DefaultFederationService implements FederationService {
       return NOT_FEDERATED;
     }
 
+    return this.authorizationFor(resolved, tenantId, email);
+  }
+
+  /** Whether the tenant's plan lets anybody sign in now (a cancelled tenant: no). */
+  private async tenantMaySignIn(tenantId: TenantId): Promise<boolean> {
+    return (await this.entitlements.decide(tenantId, OperationKind.READ, [])).allowed;
+  }
+
+  /** The provider's authorization URL for a new flow, its `state` and `nonce` remembered. */
+  private async authorizationFor(
+    resolved: IdentityProviderRecord,
+    tenantId: TenantId,
+    email: string,
+  ): Promise<FederationOffer> {
     const metadata = await this.discovery.resolve(resolved);
     if (!metadata) {
       // A provider whose discovery document is unreachable falls back to the password box rather
@@ -256,8 +345,9 @@ export class DefaultFederationService implements FederationService {
     url.searchParams.set('state', state);
     url.searchParams.set('nonce', nonce);
     // The address the user typed, so the provider can skip its own account chooser. A hint and
-    // nothing more: what comes back is decided by the token's `sub`, never by this.
-    url.searchParams.set('login_hint', email);
+    // nothing more: what comes back is decided by the token's `sub`, never by this. Munaxa
+    // sign-in asks for no address here: Identity's own page does.
+    if (email !== '') url.searchParams.set('login_hint', email);
 
     return { federated: true, authorizationUrl: url.toString() };
   }
@@ -270,7 +360,7 @@ export class DefaultFederationService implements FederationService {
     readonly userAgent: string | null;
     readonly correlationId: string;
     readonly locale: string;
-  }): Promise<AuthenticationResult> {
+  }): Promise<FederatedAuthenticationResult> {
     const pending = await this.cache.get<PendingAuthorization>(cacheKey(digestOf(input.state)));
     if (!pending) {
       // An unknown, expired or already-used state. The `delete` below makes a state single-use,
@@ -287,11 +377,30 @@ export class DefaultFederationService implements FederationService {
     // token exchange between them is the provider's HTTP endpoint, and holding a database
     // transaction across somebody else's network call is how a slow provider becomes a database
     // outage. This read needs a transaction because `findCredential` reads through one.
+    const munaxa = await this.munaxaProviderFor(tenantId);
     const { provider, included } = await this.within(tenantId, () =>
-      this.unitOfWork.run(async () => ({
-        provider: await this.providers.findCredential(),
-        included: await this.federationIncluded(tenantId),
-      })),
+      this.unitOfWork.run(async () => {
+        if (munaxa === null) {
+          return {
+            provider: await this.providers.findCredential(),
+            included: await this.federationIncluded(tenantId),
+          };
+        }
+        // Munaxa sign-in by configuration: the client, secret and issuer are the deployment's;
+        // what a first-time person may get (JIT, mappings) stays the tenant's own decision, when
+        // its record says so, and off when it has none.
+        const own = await this.providers.find();
+        return {
+          provider: {
+            ...munaxa,
+            claimMapping: own?.claimMapping ?? munaxa.claimMapping,
+            roleMappings: own?.roleMappings ?? [],
+            defaultRoleKeys: own?.defaultRoleKeys ?? [],
+            jitProvisioning: own?.jitProvisioning ?? false,
+          },
+          included: await this.tenantMaySignIn(tenantId),
+        };
+      }),
     );
     if (!provider || !provider.enabled) {
       throw new UnauthenticatedError(REJECTED);
@@ -392,8 +501,37 @@ export class DefaultFederationService implements FederationService {
     const signIn = await this.within(tenantId, () =>
       this.unitOfWork.run(async () => {
         const now = this.clock.now();
+        // People are linked to the tenant's own provider row (the foreign key on `user`), which
+        // Munaxa sign-in by configuration keeps pointing at the configured client.
+        let providerId = provider.id;
+        if (munaxa !== null) {
+          const ensured = await this.providers.ensureMunaxa({
+            id: asId<AnyId>(uuidv7(now.getTime())),
+            issuer: provider.issuer,
+            discoveryUrl: provider.discoveryUrl,
+            clientId: provider.clientId,
+          });
+          providerId = ensured.id;
+          if (ensured.change !== null) {
+            // The deployment's configuration changed the tenant's provider: on the record, like an
+            // administrator's change (review L-2). Never the secret.
+            await this.audit.write(this.actor(tenantId, input, null), {
+              action: IntegrationAudit.IDENTITY_PROVIDER_CHANGED,
+              subjectType: AuditSubjectType.INTEGRATION,
+              subjectId: ensured.id,
+              outcome: AuditOutcome.SUCCESS,
+              payload: {
+                change: ensured.change,
+                by: 'MUNAXA_SIGN_IN_CONFIGURATION',
+                issuer: provider.issuer,
+                clientId: provider.clientId,
+                before: ensured.before,
+              },
+            });
+          }
+        }
         const existing = await this.users.findByExternalIdentity(
-          provider.id,
+          providerId,
           externalId,
           email,
           emailVerified,
@@ -412,7 +550,7 @@ export class DefaultFederationService implements FederationService {
           userId = existing;
           // Binds a local account to this provider the first time its holder signs in through it,
           // and refreshes the display name. Deliberately **not** the roles — see the class note.
-          await this.users.linkToProvider(userId, provider.id, externalId, displayName, now);
+          await this.users.linkToProvider(userId, providerId, externalId, displayName, now);
         } else {
           if (!provider.jitProvisioning) {
             // Reported, not thrown: recording it here and then throwing would discard the record.
@@ -431,7 +569,7 @@ export class DefaultFederationService implements FederationService {
             email,
             emailNormalized: email,
             displayName,
-            providerId: provider.id,
+            providerId,
             externalId,
             roleKeys,
             at: now,
@@ -447,7 +585,7 @@ export class DefaultFederationService implements FederationService {
               // Which provider said so, and what the mapping produced. This is what makes "which
               // accounts exist because Entra said so, and what did the mapping give them" one query.
               payload: {
-                providerId: provider.id,
+                providerId,
                 assertedGroups: groups.length,
                 roleKeys: [...roleKeys],
               },
@@ -464,7 +602,7 @@ export class DefaultFederationService implements FederationService {
              * created here, so saying it was would file an act that never happened.
              */
             const winner = await this.users.findByExternalIdentity(
-              provider.id,
+              providerId,
               externalId,
               email,
               emailVerified,
@@ -481,7 +619,7 @@ export class DefaultFederationService implements FederationService {
             }
             userId = winner;
             // The same link the existing-account branch above makes, and for the same reason.
-            await this.users.linkToProvider(userId, provider.id, externalId, displayName, now);
+            await this.users.linkToProvider(userId, providerId, externalId, displayName, now);
           }
         }
 
@@ -505,7 +643,7 @@ export class DefaultFederationService implements FederationService {
           outcome: AuditOutcome.SUCCESS,
           // The trail says *how* somebody signed in, which is the question that distinguishes "a
           // password leaked" from "a directory account was compromised".
-          payload: { userId, method: 'FEDERATED', providerId: provider.id },
+          payload: { userId, method: 'FEDERATED', providerId },
         });
 
         const refresh = this.refreshTokens.create(now);
@@ -553,7 +691,10 @@ export class DefaultFederationService implements FederationService {
       throw new UnauthenticatedError(REJECTED);
     }
 
-    return signIn.result;
+    // Which organisation this session belongs to, for the web client to name on refresh and
+    // sign-out: a person who started without naming one does not know it.
+    const placement = await this.registry.byId(tenantId);
+    return { ...signIn.result, tenantSlug: placement?.slug ?? '' };
   }
 
   /** A failed federated sign-in, recorded exactly as a failed password one is. */

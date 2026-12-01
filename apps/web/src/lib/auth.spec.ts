@@ -39,8 +39,14 @@ vi.mock('next/headers', () => ({ cookies: () => Promise.resolve(jar.store) }));
 vi.mock('./api-client', () => ({ apiFetch }));
 vi.mock('./client-address', () => ({ clientAddress: () => Promise.resolve(undefined) }));
 
-const { signIn, signOut, startFederatedSignIn, completeFederatedSignIn, FEDERATION_COOKIE } =
-  await import('./auth');
+const {
+  signIn,
+  signOut,
+  startFederatedSignIn,
+  completeFederatedSignIn,
+  federationOrganisation,
+  FEDERATION_COOKIE,
+} = await import('./auth');
 
 const ACCESS_EXPIRES = '2026-10-01T00:15:00.000Z';
 const REFRESH_EXPIRES = '2026-10-31T00:00:00.000Z';
@@ -219,5 +225,48 @@ describe('sign-in through Munaxa Identity', () => {
       reason: 'REJECTED',
     });
     expect(apiFetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('Sign in with Munaxa in one click (owner, 1 Dec 2026)', () => {
+  const AUTHORIZE =
+    'https://id.example/api/auth/oidc/authorize?client_id=docs-munaxa-group&state=one-state&nonce=n';
+
+  it('starts with no address and no organisation, and keeps the organisation the API chose', async () => {
+    apiFetch.mockResolvedValueOnce({ federated: true, authorizationUrl: AUTHORIZE });
+    expect(await startFederatedSignIn({ email: '', tenant: '', next: '/documents' })).toEqual({
+      ok: true,
+      authorizationUrl: AUTHORIZE,
+    });
+    expect(apiFetch).toHaveBeenLastCalledWith({ path: '/auth/federation' });
+    expect(JSON.parse(jar.values.get(FEDERATION_COOKIE)?.value ?? '{}')).toMatchObject({
+      tenant: '',
+      next: '/documents',
+    });
+
+    apiFetch.mockResolvedValueOnce({ ...issued(), tenant: 'munaxa-internal' });
+    expect(await completeFederatedSignIn({ code: 'the-code', state: 'one-state' })).toEqual({
+      ok: true,
+      next: '/documents',
+    });
+    // No empty organisation is sent; the one the API signed the person in to is kept.
+    expect(apiFetch).toHaveBeenLastCalledWith({
+      path: '/auth/federation/callback',
+      method: 'POST',
+      body: { code: 'the-code', state: 'one-state' },
+    });
+    expect(jar.values.get('edms_tenant')?.value).toBe('munaxa-internal');
+  });
+
+  it('asks the API whether the organisation box is needed, and shows it when unsure', async () => {
+    apiFetch.mockResolvedValueOnce({ organisation: 'optional' });
+    expect(await federationOrganisation()).toBe('optional');
+    expect(apiFetch).toHaveBeenLastCalledWith({ path: '/auth/federation/options' });
+    apiFetch.mockResolvedValueOnce({ organisation: 'required' });
+    expect(await federationOrganisation()).toBe('required');
+    apiFetch.mockResolvedValueOnce({ organisation: 'anything' });
+    expect(await federationOrganisation()).toBe('required');
+    apiFetch.mockRejectedValueOnce(new Error('down'));
+    expect(await federationOrganisation()).toBe('required');
   });
 });

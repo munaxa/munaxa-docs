@@ -2,10 +2,10 @@
 
 **Answers:** Who is this person, and what may they do anywhere?
 
-| | |
-| --- | --- |
-| **Owns** | User, Role, RolePermission, UserRole, sessions, MFA enrolment, Delegation |
-| **Depends on** | — (nothing; every other module depends on it) |
+|                   |                                                                                                              |
+| ----------------- | ------------------------------------------------------------------------------------------------------------ |
+| **Owns**          | User, Role, RolePermission, UserRole, sessions, MFA enrolment, Delegation                                    |
+| **Depends on**    | — (nothing; every other module depends on it)                                                                |
 | **Binds in core** | `TOKEN_VERIFIER` — it owns sessions and signing keys, so core declares the port and this module supplies it. |
 
 ## Layers
@@ -25,34 +25,34 @@ react to its **events** — never through its repositories or its Prisma models.
 
 ## Events published
 
-| Type | Meaning |
-| --- | --- |
-| `user.created` | A user record exists; it may not have signed in yet. |
-| `user.disabled` | Sessions are revoked and the user holds no access from this moment. |
-| `user.roles-changed` | Forces permission re-evaluation and cache invalidation. |
-| `delegation.requested` | Somebody has asked to delegate; the named approvers must agree. |
-| `delegation.approved` | The delegate may act for the delegator within the stated scope and period. |
-| `delegation.revoked` | Ends a delegation before its end date. |
-| `delegation.expired` | A delegation's period ended. Recorded by the sweep; never what makes it inert. |
+| Type                   | Meaning                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------ |
+| `user.created`         | A user record exists; it may not have signed in yet.                           |
+| `user.disabled`        | Sessions are revoked and the user holds no access from this moment.            |
+| `user.roles-changed`   | Forces permission re-evaluation and cache invalidation.                        |
+| `delegation.requested` | Somebody has asked to delegate; the named approvers must agree.                |
+| `delegation.approved`  | The delegate may act for the delegator within the stated scope and period.     |
+| `delegation.revoked`   | Ends a delegation before its end date.                                         |
+| `delegation.expired`   | A delegation's period ended. Recorded by the sweep; never what makes it inert. |
 
 ## Authentication
 
 Sign-in, refresh and sign-out are implemented; user and role administration and delegation are
 too. MFA is not.
 
-| Route | Public | Notes |
-| --- | --- | --- |
-| `POST /api/v1/auth/login` | yes | Email + password. The refresh token is set as a cookie, never returned in the body |
-| `POST /api/v1/auth/refresh` | yes | Rotates the pair. Runs on an expired access token, which is why it cannot be guarded |
-| `POST /api/v1/auth/logout` | yes | Revokes the session family. Idempotent |
-| `GET /api/v1/auth/me` | no | Behind the global guard; reaching it proves the token verified |
+| Route                       | Public | Notes                                                                                |
+| --------------------------- | ------ | ------------------------------------------------------------------------------------ |
+| `POST /api/v1/auth/login`   | yes    | Email + password. The refresh token is set as a cookie, never returned in the body   |
+| `POST /api/v1/auth/refresh` | yes    | Rotates the pair. Runs on an expired access token, which is why it cannot be guarded |
+| `POST /api/v1/auth/logout`  | yes    | Revokes the session family. Idempotent                                               |
+| `GET /api/v1/auth/me`       | no     | Behind the global guard; reaching it proves the token verified                       |
 
 Four properties are load-bearing, and each is tested:
 
 **The tenant is resolved before anything is read.** Sign-in is public, so no token has built a
 request context yet — and every repository read is under row-level security keyed on one. The
 tenant comes from the host through `TenantDirectory`, which is as far as the host is ever
-allowed in: what the caller may then *do* is decided by the signed `tenantId` claim, never by
+allowed in: what the caller may then _do_ is decided by the signed `tenantId` claim, never by
 where the request arrived ([21-saas §5](../../../../../docs/architecture/21-saas-commercial-architecture.md)).
 `tenant` is correspondingly the one table with no policy, because it has no `tenant_id` to key
 one on.
@@ -101,13 +101,13 @@ nothing here grows into it: one operation, once per tenant, refusing to run twic
 the chicken-and-egg problem underneath every access-controlled system — the first account cannot
 be created by somebody signed in, because nobody is.
 
-| Decision | Why |
-| --- | --- |
+| Decision                                                        | Why                                                                                                                                                                                                       |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | An application context, not a script with its own Prisma client | It runs the real service, hasher, validation and audit writer. A provisioning path that reimplemented any of them would be a second way to create a user, and the second way is the one that skips a rule |
-| No HTTP endpoint | "Create an organisation with a full-permission administrator" must not be a request anybody can send |
-| Credentials from the environment, never arguments | A password on a command line is in the shell history, in `ps` output, and in whatever collects both |
-| One transaction | A tenant with no administrator, or a role nobody holds, is a workspace nobody can enter and nobody can fix |
-| The password policy applies | Unlike sign-in, this is a password being *set* — which is exactly what the policy governs |
+| No HTTP endpoint                                                | "Create an organisation with a full-permission administrator" must not be a request anybody can send                                                                                                      |
+| Credentials from the environment, never arguments               | A password on a command line is in the shell history, in `ps` output, and in whatever collects both                                                                                                       |
+| One transaction                                                 | A tenant with no administrator, or a role nobody holds, is a workspace nobody can enter and nobody can fix                                                                                                |
+| The password policy applies                                     | Unlike sign-in, this is a password being _set_ — which is exactly what the policy governs                                                                                                                 |
 
 The role is ordinary data afterwards, and Phase 2 edits it like any other. Provisioning now seeds
 **eight** roles from `domain/role-seed.ts` rather than one, so a new tenant starts with a usable
@@ -129,12 +129,12 @@ row they touch.
 
 **Setting a password ends every session the person holds.** Whoever knew the old password may not be
 whoever should keep the session. The tenant's password policy applies, because this is a password
-being *set*, and the audit trail records that it happened without recording what it was.
+being _set_, and the audit trail records that it happened without recording what it was.
 
 **Disabling an account ends every session too**, for the same reason.
 
 **Editing a role's permissions changes what everyone holding it may do**, on their next request rather
-than at their next sign-in. A system role's *key* is fixed — the product refers to the eight seeded
+than at their next sign-in. A system role's _key_ is fixed — the product refers to the eight seeded
 roles by key, so renaming one would break the seed, the MFA policy and every report that groups by it
 — but its name and its permissions are ordinary tenant data.
 
@@ -142,7 +142,7 @@ roles by key, so renaming one would break the seed, the MFA policy and every rep
 
 **Role grants are tenant-wide only.** `user_role` has no `scope_type`/`scope_id`, and that is a
 decision rather than an omission: a role granted on one node needs the ACL resolver to enforce the
-boundary, and until that exists a scoped grant would be *stored* as scoped and *enforced* as
+boundary, and until that exists a scoped grant would be _stored_ as scoped and _enforced_ as
 tenant-wide — worse than not offering it.
 
 **There is no invitation-token subsystem.** A new account is created in `INVITED` status and an
@@ -155,15 +155,15 @@ credential lifecycle in the security phase, not bolted onto administration.
 repository for one reason: this interface is the whole of what other modules may know about a person,
 and "nobody reads Identity's tables" is a rule with no exceptions in it.
 
-| Read | Answers |
-| --- | --- |
-| `holdersOfRole` | Everybody with a role, narrowed to an entity or a department subtree |
-| `membersOfDepartment` | A department's members, or only the people who manage it |
-| `managersOf` | The managers of somebody's primary department |
-| `activeAmong` | Which of these accounts can actually sign in |
+| Read                  | Answers                                                              |
+| --------------------- | -------------------------------------------------------------------- |
+| `holdersOfRole`       | Everybody with a role, narrowed to an entity or a department subtree |
+| `membersOfDepartment` | A department's members, or only the people who manage it             |
+| `managersOf`          | The managers of somebody's primary department                        |
+| `activeAmong`         | Which of these accounts can actually sign in                         |
 
 Four of the workflow engine's seven participant resolver kinds are questions about people, and every
-one of them is asked *at stage activation* — [07 §2](../../../../../docs/architecture/07-workflow-architecture.md)
+one of them is asked _at stage activation_ — [07 §2](../../../../../docs/architecture/07-workflow-architecture.md)
 resolves participants then precisely so an org change does not break a workflow authored before it.
 None of these is cached: a cache would reintroduce exactly the staleness the design removed, and the
 failure would show up as an approval routed to somebody who left.
@@ -182,10 +182,10 @@ quality manager to every quality manager in the organisation, silently.
 
 `USER_DIRECTORY` gained two, on the same port and for the same reason the Phase 4 four are there.
 
-| Read | Answers |
-| --- | --- |
-| `holdersOfPermission` | Everybody who holds a permission through any of their roles |
-| `authorizationSubjectFor` | One person's roles and departments, for a decision taken *about* them |
+| Read                      | Answers                                                               |
+| ------------------------- | --------------------------------------------------------------------- |
+| `holdersOfPermission`     | Everybody who holds a permission through any of their roles           |
+| `authorizationSubjectFor` | One person's roles and departments, for a decision taken _about_ them |
 
 **`holdersOfPermission` exists because two of 18 §4's rows are addressed to a capability rather
 than to a person or a role**: "administrators" for a security event, and the document controller
@@ -214,20 +214,20 @@ The whole of it is `07-workflow-architecture.md` §4, and one sentence from that
 every shape here: **delegation is a routing overlay, never a permission grant.** The task stays the
 delegator's, the delegate acts on it, and nothing in this module grants reach.
 
-| Route | Notes |
-| --- | --- |
-| `GET /api/v1/delegations` | Given, received, or awaiting my approval. The third is not a filter over the other two |
-| `GET /api/v1/delegations/{id}/uses` | Everything decided under it — §4's visibility rule, projected from `approval_task` |
-| `POST /api/v1/delegations` | A request. **No `delegatorId` on the wire**: the subject is the caller, enforced by absence |
-| `POST /api/v1/delegations/emergency` | Its own route, not a flag, so the path that bypasses the approval is a different URL |
-| `POST /api/v1/delegations/{id}/approve` · `/decline` | A manager of the delegator, or `user:manage`; never a party to it |
-| `POST /api/v1/delegations/{id}/revoke` | Immediate. Nothing is reassigned, because nothing ever moved |
+| Route                                                | Notes                                                                                       |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `GET /api/v1/delegations`                            | Given, received, or awaiting my approval. The third is not a filter over the other two      |
+| `GET /api/v1/delegations/{id}/uses`                  | Everything decided under it — §4's visibility rule, projected from `approval_task`          |
+| `POST /api/v1/delegations`                           | A request. **No `delegatorId` on the wire**: the subject is the caller, enforced by absence |
+| `POST /api/v1/delegations/emergency`                 | Its own route, not a flag, so the path that bypasses the approval is a different URL        |
+| `POST /api/v1/delegations/{id}/approve` · `/decline` | A manager of the delegator, or `user:manage`; never a party to it                           |
+| `POST /api/v1/delegations/{id}/revoke`               | Immediate. Nothing is reassigned, because nothing ever moved                                |
 
 Four decisions worth knowing before changing anything here.
 
 **`authorityFor` is the only method other modules call, and the permission is a parameter.** There
 is deliberately no `isDelegate(a, b)`: the cheap question is the one that lets a delegate exceed
-what the delegator holds. The delegator's grants are read *at the instant of the decision* and
+what the delegator holds. The delegator's grants are read _at the instant of the decision_ and
 nothing about them is stored on the delegation, which is §4's "checked at decision time, not at
 creation" made unrepresentable to get wrong.
 
@@ -282,7 +282,7 @@ into, so the old key is discarded when an operator is willing to force re-enrolm
 left; and removing a key that rows are still sealed under produces an error naming the variable
 rather than a failed sign-in that looks like a wrong code.
 [ADR-0020](../../../../../docs/architecture/adr/0020-key-management-and-rotation.md) argues why the
-deployment's secret store *is* the key management service Phase 14's report asked for, and why a
+deployment's secret store _is_ the key management service Phase 14's report asked for, and why a
 port with four adapters would have added an abstraction in front of a boundary the platform already
 owns.
 
@@ -298,8 +298,8 @@ site.
 
 ## Phase 17 — the machine caller, and federation
 
-Two capabilities that both answer this module's own question — *who is this, and what may they do
-anywhere* — and neither is a second sign-in.
+Two capabilities that both answer this module's own question — _who is this, and what may they do
+anywhere_ — and neither is a second sign-in.
 
 ### An API key is a delegated subject
 
@@ -337,7 +337,7 @@ a JWK and verifies RS256 and ES256 natively. What it writes is four checks, each
 comparison a reader can check by eye: an `alg` allow-list matched to the key type (closing `none`
 and the RS256→HS256 confusion attack), an exact issuer, an audience including `azp`, and a
 constant-time nonce. That is why it is not the trade refused for CBOR and XML-DSig, where the
-*parsing* is the hard part.
+_parsing_ is the hard part.
 
 A provider asserts identity and groups, never authority: `roleMappings` runs provider-value →
 role-key, and a mapped key matching no role in the tenant is dropped rather than created. Returning
@@ -345,24 +345,24 @@ users' roles are deliberately **not** re-synchronised, or the provider would bec
 Munaxa roles and an administrator's local grant would vanish at the next sign-in.
 
 `user.identity_source` closes the phase's first finding: `password_hash` has been nullable since
-Phase 1 and nothing recorded *where an identity came from*, so "no password because they federate"
+Phase 1 and nothing recorded _where an identity came from_, so "no password because they federate"
 and "no password because the invitation is open" were indistinguishable.
 
 ## Still to build
 
-**WebAuthn**, and the *policy* half of 17 §2 — "required by policy for `TENANT_ADMIN`,
+**WebAuthn**, and the _policy_ half of 17 §2 — "required by policy for `TENANT_ADMIN`,
 `DOCUMENT_CONTROLLER` and `AUDITOR`". Both are unchanged after Phase 17 and both have named
 blockers.
 
 WebAuthn needs CBOR decoding, COSE key parsing and attestation formats; `cbor`, `fido2-lib` and
 `@simplewebauthn/server` are absent from the store entirely, and this is exactly the
-hand-written-parser trade `domain/totp.ts` explains why TOTP is *not*.
+hand-written-parser trade `domain/totp.ts` explains why TOTP is _not_.
 
 The role policy is not a dependency problem. `isRequired` answers only whether this person has
 enrolled; refusing a sign-in from somebody who holds one of those roles and has not is a lock-out of
 exactly the accounts that administer the tenant — and the only way back in is
 [ADR-0013](../../../../../docs/architecture/adr/0013-operator-console-as-separate-surface.md)'s
 operator console, which no phase has built. Phase 12's chain-broken alert reaches tenant
-administrators as a stand-in for an operator *channel*, and a stand-in is not a recovery path for
+administrators as a stand-in for an operator _channel_, and a stand-in is not a recovery path for
 people who cannot sign in. Phase 17 declines it for that reason rather than deferring it again to a
 phase that will meet the same wall.

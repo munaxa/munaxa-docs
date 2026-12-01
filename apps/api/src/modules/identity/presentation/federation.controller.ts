@@ -4,6 +4,7 @@ import type { Request } from 'express';
 import {
   type FederationCallbackBody,
   type FederationDiscovery,
+  type FederationOptions,
   type IdentityProvider as WireIdentityProvider,
   type UpsertIdentityProviderBody,
   federationCallbackSchema,
@@ -52,8 +53,18 @@ export class FederationController {
     @Query(new ZodValidationPipe(federationDiscoverySchema))
     query: ReturnType<typeof federationDiscoverySchema.parse>,
   ): Promise<FederationDiscovery> {
-    const offer = await this.federation.offerFor(query.email, query.tenant ?? '');
+    const offer = await this.federation.offerFor(query.email ?? '', query.tenant ?? '');
     return { federated: offer.federated, authorizationUrl: offer.authorizationUrl };
+  }
+
+  @Get('options')
+  @Public('A sign-in screen asks this before anybody is signed in; requiring a token is circular.')
+  async options(): Promise<FederationOptions> {
+    // Deployment-wide, the same for every caller: it says whether to show the organisation box,
+    // never which organisations exist.
+    return {
+      organisation: (await this.federation.organisationNeeded()) ? 'required' : 'optional',
+    };
   }
 
   @Post('callback')
@@ -61,7 +72,7 @@ export class FederationController {
   async callback(
     @Body(new ZodValidationPipe(federationCallbackSchema)) body: FederationCallbackBody,
     @Req() request: Request,
-  ): Promise<AuthenticationResponse> {
+  ): Promise<AuthenticationResponse & { readonly tenant: string }> {
     const result = await this.federation.complete({
       code: body.code,
       state: body.state,
@@ -74,7 +85,9 @@ export class FederationController {
     });
     // The same response a password sign-in produces, deliberately: a federated session is an
     // ordinary session, so nothing downstream of authentication knows which way somebody arrived.
-    return respondWith(result);
+    // Plus the organisation's slug, which the web client keeps for refresh and sign-out: a person
+    // who started without naming one does not know it.
+    return { ...respondWith(result), tenant: result.tenantSlug };
   }
 }
 
