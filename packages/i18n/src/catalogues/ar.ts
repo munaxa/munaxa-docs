@@ -34,7 +34,7 @@ import { plural } from '../plural';
  */
 export const ar: Catalogue = {
   app: {
-    name: 'مناخة للوثائق',
+    name: 'Munaxa Docs',
     description: 'ضبط الوثائق المؤسسية',
   },
   state: {
@@ -74,8 +74,8 @@ export const ar: Catalogue = {
     mfaCodeLabel: 'رمز المصادقة',
     mfaCodeHint: 'ستة أرقام من تطبيق المصادقة، أو أحد رموز الاسترداد.',
     mfaTitle: 'التحقق بخطوتين',
-    signInWithMunaxa: 'تسجيل الدخول بحساب مُناخة أو حساب المؤسسة',
-    signInWithMunaxaHint: 'تسجّل مؤسستك دخولك عبر مُناخة أو Microsoft أو Google.',
+    signInWithMunaxa: 'تسجيل الدخول بحساب Munaxa أو حساب المؤسسة',
+    signInWithMunaxaHint: 'تسجّل مؤسستك دخولك عبر Munaxa أو Microsoft أو Google.',
     federatedSignInRequired:
       'مؤسستك تسجّل الدخول عبر Munaxa. استخدم تسجيل الدخول عبر Munaxa أدناه.',
     signInWithPassword: 'تسجيل الدخول بكلمة مرور Docs بدلًا من ذلك',

@@ -76,7 +76,7 @@ export const DEFAULT_TEMPLATES: TemplateTable = Object.freeze({
       ]),
     },
     ar: {
-      [EMAIL]: body('تسجيل دخول جديد إلى حسابك في مناخة للوثائق', [
+      [EMAIL]: body('تسجيل دخول جديد إلى حسابك في Munaxa Docs', [
         'مرحبًا {{displayName}}،',
         'تم تسجيل الدخول إلى حسابك من جهاز لم نره من قبل، في {{occurredAt}} من {{ipAddress}}.',
         'إن كنت أنت، فلا حاجة لأي إجراء.\nوإن لم تكن أنت، غيّر كلمة المرور الآن وأبلغ المسؤول.',
@@ -93,7 +93,7 @@ export const DEFAULT_TEMPLATES: TemplateTable = Object.freeze({
       ]),
     },
     ar: {
-      [EMAIL]: body('تم تغيير كلمة المرور الخاصة بك في مناخة للوثائق', [
+      [EMAIL]: body('تم تغيير كلمة المرور الخاصة بك في Munaxa Docs', [
         'مرحبًا {{displayName}}،',
         'تم تغيير كلمة المرور في {{occurredAt}}.',
         'إن لم تكن أنت من غيّرها، فقد يكون حسابك مخترقًا. أبلغ المسؤول فورًا.',
@@ -114,7 +114,7 @@ export const DEFAULT_TEMPLATES: TemplateTable = Object.freeze({
       ),
     },
     ar: {
-      [EMAIL]: body('تم إنهاء جلسة على حسابك في مناخة للوثائق', [
+      [EMAIL]: body('تم إنهاء جلسة على حسابك في Munaxa Docs', [
         'مرحبًا {{displayName}}،',
         'تم إنهاء جلسة على حسابك في {{occurredAt}}. السبب: {{reason}}.',
         'إن لم تكن تتوقع ذلك، سجّل الدخول مرة أخرى وأبلغ المسؤول.',
@@ -552,7 +552,7 @@ export const DEFAULT_TEMPLATES: TemplateTable = Object.freeze({
       ),
     },
     ar: {
-      [EMAIL]: body('توقّف عنوان بريد عن قبول رسائل مناخة للوثائق', [
+      [EMAIL]: body('توقّف عنوان بريد عن قبول رسائل Munaxa Docs', [
         'مرحبًا {{displayName}}،',
         'رُفض البريد إلى {{maskedAddress}} رفضًا نهائيًا {{bounceCount}} مرة، آخرها في {{occurredAt}}، فتم تعليقه.',
         'لن يُرسَل إليه أي بريد آخر حتى يُصحَّح العنوان. ولا تتأثر الإشعارات داخل التطبيق.',
@@ -595,7 +595,7 @@ export const DEFAULT_TEMPLATES: TemplateTable = Object.freeze({
       ]),
     },
     ar: {
-      [EMAIL]: body('مناخة للوثائق: {{itemCount}} من التحديثات {{periodLabel}}', [
+      [EMAIL]: body('Munaxa Docs: {{itemCount}} من التحديثات {{periodLabel}}', [
         'مرحبًا {{displayName}}،',
         'إليك ما حدث {{periodLabel}}.',
         '{{items}}',
