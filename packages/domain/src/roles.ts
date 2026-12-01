@@ -22,12 +22,5 @@ export type SystemRoleKey = (typeof SystemRole)[keyof typeof SystemRole];
 
 export const ALL_SYSTEM_ROLES: readonly SystemRoleKey[] = Object.freeze(Object.values(SystemRole));
 
-/** Roles for which multi-factor authentication is mandatory (`17-security-architecture.md` §2). */
-export const MFA_REQUIRED_ROLES: readonly SystemRoleKey[] = Object.freeze([
-  SystemRole.TENANT_ADMIN,
-  SystemRole.DOCUMENT_CONTROLLER,
-  SystemRole.AUDITOR,
-]);
-
 /** An auditor reads and exports; it may never mutate anything, at any scope. */
 export const READ_ONLY_ROLES: readonly SystemRoleKey[] = Object.freeze([SystemRole.AUDITOR]);

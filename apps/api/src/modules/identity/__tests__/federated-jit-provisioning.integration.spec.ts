@@ -820,7 +820,7 @@ describe('just-in-time accounts are the administrator’s choice (ADR-0011, R-4)
   });
 });
 
-describe('only a checked address, and a second factor for administrators', () => {
+describe('only a checked address', () => {
   async function refusalsRecorded(reason: string): Promise<readonly unknown[]> {
     const rows = await owner.auditEvent.findMany({
       where: { tenantId, action: 'LOGIN_FAILED' },
@@ -839,59 +839,15 @@ describe('only a checked address, and a second factor for administrators', () =>
     expect((await refusalsRecorded('EMAIL_NOT_VERIFIED')).length).toBe(before + 1);
   });
 
-  it('does not link the tenant administrator without a second factor, and does with one', async () => {
+  it('links the tenant administrator without a second factor: it is their choice (ADR-0014)', async () => {
     const email = `root@${SLUG}.test`;
-    const before = (await refusalsRecorded('MFA_NOT_SATISFIED')).length;
     const withoutFactor = await startFlow('subject-root', email);
-    await expect(callback(service, withoutFactor)).rejects.toThrow();
-    expect((await refusalsRecorded('MFA_NOT_SATISFIED')).length).toBe(before + 1);
-    const unlinked = await owner.user.findFirst({
-      where: { tenantId, emailNormalized: email },
-      select: { externalId: true },
-    });
-    expect(unlinked?.externalId).toBeNull();
-
-    const withFactor = await startFlow('subject-root', email, tenantId, { mfa: true });
-    await expect(callback(service, withFactor)).resolves.toBeTruthy();
+    await expect(callback(service, withoutFactor)).resolves.toBeTruthy();
     const linked = await owner.user.findFirst({
       where: { tenantId, emailNormalized: email },
       select: { externalId: true },
     });
     expect(linked?.externalId).toBe('subject-root');
-  });
-
-  it('asks the winner of a provisioning race for a second factor too', async () => {
-    /*
-     * The race branch signs in whichever account won the insert. Simulated here: the first lookup
-     * answers "absent" and the insert reports a conflict, so the service falls through to the
-     * second lookup, which finds the tenant administrator by its checked address.
-     */
-    class RaceLostRepository extends PrismaFederatedUserRepository {
-      private lookups = 0;
-      override async findByExternalIdentity(
-        ...args: Parameters<PrismaFederatedUserRepository['findByExternalIdentity']>
-      ): ReturnType<PrismaFederatedUserRepository['findByExternalIdentity']> {
-        this.lookups += 1;
-        return this.lookups === 1 ? null : super.findByExternalIdentity(...args);
-      }
-      override provision(): Promise<boolean> {
-        return Promise.resolve(false);
-      }
-    }
-    const email = `root@${SLUG}.test`;
-    await owner.user.updateMany({
-      where: { tenantId, emailNormalized: email },
-      data: { externalId: null, identityProviderId: null },
-    });
-    const before = (await refusalsRecorded('MFA_NOT_SATISFIED')).length;
-    const flow = await startFlow('subject-root-race', email);
-    await expect(callback(buildService(new RaceLostRepository()), flow)).rejects.toThrow();
-    expect((await refusalsRecorded('MFA_NOT_SATISFIED')).length).toBe(before + 1);
-    const unlinked = await owner.user.findFirst({
-      where: { tenantId, emailNormalized: email },
-      select: { externalId: true },
-    });
-    expect(unlinked?.externalId).toBeNull();
   });
 });
 

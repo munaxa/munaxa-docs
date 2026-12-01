@@ -26,10 +26,10 @@ Munaxa account (Munaxa Identity, its ADR-0008), not with a Docs password.
   organisation is not enough: a Docs administrator adds the person on the users page, and their
   first Munaxa sign-in links that account by its checked address (`NO_ACCOUNT_AND_JIT_OFF`
   otherwise).
-- **Administrators need a second factor.** The roles that need MFA with a password
-  (`TENANT_ADMIN`, `DOCUMENT_CONTROLLER`, `AUDITOR`) need one through Munaxa too, at every
-  sign-in and before anything is linked or created: Identity's `acr: "mfa"`, or an `amr` naming a
-  second factor (`MFA_NOT_SATISFIED`).
+- **Two-step is the person's choice** (Munaxa Identity ADR-0014, owner decision of 1 Dec 2026).
+  Identity asks for the second factor at every sign-in once the person has turned it on; Docs does
+  not ask for one on top, for administrators either. (Until then `TENANT_ADMIN`,
+  `DOCUMENT_CONTROLLER` and `AUDITOR` were refused without one, `MFA_NOT_SATISFIED`.)
 
 `emergency` is for an Identity outage: switch it on, sign in, switch it off. It is still two
 factors, so each tenant administrator who may need it enrols a Docs authenticator (profile, two-step
