@@ -76,15 +76,11 @@ created**. A returning federated user's roles are deliberately *not* re-synchron
 sign-in: that would make the provider the authority on Munaxa roles, so an administrator's local
 grant would silently vanish at the person's next sign-in.
 
-### The MFA row, and why it is still not enforced
+### Two-step is the person's choice
 
-`MFA_REQUIRED_ROLES` names `TENANT_ADMIN`, `DOCUMENT_CONTROLLER` and `AUDITOR` and nothing reads it.
-Phase 14 deferred enforcement here and Phase 17 declines it again, for the reason Phase 14 gave and
-which has not changed: **switching it on locks out exactly the accounts that administer a tenant,
-and the only way back in is [ADR-0013](./adr/0013-operator-console-as-separate-surface.md)'s
-operator console, which no phase has built.** Phase 12's chain-broken alert reaches tenant
-administrators as a stand-in for an operator channel, and a stand-in is not a recovery path for
-people who cannot sign in.
+Munaxa Identity ADR-0014 (owner decision, 1 Dec 2026): a second factor is turned on by each person,
+administrators included, and Identity asks for it at every sign-in once it is on. Docs no longer
+asks for one on top of Identity's sign-in (`MFA_REQUIRED_ROLES` and `MFA_NOT_SATISFIED` are gone).
 
 WebAuthn is unbuilt for a dependency reason answered with a command: `cbor`, `fido2-lib` and
 `@simplewebauthn/server` are absent from the store entirely, and attestation formats are the
