@@ -304,10 +304,10 @@ describe('Munaxa sign-in by configuration', () => {
     expect(unchanged.version).toBe(row.version);
   });
 
-  it('still refuses an administrator without a second factor', async () => {
+  it('signs in an administrator without a second factor: two-step is their choice (ADR-0014)', async () => {
     await expect(
       signInThrough('identity-sub-admin', ADMIN_EMAIL, { amr: ['pwd'], acr: undefined }),
-    ).rejects.toThrow(/could not be completed/);
+    ).resolves.toBeDefined();
   });
 
   it('creates nobody: a person with no Docs account is refused (just-in-time accounts stay off)', async () => {
