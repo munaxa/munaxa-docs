@@ -94,7 +94,21 @@ const { audit } = realWriteStack(clock, unitOfWork);
 
 const TENANT = uuidv7();
 const OTHER_TENANT = uuidv7();
-const registry = everyTenantRegistry(APP_URL, { [SLUG]: TENANT, [OTHER_SLUG]: OTHER_TENANT });
+const named = everyTenantRegistry(APP_URL, { [SLUG]: TENANT, [OTHER_SLUG]: OTHER_TENANT });
+const slugOf = new Map([
+  [TENANT, SLUG],
+  [OTHER_TENANT, OTHER_SLUG],
+]);
+// Munaxa sign-in finds a tenant's configuration by its slug, so a named tenant answers with its own
+// slug both ways here, as the catalogue does. Only this suite: storage prefixes elsewhere stay per id.
+const registry: typeof named = {
+  ...named,
+  byId: async (tenantId) => {
+    const placement = await named.byId(tenantId);
+    const slug = slugOf.get(tenantId);
+    return placement === null || slug === undefined ? placement : { ...placement, slug };
+  },
+};
 const provisioning = new ProvisioningService(
   new PrismaProvisioningRepository(),
   new ScryptPasswordHasher(),

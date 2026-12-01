@@ -41,16 +41,8 @@ export function everyTenantRegistry(
   slugs: Readonly<Record<string, string>> = {},
 ): TenantRegistry {
   const base = everyTenantAt(url);
-  const slugOf = new Map(Object.entries(slugs).map(([slug, id]) => [id, slug]));
   return {
     ...base,
-    // A named tenant answers with its own slug both ways, as a catalogue would.
-    byId: (tenantId) => {
-      const slug = slugOf.get(tenantId);
-      return slug === undefined
-        ? base.byId(tenantId)
-        : Promise.resolve(placementFor(tenantId, slug, url));
-    },
     bySlug: (slug) => {
       const id = slugs[slug.trim().toLowerCase()];
       return Promise.resolve(id === undefined ? null : placementFor(id, slug, url));
