@@ -12,6 +12,7 @@ import {
 import { requireTransaction } from '../../../core/prisma/unit-of-work';
 import { requireContext } from '../../../core/tenancy/tenant-context';
 import type {
+  MunaxaProviderOutcome,
   IdentityProviderCredential,
   IdentityProviderRecord,
   IdentityProviderRepository,
@@ -104,7 +105,7 @@ export class PrismaIdentityProviderRepository implements IdentityProviderReposit
     readonly issuer: string;
     readonly discoveryUrl: string;
     readonly clientId: string;
-  }): Promise<AnyId> {
+  }): Promise<MunaxaProviderOutcome> {
     const context = requireContext();
     const transaction = requireTransaction();
     // One row per tenant (unique `tenant_id`), deleted or not.
@@ -143,7 +144,7 @@ export class PrismaIdentityProviderRepository implements IdentityProviderReposit
           jitProvisioning: false,
         },
       });
-      return input.id;
+      return { id: input.id, change: 'CREATED', before: null };
     }
     const current =
       row.deletedAt === null &&
@@ -152,18 +153,36 @@ export class PrismaIdentityProviderRepository implements IdentityProviderReposit
       row.clientId === forced.clientId &&
       row.clientSecret === '' &&
       row.enabled;
-    if (!current) {
-      await transaction.identityProvider.update({
-        where: { id: row.id },
-        data: {
-          ...forced,
-          deletedAt: null,
-          deletedBy: null,
-          version: { increment: 1 },
-        },
+    if (current) return { id: asId<AnyId>(row.id), change: null, before: null };
+    // Another issuer or client: its subjects mean nothing to Munaxa Identity, so the links made
+    // through it are cut and each person links again by their checked address (review L-2).
+    // Otherwise they would stay bound to a subject Munaxa never sends and be locked out.
+    const repointed = row.issuer !== forced.issuer || row.clientId !== forced.clientId;
+    if (repointed) {
+      await transaction.user.updateMany({
+        where: { identityProviderId: row.id },
+        data: { identityProviderId: null, externalId: null },
       });
     }
-    return asId<AnyId>(row.id);
+    await transaction.identityProvider.update({
+      where: { id: row.id },
+      data: {
+        ...forced,
+        deletedAt: null,
+        deletedBy: null,
+        version: { increment: 1 },
+      },
+    });
+    return {
+      id: asId<AnyId>(row.id),
+      change: repointed ? 'REPOINTED' : 'RESTORED',
+      before: {
+        issuer: row.issuer,
+        clientId: row.clientId,
+        enabled: row.enabled,
+        deleted: row.deletedAt !== null,
+      },
+    };
   }
 
   async remove(id: AnyId, at: Date): Promise<void> {

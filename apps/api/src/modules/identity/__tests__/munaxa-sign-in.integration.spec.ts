@@ -324,6 +324,11 @@ describe('Munaxa sign-in by configuration', () => {
         defaultRoleKeys: [SystemRole.READER],
       },
     });
+    // Somebody linked through the old provider, by a subject Munaxa never sends.
+    await owner.user.updateMany({
+      where: { tenantId, emailNormalized: ADMIN_EMAIL },
+      data: { externalId: 'their-directory-subject' },
+    });
     await signInThrough('identity-sub-admin', ADMIN_EMAIL);
     const row = await owner.identityProvider.findFirstOrThrow({ where: { tenantId } });
     expect(row).toMatchObject({
@@ -332,6 +337,21 @@ describe('Munaxa sign-in by configuration', () => {
       clientSecret: '',
       defaultRoleKeys: [SystemRole.READER],
     });
+    // The old link was cut, so the checked address linked the account to Munaxa again (review L-2).
+    const admin = await owner.user.findFirstOrThrow({
+      where: { tenantId, emailNormalized: ADMIN_EMAIL },
+    });
+    expect(admin).toMatchObject({ identityProviderId: row.id, externalId: 'identity-sub-admin' });
+    // And the change is on the record, without the secret.
+    const changes = await owner.auditEvent.findMany({
+      where: { tenantId, action: 'IDENTITY_PROVIDER_CHANGED', subjectId: row.id },
+      select: { payload: true },
+    });
+    const payloads = changes.map((change) => JSON.stringify(change.payload));
+    expect(payloads.some((p) => p.includes('"REPOINTED"'))).toBe(true);
+    expect(payloads.some((p) => p.includes('"CREATED"'))).toBe(true);
+    expect(payloads.join(' ')).not.toContain(CLIENT_SECRET);
+    expect(payloads.join(' ')).not.toContain('a-secret-an-administrator-typed');
   });
 
   it('serves only the configured tenant: another one named on the screen gets nothing', async () => {

@@ -79,14 +79,27 @@ export interface IdentityProviderRepository {
    * The tenant's provider row for Munaxa sign-in by configuration, created (JIT off, no mappings)
    * when the tenant has none, and pointed at the configured issuer and client when it points
    * elsewhere. The secret column is left empty: the configured secret is the deployment's. Returns
-   * the row's id, which people are linked to. Runs inside the caller's transaction.
+   * the row's id, which people are linked to, and what changed. Pointing a row at Munaxa from
+   * another issuer or client cuts the links made through it. Runs inside the caller's transaction.
    */
   ensureMunaxa(input: {
     readonly id: AnyId;
     readonly issuer: string;
     readonly discoveryUrl: string;
     readonly clientId: string;
-  }): Promise<AnyId>;
+  }): Promise<MunaxaProviderOutcome>;
+}
+
+/** What `ensureMunaxa` did: nothing, created the row, or changed it (with what it was). */
+export interface MunaxaProviderOutcome {
+  readonly id: AnyId;
+  readonly change: 'CREATED' | 'REPOINTED' | 'RESTORED' | null;
+  readonly before: {
+    readonly issuer: string;
+    readonly clientId: string;
+    readonly enabled: boolean;
+    readonly deleted: boolean;
+  } | null;
 }
 
 /**

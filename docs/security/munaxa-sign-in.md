@@ -56,7 +56,13 @@ deployment names the tenants that sign in through Munaxa Identity:
   plan feature do not switch it off (it is the product's own sign-in), but a cancelled tenant still
   cannot sign in. The secret is never stored: the tenant's provider row is created on the first
   sign-in (JIT off, no mappings) or pointed at the configured client, with its secret column
-  emptied. JIT and role mappings stay the tenant's own choice on that row.
+  emptied. JIT and role mappings stay the tenant's own choice on that row. Pointing a row at Munaxa
+  from another issuer or client cuts the links made through it (people link again by their checked
+  address) and is audited as `IDENTITY_PROVIDER_CHANGED` (`by: MUNAXA_SIGN_IN_CONFIGURATION`).
+- **Rate limited.** `GET /auth/federation` and `POST /auth/federation/callback` share the
+  `auth.federation` rule: 30 per 5 minutes per IP, refused rather than unlimited if Redis fails.
+- **Binding.** The configured client must be bound to one Identity organisation (the platform
+  refuses `*` for it), which is what keeps one organisation's people out of another tenant.
 - **Passwords.** A configured tenant counts as "Munaxa sign-in on", so `PASSWORD_SIGN_IN` decides:
   `disabled` refuses Docs passwords, `emergency` still admits a tenant administrator with their
   Docs second factor (the break-glass path), `enabled` keeps them.

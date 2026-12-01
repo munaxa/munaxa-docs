@@ -503,15 +503,33 @@ export class DefaultFederationService implements FederationService {
         const now = this.clock.now();
         // People are linked to the tenant's own provider row (the foreign key on `user`), which
         // Munaxa sign-in by configuration keeps pointing at the configured client.
-        const providerId =
-          munaxa === null
-            ? provider.id
-            : await this.providers.ensureMunaxa({
-                id: asId<AnyId>(uuidv7(now.getTime())),
+        let providerId = provider.id;
+        if (munaxa !== null) {
+          const ensured = await this.providers.ensureMunaxa({
+            id: asId<AnyId>(uuidv7(now.getTime())),
+            issuer: provider.issuer,
+            discoveryUrl: provider.discoveryUrl,
+            clientId: provider.clientId,
+          });
+          providerId = ensured.id;
+          if (ensured.change !== null) {
+            // The deployment's configuration changed the tenant's provider: on the record, like an
+            // administrator's change (review L-2). Never the secret.
+            await this.audit.write(this.actor(tenantId, input, null), {
+              action: IntegrationAudit.IDENTITY_PROVIDER_CHANGED,
+              subjectType: AuditSubjectType.INTEGRATION,
+              subjectId: ensured.id,
+              outcome: AuditOutcome.SUCCESS,
+              payload: {
+                change: ensured.change,
+                by: 'MUNAXA_SIGN_IN_CONFIGURATION',
                 issuer: provider.issuer,
-                discoveryUrl: provider.discoveryUrl,
                 clientId: provider.clientId,
-              });
+                before: ensured.before,
+              },
+            });
+          }
+        }
         const existing = await this.users.findByExternalIdentity(
           providerId,
           externalId,
