@@ -25,11 +25,14 @@ export async function companySignInAction(
   };
   const email = field('email');
   const tenant = field('tenant').toLowerCase();
-  if (email === '' || tenant === '') return { reason: 'NOT_OFFERED' };
+  // One click (no fields): the API starts the Munaxa sign-in it knows the organisation for, or
+  // answers "not offered". The form with fields needs both, as before.
+  const oneClick = formData.get('munaxa') === '1';
+  if (!oneClick && (email === '' || tenant === '')) return { reason: 'NOT_OFFERED' };
 
   const started = await startFederatedSignIn({
-    email,
-    tenant,
+    email: oneClick ? '' : email,
+    tenant: oneClick ? '' : tenant,
     next: safeDestination(field('next')),
   });
   if (!started.ok) return { reason: started.reason };

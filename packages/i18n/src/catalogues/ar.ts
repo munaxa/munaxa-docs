@@ -79,6 +79,10 @@ export const ar: Catalogue = {
     federatedSignInRequired:
       'مؤسستك تسجّل الدخول عبر Munaxa. استخدم تسجيل الدخول عبر Munaxa أدناه.',
     signInWithPassword: 'تسجيل الدخول بكلمة مرور Docs بدلًا من ذلك',
+    signInWithMunaxaButton: 'تسجيل الدخول عبر Munaxa',
+    signInWithMunaxaOneStep:
+      'يطلب منك Munaxa بريدك الإلكتروني وكلمة المرور، ثم يعيدك إلى Docs. لا حاجة لكتابة أي شيء هنا.',
+    federationNotSetUp: 'لم يُفعَّل تسجيل الدخول عبر Munaxa في Docs بعد. استخدم كلمة مرور Docs.',
     federationContinue: 'متابعة',
     federationNotOffered: 'لم تُعدّ مؤسستك طريقة الدخول هذه لهذا البريد. استخدم كلمة مرور Docs.',
     federationFailed: 'تعذّر إتمام تسجيل الدخول. يرجى المحاولة مرة أخرى.',

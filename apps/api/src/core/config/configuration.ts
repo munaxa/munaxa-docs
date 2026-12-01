@@ -162,6 +162,17 @@ export const configSchema = z
      * not turned federated sign-in on keeps passwords, so it can never be locked out.
      */
     PASSWORD_SIGN_IN: z.enum(['enabled', 'disabled', 'emergency']).optional(),
+    /**
+     * Munaxa sign-in as deployment configuration (Identity ADR-0008, owner 1 Dec 2026: "Docs signs
+     * in like Work and School, no organisation to type"). The Identity issuer (`https://id...`), the
+     * organisations that sign in through it as `tenant-slug=client-id` (`,` between), and the
+     * clients' secrets as `client-id=<secret>` (`,` between; the same value Identity holds, from the
+     * deployment's secret store, never a plain variable). A tenant listed here signs in with
+     * Munaxa whatever its own identity-provider record says, and the secret never enters a database.
+     */
+    MUNAXA_SIGN_IN_ISSUER: z.string().url().optional(),
+    MUNAXA_SIGN_IN_TENANTS: z.string().default(''),
+    MUNAXA_SIGN_IN_CLIENT_SECRETS: z.string().default(''),
 
     STORAGE_DRIVER: z.enum(['NONE', 'LOCAL', 'S3', 'AZURE_BLOB', 'R2', 'GCS']).default('NONE'),
     /** The bucket, container or root directory. A tenant's own prefix sits inside it. */
@@ -684,6 +695,23 @@ export const configSchema = z
     OTEL_EXPORTER_OTLP_ENDPOINT: z.string().url().optional(),
   })
   .superRefine((config, ctx) => {
+    // --- Munaxa sign-in (MUNAXA_SIGN_IN_*) ---------------------------------------------------
+    for (const problem of parseMunaxaSignIn(config).problems) {
+      const [key = 'MUNAXA_SIGN_IN_TENANTS', ...rest] = problem.split(': ');
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: [key], message: rest.join(': ') });
+    }
+    if (
+      config.NODE_ENV === 'production' &&
+      config.MUNAXA_SIGN_IN_ISSUER !== undefined &&
+      !config.MUNAXA_SIGN_IN_ISSUER.startsWith('https://')
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['MUNAXA_SIGN_IN_ISSUER'],
+        message: 'must be https in production.',
+      });
+    }
+
     // --- Tenancy, in every environment ---------------------------------------------------
     //
     // A deployment either derives its one tenant from this environment or reads a catalogue.
@@ -1143,6 +1171,85 @@ function publicKeysProblem(raw: string): string | null {
 }
 
 /** The shape the application reads. Grouped, so a module injects what it needs and no more. */
+export interface MunaxaSignInConfig {
+  /** The Identity issuer, exactly as in the id token's `iss`. Null: no tenant signs in this way. */
+  readonly issuer: string | null;
+  /** Tenant slug (lower case) to its client id and secret. */
+  readonly tenants: ReadonlyMap<
+    string,
+    { readonly clientId: string; readonly clientSecret: string }
+  >;
+}
+
+const MUNAXA_SLUG = /^[a-z0-9][a-z0-9-]{0,62}$/;
+const MUNAXA_CLIENT_ID = /^[a-z0-9][a-z0-9-]{2,63}$/;
+const MUNAXA_CLIENT_SECRET = /^[A-Za-z0-9_-]{32,256}$/;
+
+/**
+ * `MUNAXA_SIGN_IN_*`, parsed, with every problem named. Problems never quote a secret. Pure, so the
+ * schema's refinement and `loadConfig` read the same answer.
+ */
+export function parseMunaxaSignIn(raw: {
+  readonly MUNAXA_SIGN_IN_ISSUER?: string | undefined;
+  readonly MUNAXA_SIGN_IN_TENANTS: string;
+  readonly MUNAXA_SIGN_IN_CLIENT_SECRETS: string;
+}): { readonly value: MunaxaSignInConfig; readonly problems: readonly string[] } {
+  const problems: string[] = [];
+  const secrets = new Map<string, string>();
+  for (const entry of raw.MUNAXA_SIGN_IN_CLIENT_SECRETS.split(',')
+    .map((part) => part.trim())
+    .filter((part) => part !== '')) {
+    const at = entry.indexOf('=');
+    const id = at < 0 ? '' : entry.slice(0, at).trim();
+    const value = at < 0 ? '' : entry.slice(at + 1).trim();
+    if (!MUNAXA_CLIENT_ID.test(id) || !MUNAXA_CLIENT_SECRET.test(value)) {
+      problems.push(
+        'MUNAXA_SIGN_IN_CLIENT_SECRETS: every entry is client-id=<32+ base64url characters>.',
+      );
+      continue;
+    }
+    if (secrets.has(id)) problems.push(`MUNAXA_SIGN_IN_CLIENT_SECRETS: ${id} is listed twice.`);
+    secrets.set(id, value);
+  }
+  const tenants = new Map<string, { clientId: string; clientSecret: string }>();
+  const clientsUsed = new Set<string>();
+  for (const entry of raw.MUNAXA_SIGN_IN_TENANTS.split(',')
+    .map((part) => part.trim())
+    .filter((part) => part !== '')) {
+    const at = entry.indexOf('=');
+    const slug = at < 0 ? '' : entry.slice(0, at).trim().toLowerCase();
+    const clientId = at < 0 ? '' : entry.slice(at + 1).trim();
+    if (!MUNAXA_SLUG.test(slug) || !MUNAXA_CLIENT_ID.test(clientId)) {
+      problems.push('MUNAXA_SIGN_IN_TENANTS: every entry is tenant-slug=client-id.');
+      continue;
+    }
+    if (tenants.has(slug)) problems.push(`MUNAXA_SIGN_IN_TENANTS: ${slug} is listed twice.`);
+    // One client per tenant: a client is bound to one Identity organisation, so sharing it would
+    // let one organisation's people into two tenants.
+    if (clientsUsed.has(clientId)) {
+      problems.push(`MUNAXA_SIGN_IN_TENANTS: ${clientId} is given to two tenants.`);
+    }
+    clientsUsed.add(clientId);
+    const clientSecret = secrets.get(clientId);
+    if (clientSecret === undefined) {
+      problems.push(`MUNAXA_SIGN_IN_CLIENT_SECRETS: ${clientId} has no secret.`);
+      continue;
+    }
+    tenants.set(slug, { clientId, clientSecret });
+  }
+  const issuer = raw.MUNAXA_SIGN_IN_ISSUER?.trim() || null;
+  if (tenants.size > 0 && issuer === null) {
+    problems.push('MUNAXA_SIGN_IN_ISSUER: is required when MUNAXA_SIGN_IN_TENANTS names a tenant.');
+  }
+  return {
+    value: {
+      issuer: tenants.size > 0 ? issuer : null,
+      tenants: issuer === null ? new Map() : tenants,
+    },
+    problems,
+  };
+}
+
 export interface AppConfig {
   readonly env: z.infer<typeof environmentSchema>;
   readonly isProduction: boolean;
@@ -1201,6 +1308,8 @@ export interface AppConfig {
     readonly federationRedirectUri: string;
     /** PASSWORD_SIGN_IN, resolved: `disabled` in production unless set, `enabled` elsewhere. */
     readonly passwordSignIn: 'enabled' | 'disabled' | 'emergency';
+    /** MUNAXA_SIGN_IN_*: the tenants that sign in through Munaxa Identity by configuration. */
+    readonly munaxaSignIn: MunaxaSignInConfig;
   };
   readonly storage: {
     readonly driver: RawConfig['STORAGE_DRIVER'];
@@ -1440,6 +1549,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
         `${raw.WEB_BASE_URL.replace(/\/+$/, '')}/auth/federation/callback`,
       passwordSignIn:
         raw.PASSWORD_SIGN_IN ?? (raw.NODE_ENV === 'production' ? 'disabled' : 'enabled'),
+      munaxaSignIn: parseMunaxaSignIn(raw).value,
     },
     storage: {
       driver: raw.STORAGE_DRIVER,

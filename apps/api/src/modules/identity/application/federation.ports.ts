@@ -75,6 +75,18 @@ export interface IdentityProviderRepository {
     readonly enabled: boolean;
   }): Promise<IdentityProviderRecord>;
   remove(id: AnyId, at: Date): Promise<void>;
+  /**
+   * The tenant's provider row for Munaxa sign-in by configuration, created (JIT off, no mappings)
+   * when the tenant has none, and pointed at the configured issuer and client when it points
+   * elsewhere. The secret column is left empty: the configured secret is the deployment's. Returns
+   * the row's id, which people are linked to. Runs inside the caller's transaction.
+   */
+  ensureMunaxa(input: {
+    readonly id: AnyId;
+    readonly issuer: string;
+    readonly discoveryUrl: string;
+    readonly clientId: string;
+  }): Promise<AnyId>;
 }
 
 /**
@@ -119,6 +131,11 @@ export interface FederationOffer {
   readonly authorizationUrl: string | null;
 }
 
+/** A federated sign-in's session, with the slug of the tenant it belongs to. */
+export type FederatedAuthenticationResult = AuthenticationResult & {
+  readonly tenantSlug: string;
+};
+
 export interface FederationService {
   /**
    * Whether this address federates, and where to send the browser if it does.
@@ -128,6 +145,13 @@ export interface FederationService {
    * indistinguishable from outside, so the endpoint is not a probe for which customers federate.
    */
   offerFor(email: string, tenantSlug: string): Promise<FederationOffer>;
+
+  /**
+   * Whether a sign-in screen must ask for the organisation: false when this deployment knows
+   * which one a sign-in naming none is for (one tenant with Munaxa sign-in configured, or one
+   * tenant at all). Deployment-wide, so it says nothing about which organisations exist.
+   */
+  organisationNeeded(): Promise<boolean>;
 
   /**
    * Completes the flow: verifies the ID token, resolves or provisions the person, mints a session.
@@ -145,7 +169,7 @@ export interface FederationService {
     readonly userAgent: string | null;
     readonly correlationId: string;
     readonly locale: string;
-  }): Promise<AuthenticationResult>;
+  }): Promise<FederatedAuthenticationResult>;
 
   /**
    * Whether this tenant's people sign in through its provider: the feature is on, the plan

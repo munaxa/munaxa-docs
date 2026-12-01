@@ -34,3 +34,33 @@ Munaxa account (Munaxa Identity, its ADR-0008), not with a Docs password.
 `emergency` is for an Identity outage: switch it on, sign in, switch it off. It is still two
 factors, so each tenant administrator who may need it enrols a Docs authenticator (profile, two-step
 verification) beforehand; an administrator without one is refused like everyone else.
+
+## Munaxa sign-in by configuration (1 Dec 2026)
+
+Owner, 1 Dec 2026: Docs signs in like Work and School, with nothing to type on the Docs page. A
+deployment names the tenants that sign in through Munaxa Identity:
+
+| Variable | Example |
+| --- | --- |
+| `MUNAXA_SIGN_IN_ISSUER` | `https://id.test.munaxa.com` (Identity's issuer, exactly as in `iss`) |
+| `MUNAXA_SIGN_IN_TENANTS` | `munaxa-internal=docs-munaxa-group` (`tenant-slug=client-id`, `,` between) |
+| `MUNAXA_SIGN_IN_CLIENT_SECRETS` | `docs-munaxa-group=<secret>` (from the secret store; the value Identity holds) |
+
+- **One click.** When exactly one tenant is configured (or the deployment has one tenant),
+  `GET /api/v1/auth/federation/options` says `organisation: optional` and `/login/company` shows a
+  single *Sign in with Munaxa* button: no address and no organisation. Identity asks for the
+  address and password in Docs' colours (its client id starts with `docs-`). With several
+  configured tenants the address-and-organisation form stays.
+- **The deployment's client, not the tenant's record.** For a configured tenant the issuer, client
+  and secret come from configuration; the `feature.federation` setting and the `sso.federation`
+  plan feature do not switch it off (it is the product's own sign-in), but a cancelled tenant still
+  cannot sign in. The secret is never stored: the tenant's provider row is created on the first
+  sign-in (JIT off, no mappings) or pointed at the configured client, with its secret column
+  emptied. JIT and role mappings stay the tenant's own choice on that row.
+- **Passwords.** A configured tenant counts as "Munaxa sign-in on", so `PASSWORD_SIGN_IN` decides:
+  `disabled` refuses Docs passwords, `emergency` still admits a tenant administrator with their
+  Docs second factor (the break-glass path), `enabled` keeps them.
+- **The callback names the tenant.** `POST /auth/federation/callback` returns `tenant` (its slug),
+  which the web client keeps for refresh and sign-out.
+- Every check above (checked address, administrators' second factor, Docs decides who is in Docs)
+  applies unchanged.

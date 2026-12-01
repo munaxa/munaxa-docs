@@ -99,6 +99,73 @@ export class PrismaIdentityProviderRepository implements IdentityProviderReposit
     return toRecord(row);
   }
 
+  async ensureMunaxa(input: {
+    readonly id: AnyId;
+    readonly issuer: string;
+    readonly discoveryUrl: string;
+    readonly clientId: string;
+  }): Promise<AnyId> {
+    const context = requireContext();
+    const transaction = requireTransaction();
+    // One row per tenant (unique `tenant_id`), deleted or not.
+    const row = await transaction.identityProvider.findFirst({
+      where: { tenantId: context.tenantId },
+      select: {
+        id: true,
+        issuer: true,
+        discoveryUrl: true,
+        clientId: true,
+        clientSecret: true,
+        enabled: true,
+        deletedAt: true,
+      },
+    });
+    const forced = {
+      issuer: input.issuer,
+      discoveryUrl: input.discoveryUrl,
+      clientId: input.clientId,
+      // The configured secret is the deployment's and never stored; a secret an administrator
+      // once typed for another provider must not outlive the switch either.
+      clientSecret: '',
+      enabled: true,
+    };
+    if (row === null) {
+      await transaction.identityProvider.create({
+        data: {
+          id: input.id,
+          tenantId: context.tenantId,
+          name: 'Munaxa',
+          ...forced,
+          domains: [],
+          claimMapping: { ...DEFAULT_CLAIM_MAPPING },
+          roleMappings: [],
+          defaultRoleKeys: [],
+          jitProvisioning: false,
+        },
+      });
+      return input.id;
+    }
+    const current =
+      row.deletedAt === null &&
+      row.issuer === forced.issuer &&
+      row.discoveryUrl === forced.discoveryUrl &&
+      row.clientId === forced.clientId &&
+      row.clientSecret === '' &&
+      row.enabled;
+    if (!current) {
+      await transaction.identityProvider.update({
+        where: { id: row.id },
+        data: {
+          ...forced,
+          deletedAt: null,
+          deletedBy: null,
+          version: { increment: 1 },
+        },
+      });
+    }
+    return asId<AnyId>(row.id);
+  }
+
   async remove(id: AnyId, at: Date): Promise<void> {
     const context = requireContext();
     await requireTransaction().identityProvider.update({

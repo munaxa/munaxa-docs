@@ -288,7 +288,11 @@ export interface FederationDiscovery {
 
 export const federationDiscoverySchema = z
   .object({
-    email: z.string().trim().email().max(320),
+    /**
+     * The address, when the screen asked for one. Munaxa sign-in asks for none (Identity's own
+     * page does); a tenant's own provider is chosen by its domain, so without one it is not.
+     */
+    email: z.string().trim().email().max(320).optional(),
     /**
      * The organisation the sign-in screen names. Optional, and never inferred from the host: without
      * it the answer is simply "not federated", which is also what an unknown organisation gets.
@@ -313,6 +317,11 @@ export const federationCallbackSchema = z
   .strict();
 
 export type FederationCallbackBody = z.infer<typeof federationCallbackSchema>;
+
+/** Whether the sign-in screen must ask for the organisation (deployment-wide). */
+export interface FederationOptions {
+  readonly organisation: 'optional' | 'required';
+}
 
 // --- Audit sink -------------------------------------------------------------------------
 

@@ -202,6 +202,22 @@ const digest = async (value: string): Promise<string> => {
   return createHash('sha256').update(value, 'utf8').digest('base64url');
 };
 
+/**
+ * Whether the sign-in screen asks for the organisation: `optional` when this Docs knows which one a
+ * Munaxa sign-in naming none is for. Deployment-wide. `required` when the API cannot be asked, so
+ * the screen falls back to the form that always works.
+ */
+export async function federationOrganisation(): Promise<'optional' | 'required'> {
+  try {
+    const options = await apiFetch<{ organisation?: unknown }>({
+      path: '/auth/federation/options',
+    });
+    return options.organisation === 'optional' ? 'optional' : 'required';
+  } catch {
+    return 'required';
+  }
+}
+
 export type FederatedStart =
   | { readonly ok: true; readonly authorizationUrl: string }
   | { readonly ok: false; readonly reason: 'NOT_OFFERED' | 'UNAVAILABLE' };
@@ -213,9 +229,13 @@ export async function startFederatedSignIn(input: {
 }): Promise<FederatedStart> {
   let offer: { federated: boolean; authorizationUrl: string | null };
   try {
-    const query = new URLSearchParams({ email: input.email, tenant: input.tenant });
+    // Only what the person typed: Munaxa sign-in asks for neither (Identity's own page asks for the
+    // address, and the API knows the organisation when the deployment has one).
+    const query = new URLSearchParams();
+    if (input.email !== '') query.set('email', input.email);
+    if (input.tenant !== '') query.set('tenant', input.tenant);
     offer = await apiFetch<{ federated: boolean; authorizationUrl: string | null }>({
-      path: `/auth/federation?${query.toString()}`,
+      path: query.size === 0 ? '/auth/federation' : `/auth/federation?${query.toString()}`,
     });
   } catch {
     return { ok: false, reason: 'UNAVAILABLE' };
@@ -283,13 +303,19 @@ export async function completeFederatedSignIn(input: {
 
   try {
     const forwardedFor = await clientAddress();
-    const result = await apiFetch<AuthenticationResponse>({
+    const result = await apiFetch<AuthenticationResponse & { readonly tenant?: string }>({
       path: '/auth/federation/callback',
       method: 'POST',
-      body: { code: input.code, state: input.state, tenant: binding.tenant },
+      body: {
+        code: input.code,
+        state: input.state,
+        ...(binding.tenant !== '' && { tenant: binding.tenant }),
+      },
       ...(forwardedFor !== undefined && { forwardedFor }),
     });
-    await storeSession(result, binding.tenant);
+    // The organisation the API signed the person in to: the one they named, or (Munaxa sign-in
+    // with none named) the one the API chose. Kept for refresh and sign-out.
+    await storeSession(result, result.tenant ?? binding.tenant);
     return { ok: true, next: binding.next };
   } catch (error) {
     if (error instanceof DomainError && error.code === ErrorCode.UNAUTHENTICATED) {

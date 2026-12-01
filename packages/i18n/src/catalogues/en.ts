@@ -74,6 +74,11 @@ export const en = {
     federatedSignInRequired:
       'Your organisation signs in with Munaxa. Use Sign in with Munaxa below.',
     signInWithPassword: 'Sign in with a Docs password instead',
+    signInWithMunaxaButton: 'Sign in with Munaxa',
+    signInWithMunaxaOneStep:
+      'Munaxa asks for your email and password, then brings you back to Docs. Nothing to type here.',
+    federationNotSetUp:
+      'Sign in with Munaxa is not set up on this Docs yet. Use your Docs password.',
     federationContinue: 'Continue',
     federationNotOffered:
       'Your organisation has not set up this sign-in for that email address. Use your Docs password.',
