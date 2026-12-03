@@ -354,6 +354,9 @@ jobs:
           TARGET: ${{ matrix.target }}
         run: |
           mkdir -p digests && printf '%s@%s\n' "$REPOSITORY" "$DIGEST" > "digests/$TARGET"
+          # The commit this image was built from, for Testing's continuous deployment (munaxa-platform
+          # scripts/aws/testing-cd): a dispatched run's head_sha is main's head, not its sha input.
+          printf '%s\n' "$SHA" > "digests/$TARGET.sha"
           {
             echo "### ${{ matrix.image }}"
             echo ""
@@ -368,7 +371,9 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: digest-${{ matrix.target }}
-          path: digests/${{ matrix.target }}
+          path: |
+            digests/${{ matrix.target }}
+            digests/${{ matrix.target }}.sha
           retention-days: 90
 
   antivirus:
@@ -537,6 +542,7 @@ jobs:
             echo "| run | ${{ github.run_id }} |"
           } >> "$GITHUB_STEP_SUMMARY"
           mkdir -p digests && printf '%s\n' "$ref" > digests/antivirus
+          printf '%s\n' "$SHA" > digests/antivirus.sha
           printf 'clamd --version: %s\nc-icap -V: %s\n' "$CLAMAV" "$CICAP" > digests/antivirus-versions
           printf '%s\n' "$PACKAGES" >> digests/antivirus-versions
 
