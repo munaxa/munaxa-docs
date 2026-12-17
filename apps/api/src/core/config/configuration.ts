@@ -83,6 +83,27 @@ export const configSchema = z
     TENANT_CATALOGUE: z.string().min(1).optional(),
     /** The catalogue as a file, for a deployment that mounts it as a secret or a config map. */
     TENANT_CATALOGUE_PATH: z.string().min(1).optional(),
+    /**
+     * The cloud tenant directory (ADR-0027): the customers Munaxa Control's "New customer" made,
+     * served beside the catalogue without a restart and placed by its `defaults` templates. The
+     * application role's connection string to the directory database (`infra/sql/directory`).
+     */
+    TENANT_DIRECTORY_URL: z.string().url().optional(),
+    /**
+     * Which directory tenants this process serves. The API: only `ACTIVE` ones. The cloud setup
+     * task (`dist/cloud-setup.js`) also the one it is making (`PROVISIONING`), which it migrates
+     * and provisions before any request can reach it.
+     */
+    TENANT_DIRECTORY_SERVES: z.enum(['ACTIVE', 'ACTIVE_AND_PROVISIONING']).default('ACTIVE'),
+    /**
+     * Munaxa sign-in for directory tenants: Docs' own Identity client serving organisation `*`
+     * (its secret in `MUNAXA_SIGN_IN_CLIENT_SECRETS`). Each directory tenant signs in through it,
+     * in its own organisation, and an id token from any other organisation is refused.
+     */
+    MUNAXA_SIGN_IN_CLOUD_CLIENT: z
+      .string()
+      .regex(/^docs-[a-z0-9-]{1,60}$/, 'a docs- client id')
+      .optional(),
 
     DATABASE_URL: z.string().url(),
     /** The migration role. Separate from the application role, which has no BYPASSRLS. */
@@ -743,6 +764,13 @@ export const configSchema = z
         }
       }
     } else {
+      if (config.TENANT_DIRECTORY_URL !== undefined) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['TENANT_DIRECTORY_URL'],
+          message: 'The cloud tenant directory needs a tenant catalogue whose defaults place it.',
+        });
+      }
       for (const key of ['TENANT_SLUG', 'TENANT_ID'] as const) {
         if (config[key] === undefined) {
           ctx.addIssue({
@@ -1179,6 +1207,11 @@ export interface MunaxaSignInConfig {
     string,
     { readonly clientId: string; readonly clientSecret: string }
   >;
+  /**
+   * MUNAXA_SIGN_IN_CLOUD_CLIENT: the client serving organisation `*` that every cloud directory
+   * tenant signs in through, in its own organisation (ADR-0027). Null: directory tenants do not.
+   */
+  readonly cloud?: { readonly clientId: string; readonly clientSecret: string } | null;
 }
 
 const MUNAXA_SLUG = /^[a-z0-9][a-z0-9-]{0,62}$/;
@@ -1193,6 +1226,7 @@ export function parseMunaxaSignIn(raw: {
   readonly MUNAXA_SIGN_IN_ISSUER?: string | undefined;
   readonly MUNAXA_SIGN_IN_TENANTS: string;
   readonly MUNAXA_SIGN_IN_CLIENT_SECRETS: string;
+  readonly MUNAXA_SIGN_IN_CLOUD_CLIENT?: string | undefined;
 }): { readonly value: MunaxaSignInConfig; readonly problems: readonly string[] } {
   const problems: string[] = [];
   const secrets = new Map<string, string>();
@@ -1241,10 +1275,27 @@ export function parseMunaxaSignIn(raw: {
   if (tenants.size > 0 && issuer === null) {
     problems.push('MUNAXA_SIGN_IN_ISSUER: is required when MUNAXA_SIGN_IN_TENANTS names a tenant.');
   }
+  let cloud: { clientId: string; clientSecret: string } | null = null;
+  const cloudId = raw.MUNAXA_SIGN_IN_CLOUD_CLIENT?.trim();
+  if (cloudId !== undefined && cloudId !== '') {
+    const clientSecret = secrets.get(cloudId);
+    if (issuer === null) {
+      problems.push('MUNAXA_SIGN_IN_ISSUER: is required with MUNAXA_SIGN_IN_CLOUD_CLIENT.');
+    }
+    if (clientSecret === undefined) {
+      problems.push(`MUNAXA_SIGN_IN_CLIENT_SECRETS: ${cloudId} has no secret.`);
+    } else if (clientsUsed.has(cloudId)) {
+      // The cloud client serves many organisations; a configured tenant's client serves one.
+      problems.push(`MUNAXA_SIGN_IN_CLOUD_CLIENT: ${cloudId} is also given to a tenant.`);
+    } else {
+      cloud = { clientId: cloudId, clientSecret };
+    }
+  }
   return {
     value: {
-      issuer: tenants.size > 0 ? issuer : null,
+      issuer: tenants.size > 0 || cloud !== null ? issuer : null,
       tenants: issuer === null ? new Map() : tenants,
+      cloud: issuer === null ? null : cloud,
     },
     problems,
   };
@@ -1264,6 +1315,10 @@ export interface AppConfig {
       | { readonly source: 'SINGLE'; readonly id: string; readonly slug: string }
       | { readonly source: 'INLINE'; readonly document: string }
       | { readonly source: 'FILE'; readonly path: string };
+    /** TENANT_DIRECTORY_URL: the cloud tenant directory, or null (ADR-0027). */
+    readonly directoryUrl: string | null;
+    /** TENANT_DIRECTORY_SERVES: whether tenants still being made are served (cloud setup only). */
+    readonly directoryServesProvisioning: boolean;
   };
   readonly app: { readonly name: string; readonly version: string; readonly port: number };
   readonly http: {
@@ -1512,7 +1567,12 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
   return {
     env: raw.NODE_ENV,
     isProduction: raw.NODE_ENV === 'production',
-    deployment: { profile: raw.DEPLOYMENT_PROFILE, tenants: tenantSourceOf(raw) },
+    deployment: {
+      profile: raw.DEPLOYMENT_PROFILE,
+      tenants: tenantSourceOf(raw),
+      directoryUrl: raw.TENANT_DIRECTORY_URL ?? null,
+      directoryServesProvisioning: raw.TENANT_DIRECTORY_SERVES === 'ACTIVE_AND_PROVISIONING',
+    },
     app: { name: raw.APP_NAME, version: raw.APP_VERSION, port: raw.PORT },
     http: {
       corsOrigins: raw.CORS_ORIGINS.split(',')

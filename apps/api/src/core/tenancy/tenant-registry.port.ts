@@ -39,4 +39,10 @@ export interface TenantRegistry {
    * cross-tenant read gets written by accident.
    */
   all(): Promise<readonly TenantPlacement[]>;
+
+  /**
+   * The Munaxa Identity organisation of a tenant Munaxa Control made in the cloud (ADR-0027), or
+   * null for any other tenant. Only a registry backed by the cloud tenant directory has it.
+   */
+  cloudTenant?(tenantId: string): Promise<{ readonly organisation: string } | null>;
 }
