@@ -13,7 +13,11 @@ import {
   PostgresDirectoryWriter,
   ScriptMigrator,
 } from './cloud-setup/cloud-setup.adapters';
-import { DocsCloudSetup, type Provisioning, type ProvisionerPort } from './cloud-setup/docs-cloud-setup';
+import {
+  DocsCloudSetup,
+  type Provisioning,
+  type ProvisionerPort,
+} from './cloud-setup/docs-cloud-setup';
 import { loadConfig } from './core/config/configuration';
 import { DuplicateError } from './core/errors/application-errors';
 import { TenantDatabase } from './core/prisma/tenant-database';
@@ -58,10 +62,11 @@ class NestProvisioner implements ProvisionerPort {
   }): Promise<Provisioning> {
     // Imported here so the module graph (and its configuration check) loads once it is needed.
     const { AppModule } = await import('./app.module');
-    const { ProvisioningService } = await import(
-      './modules/identity/application/provisioning.service'
-    );
-    const app = await NestFactory.createApplicationContext(AppModule, { logger: ['warn', 'error'] });
+    const { ProvisioningService } =
+      await import('./modules/identity/application/provisioning.service');
+    const app = await NestFactory.createApplicationContext(AppModule, {
+      logger: ['warn', 'error'],
+    });
     try {
       const placement = await app.get<TenantRegistry>(TENANT_REGISTRY).bySlug(input.slug);
       if (placement === null) return 'not-ready';
@@ -76,10 +81,15 @@ class NestProvisioner implements ProvisionerPort {
       });
       return 'done';
     } catch (error) {
-      if (error instanceof DuplicateError && error.message === 'That organisation already exists.') {
+      if (
+        error instanceof DuplicateError &&
+        error.message === 'That organisation already exists.'
+      ) {
         return 'already';
       }
-      process.stderr.write(`Provisioning failed: ${error instanceof Error ? error.name : 'error'}\n`);
+      process.stderr.write(
+        `Provisioning failed: ${error instanceof Error ? error.name : 'error'}\n`,
+      );
       return 'failed';
     } finally {
       await app.close();
@@ -111,7 +121,10 @@ async function main(): Promise<void> {
 
   const catalogue = catalogueFor(config);
   const databaseUrlOf = (tenant: { id: string; slug: string }): string => {
-    const [placement] = resolveCatalogue({ ...catalogue, tenants: [tenant] });
+    const [placement] = resolveCatalogue({
+      ...catalogue,
+      tenants: [{ id: tenant.id, slug: tenant.slug }],
+    });
     if (placement === undefined) throw new Error('The catalogue does not place this tenant');
     return placement.database.url;
   };
@@ -158,6 +171,8 @@ async function main(): Promise<void> {
 }
 
 void main().catch((error: unknown) => {
-  process.stderr.write(`docs-cloud-setup stopped: ${error instanceof Error ? error.name : 'error'}\n`);
+  process.stderr.write(
+    `docs-cloud-setup stopped: ${error instanceof Error ? error.name : 'error'}\n`,
+  );
   process.exitCode = 1;
 });

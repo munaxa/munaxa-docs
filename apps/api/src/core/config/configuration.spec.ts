@@ -2,7 +2,7 @@ import { generateKeyPairSync } from 'node:crypto';
 
 import { describe, expect, it } from 'vitest';
 
-import { ConfigurationError, loadConfig } from './configuration';
+import { ConfigurationError, loadConfig, parseMunaxaSignIn } from './configuration';
 
 /**
  * The smallest environment that boots: a database, Redis, signing material, and *which tenant this
@@ -719,5 +719,40 @@ describe('licensing configuration — ADR-0026', () => {
 
   it.each(['development', 'test', 'staging'])('keeps the NONE default in %s', (nodeEnv) => {
     expect(loadConfig({ ...baseEnv, NODE_ENV: nodeEnv }).licensing.mode).toBe('NONE');
+  });
+});
+
+describe('MUNAXA_SIGN_IN_CLOUD_CLIENT (ADR-0027)', () => {
+  const secret = 'y'.repeat(40);
+  it('is the client every directory tenant signs in through, with its secret', () => {
+    const { value, problems } = parseMunaxaSignIn({
+      MUNAXA_SIGN_IN_ISSUER: 'https://id.example.test',
+      MUNAXA_SIGN_IN_TENANTS: '',
+      MUNAXA_SIGN_IN_CLOUD_CLIENT: 'docs-cloud',
+      MUNAXA_SIGN_IN_CLIENT_SECRETS: `docs-cloud=${secret}`,
+    });
+    expect(problems).toEqual([]);
+    expect(value.issuer).toBe('https://id.example.test');
+    expect(value.cloud).toEqual({ clientId: 'docs-cloud', clientSecret: secret });
+  });
+
+  it('needs an issuer and a secret, and is never also a tenant’s client', () => {
+    expect(
+      parseMunaxaSignIn({
+        MUNAXA_SIGN_IN_TENANTS: '',
+        MUNAXA_SIGN_IN_CLOUD_CLIENT: 'docs-cloud',
+        MUNAXA_SIGN_IN_CLIENT_SECRETS: '',
+      }).problems.length,
+    ).toBeGreaterThan(0);
+    const shared = parseMunaxaSignIn({
+      MUNAXA_SIGN_IN_ISSUER: 'https://id.example.test',
+      MUNAXA_SIGN_IN_TENANTS: 'acme=docs-cloud',
+      MUNAXA_SIGN_IN_CLOUD_CLIENT: 'docs-cloud',
+      MUNAXA_SIGN_IN_CLIENT_SECRETS: `docs-cloud=${secret}`,
+    });
+    expect(shared.problems).toContain(
+      'MUNAXA_SIGN_IN_CLOUD_CLIENT: docs-cloud is also given to a tenant.',
+    );
+    expect(shared.problems.join(' ')).not.toContain(secret);
   });
 });

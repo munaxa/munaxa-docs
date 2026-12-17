@@ -11,7 +11,7 @@ const catalogue: TenantCatalogue = {
     search: { indexTemplate: 'docs-{slug}' },
   },
   tenants: [{ id: '00000000-0000-4000-8000-000000000001', slug: 'munaxa-group' }],
-} as TenantCatalogue;
+};
 
 const acme: DirectoryTenant = {
   id: '00000000-0000-4000-8000-0000000000aa',
@@ -35,7 +35,11 @@ class FakeDirectory implements TenantDirectory {
   }
 }
 
-function registry(directory: FakeDirectory, at = { now: 0 }, statuses: DirectoryStatus[] = ['ACTIVE']) {
+function registry(
+  directory: FakeDirectory,
+  at = { now: 0 },
+  statuses: DirectoryStatus[] = ['ACTIVE'],
+) {
   const warn = vi.fn();
   return {
     warn,
@@ -121,6 +125,9 @@ describe('DirectoryTenantRegistry', () => {
     directory.rows = [acme, { ...acme, id: '00000000-0000-4000-8000-0000000000bb' }];
     const { registry: tenants, warn } = registry(directory);
     expect((await tenants.all()).map((p) => p.slug)).toEqual(['munaxa-group']);
-    expect(warn).toHaveBeenCalledWith('The cloud tenant directory could not be placed', expect.anything());
+    expect(warn).toHaveBeenCalledWith(
+      'The cloud tenant directory could not be placed',
+      expect.anything(),
+    );
   });
 });

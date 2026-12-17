@@ -131,7 +131,10 @@ describe('DocsCloudSetup', () => {
       status: 'ACTIVE',
     });
     const report = await setup.carryOut(request);
-    expect(report).toMatchObject({ outcome: 'done', tenantId: '0193f5a0-0000-7000-8000-0000000000aa' });
+    expect(report).toMatchObject({
+      outcome: 'done',
+      tenantId: '0193f5a0-0000-7000-8000-0000000000aa',
+    });
     expect(calls).toEqual(['organisation acme', 'claim acme', 'invite acme ada@acme.test']);
   });
 
@@ -179,7 +182,10 @@ describe('DocsCloudSetup', () => {
   it('never activates a customer whose database failed to migrate or provision', async () => {
     const { setup, state, calls } = harness();
     state.migration = 'failed';
-    expect(await setup.carryOut(request)).toEqual({ outcome: 'failed', reason: 'MIGRATION_FAILED' });
+    expect(await setup.carryOut(request)).toEqual({
+      outcome: 'failed',
+      reason: 'MIGRATION_FAILED',
+    });
     state.migration = 'done';
     state.provisioning = 'failed';
     expect(await setup.carryOut(request)).toEqual({

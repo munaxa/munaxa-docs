@@ -36,13 +36,7 @@ export interface CloudSetupRequest {
 
 /** What Identity's invitation came to, in the words Control's report takes. */
 export type Invitation =
-  | 'invited'
-  | 'reinvited'
-  | 'exists'
-  | 'company-sign-in'
-  | 'disabled'
-  | 'recently'
-  | 'unavailable';
+  'invited' | 'reinvited' | 'exists' | 'company-sign-in' | 'disabled' | 'recently' | 'unavailable';
 
 export type CloudSetupReport =
   | { readonly outcome: 'done'; readonly tenantId: string; readonly invitation: Invitation }
@@ -146,8 +140,7 @@ const INVITATIONS: ReadonlySet<string> = new Set([
 ]);
 
 type Step<T> =
-  | { readonly ok: true; readonly value: T }
-  | { readonly ok: false; readonly reason: string | null };
+  { readonly ok: true; readonly value: T } | { readonly ok: false; readonly reason: string | null };
 
 const retry = { ok: false, reason: null } as const;
 const fail = (reason: string): Step<never> => ({ ok: false, reason });
@@ -252,8 +245,8 @@ export class DocsCloudSetup {
 
   /** Database, migration, provisioning, then ACTIVE: each finds what an earlier pass made. */
   private async make(row: DirectoryRow, checked: Checked): Promise<Step<true>> {
-    await this.ports.databases.ensure(row);
-    const migrated = await this.ports.migrator.migrate(row);
+    await this.ports.databases.ensure({ id: row.id, slug: row.slug });
+    const migrated = await this.ports.migrator.migrate({ id: row.id, slug: row.slug });
     if (migrated === 'locked') return retry;
     if (migrated === 'failed') return fail('MIGRATION_FAILED');
     const provisioned = await this.ports.provisioner.provision({
