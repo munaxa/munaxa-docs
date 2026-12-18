@@ -27,6 +27,9 @@ CREATE TABLE IF NOT EXISTS docs_cloud_tenant (
   CONSTRAINT docs_cloud_tenant_organisation CHECK (organisation ~ '^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$')
 );
 
+-- A directory made before the claim column existed gets it here (re-review I-A).
+ALTER TABLE docs_cloud_tenant ADD COLUMN IF NOT EXISTS database_claimed boolean NOT NULL DEFAULT false;
+
 REVOKE ALL ON docs_cloud_tenant FROM PUBLIC;
 DO $$
 BEGIN
