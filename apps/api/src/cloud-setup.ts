@@ -20,6 +20,7 @@ import {
   type ProvisionerPort,
 } from './cloud-setup/docs-cloud-setup';
 import { loadConfig } from './core/config/configuration';
+import { withDatabase } from './core/config/database-url';
 import { DuplicateError } from './core/errors/application-errors';
 import { TenantDatabase } from './core/prisma/tenant-database';
 import { catalogueFor } from './core/tenancy/config-tenant.registry';
@@ -38,15 +39,60 @@ import { TENANT_REGISTRY, type TenantRegistry } from './core/tenancy/tenant-regi
 const EXIT = { CONFIGURATION: 2 } as const;
 const TICK_MS = 30_000;
 
+/**
+ * Either the three URLs below, or none of them and the owner's own `DATABASE_MIGRATION_URL` with
+ * `TENANT_DIRECTORY_DATABASE` and `TENANT_CLOUD_DATABASE_TEMPLATE`, from which the same three are
+ * made with the owner's one credential (so no second copy of it is kept).
+ */
 const setupSchema = z.object({
   DOCS_CLOUD_SETUP: z.literal('enabled'),
   /** The directory database as its owner: this task applies its schema and writes its rows. */
-  DOCS_CLOUD_SETUP_DIRECTORY_URL: z.string().url(),
+  DOCS_CLOUD_SETUP_DIRECTORY_URL: z.string().url().optional(),
   /** A role with CREATEDB on the cluster's maintenance database (`postgres`): `edms_owner`. */
-  DOCS_CLOUD_SETUP_ADMIN_URL: z.string().url(),
+  DOCS_CLOUD_SETUP_ADMIN_URL: z.string().url().optional(),
   /** The owner's URL for a customer's database, `{slug}` in place of the short name. */
-  DOCS_CLOUD_SETUP_MIGRATION_URL_TEMPLATE: z.string().includes('{slug}'),
+  DOCS_CLOUD_SETUP_MIGRATION_URL_TEMPLATE: z.string().includes('{slug}').optional(),
+  DATABASE_MIGRATION_URL: z.string().url().optional(),
+  TENANT_DIRECTORY_DATABASE: z.string().optional(),
+  TENANT_CLOUD_DATABASE_TEMPLATE: z.string().optional(),
 });
+
+interface SetupUrls {
+  readonly DOCS_CLOUD_SETUP_DIRECTORY_URL: string;
+  readonly DOCS_CLOUD_SETUP_ADMIN_URL: string;
+  readonly DOCS_CLOUD_SETUP_MIGRATION_URL_TEMPLATE: string;
+}
+
+function setupUrlsOf(raw: z.infer<typeof setupSchema>): SetupUrls {
+  const given = [
+    raw.DOCS_CLOUD_SETUP_DIRECTORY_URL,
+    raw.DOCS_CLOUD_SETUP_ADMIN_URL,
+    raw.DOCS_CLOUD_SETUP_MIGRATION_URL_TEMPLATE,
+  ];
+  if (given.every((value) => value !== undefined)) {
+    return {
+      DOCS_CLOUD_SETUP_DIRECTORY_URL: given[0] as string,
+      DOCS_CLOUD_SETUP_ADMIN_URL: given[1] as string,
+      DOCS_CLOUD_SETUP_MIGRATION_URL_TEMPLATE: given[2] as string,
+    };
+  }
+  if (given.some((value) => value !== undefined)) {
+    fail('docs-cloud-setup: give all three DOCS_CLOUD_SETUP_*_URL settings, or none of them.');
+  }
+  const owner = raw.DATABASE_MIGRATION_URL;
+  const directory = raw.TENANT_DIRECTORY_DATABASE;
+  const template = raw.TENANT_CLOUD_DATABASE_TEMPLATE;
+  if (owner === undefined || directory === undefined || template === undefined) {
+    fail(
+      'docs-cloud-setup needs DATABASE_MIGRATION_URL, TENANT_DIRECTORY_DATABASE and TENANT_CLOUD_DATABASE_TEMPLATE when the DOCS_CLOUD_SETUP_*_URL settings are not given.',
+    );
+  }
+  return {
+    DOCS_CLOUD_SETUP_DIRECTORY_URL: withDatabase(owner, directory),
+    DOCS_CLOUD_SETUP_ADMIN_URL: withDatabase(owner, 'postgres'),
+    DOCS_CLOUD_SETUP_MIGRATION_URL_TEMPLATE: withDatabase(owner, template),
+  };
+}
 
 function fail(message: string): never {
   process.stderr.write(`${message}\n`);
@@ -107,7 +153,7 @@ async function main(): Promise<void> {
         .join(', ')}`,
     );
   }
-  const setup = parsed.data;
+  const setup = setupUrlsOf(parsed.data);
   // The tenant being made is served to this process only (TENANT_DIRECTORY_SERVES).
   process.env['TENANT_DIRECTORY_SERVES'] = 'ACTIVE_AND_PROVISIONING';
   const config = loadConfig(process.env);

@@ -5,6 +5,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { TenantStatus } from '@edms/domain';
 
 import { APP_CONFIG, type AppConfig } from '../config';
+import { withDatabase } from '../config/database-url';
 import {
   type TenantPlacement,
   TenantCatalogueError,
@@ -105,7 +106,45 @@ export function catalogueFor(config: AppConfig): ReturnType<typeof tenantCatalog
       parsed.error.issues.map((issue) => `${issue.path.join('.') || '(root)'}: ${issue.message}`),
     );
   }
-  return parsed.data;
+  return withCloudDefaults(parsed.data, config);
+}
+
+/**
+ * The catalogue's `defaults` for Control's cloud customers, from TENANT_CLOUD_DATABASE_TEMPLATE
+ * (ADR-0027): the deployment's own database roles on its own server, its own bucket under the
+ * customer's short name. A default the catalogue writes itself wins; without the setting the
+ * catalogue is returned as it is.
+ */
+function withCloudDefaults(
+  catalogue: ReturnType<typeof tenantCatalogueSchema.parse>,
+  config: AppConfig,
+): ReturnType<typeof tenantCatalogueSchema.parse> {
+  const template = config.deployment.cloudDatabaseTemplate;
+  if (template === null) return catalogue;
+  const defaults = catalogue.defaults ?? {};
+  const storage = defaults.storage ?? {};
+  const bucket = config.storage.bucket;
+  return {
+    ...catalogue,
+    defaults: {
+      ...defaults,
+      databaseUrlTemplate:
+        defaults.databaseUrlTemplate ?? withDatabase(config.database.url, template),
+      ...((defaults.migrationUrlTemplate ?? config.database.migrationUrl) !== null && {
+        migrationUrlTemplate:
+          defaults.migrationUrlTemplate ??
+          withDatabase(config.database.migrationUrl ?? '', template),
+      }),
+      storage: {
+        ...(config.storage.driver !== 'NONE' && { driver: config.storage.driver }),
+        ...(bucket !== null && bucket !== undefined && { container: bucket }),
+        ...(config.storage.region !== null && { region: config.storage.region }),
+        ...(config.storage.endpoint !== null && { endpoint: config.storage.endpoint }),
+        prefixTemplate: '{slug}',
+        ...storage,
+      },
+    },
+  };
 }
 
 function readCatalogueFile(path: string): string {
