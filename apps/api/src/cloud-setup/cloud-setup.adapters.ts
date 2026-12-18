@@ -270,7 +270,20 @@ export class PostgresDatabases implements DatabasePort {
 
   async create(tenant: { readonly id: string; readonly slug: string }): Promise<void> {
     // CREATE DATABASE takes no parameters; the name is checked by `databaseNameOf` and quoted here.
-    await this.client.$executeRawUnsafe(`CREATE DATABASE "${this.nameOf(tenant)}"`);
+    const name = this.nameOf(tenant);
+    await this.client.$executeRawUnsafe(`CREATE DATABASE "${name}"`);
+    // On a shared server no other product's role may reach it: PUBLIC loses CONNECT and TEMPORARY,
+    // and only Docs' own roles get CONNECT (the backup role where the server has one).
+    await this.client.$executeRawUnsafe(
+      `REVOKE CONNECT, TEMPORARY ON DATABASE "${name}" FROM PUBLIC`,
+    );
+    await this.client.$executeRawUnsafe(`GRANT CONNECT ON DATABASE "${name}" TO edms_app`);
+    const backup = await this.client.$queryRawUnsafe<unknown[]>(
+      "SELECT 1 FROM pg_roles WHERE rolname = 'edms_backup'",
+    );
+    if (backup.length > 0) {
+      await this.client.$executeRawUnsafe(`GRANT CONNECT ON DATABASE "${name}" TO edms_backup`);
+    }
   }
 
   async close(): Promise<void> {

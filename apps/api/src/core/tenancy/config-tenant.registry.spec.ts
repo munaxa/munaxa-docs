@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { TenantStatus } from '@edms/domain';
 
 import type { AppConfig } from '../config/configuration';
-import { ConfigTenantRegistry } from './config-tenant.registry';
+import { ConfigTenantRegistry, catalogueFor } from './config-tenant.registry';
 import { TenantCatalogueError, resolveCatalogue } from './tenant-placement';
 
 /**
@@ -251,5 +251,54 @@ describe('refusing a catalogue that would share infrastructure', () => {
     expect(() =>
       resolveCatalogue({ defaults, tenants: [{ id: ACME, slug: 'acme' }] }),
     ).toThrowError(/acme: no database URL/);
+  });
+});
+
+describe('the cloud customers’ defaults (TENANT_CLOUD_DATABASE_TEMPLATE, ADR-0027)', () => {
+  function cloud(catalogue: unknown, migrationUrl: string | null): AppConfig {
+    const config = inline(catalogue) as unknown as {
+      deployment: Record<string, unknown>;
+      database: Record<string, unknown>;
+    };
+    return {
+      ...config,
+      deployment: { ...config.deployment, cloudDatabaseTemplate: 'edms_cloud_{slug}' },
+      database: { ...config.database, migrationUrl },
+    } as unknown as AppConfig;
+  }
+
+  it('places a customer the catalogue does not name on the deployment’s own roles and bucket', () => {
+    const catalogue = catalogueFor(
+      cloud(
+        {
+          tenants: [{ id: ACME, slug: 'acme', database: { url: 'postgresql://app@db/edms_main' } }],
+        },
+        'postgresql://owner@localhost:5432/edms',
+      ),
+    );
+    const [placement] = resolveCatalogue({ ...catalogue, tenants: [{ id: RIVAL, slug: 'rival' }] });
+    expect(placement).toMatchObject({
+      database: {
+        url: 'postgresql://app@localhost:5432/edms_cloud_rival',
+        migrationUrl: 'postgresql://owner@localhost:5432/edms_cloud_rival',
+      },
+      storage: { driver: 'S3', container: 'shared', prefix: 'rival' },
+    });
+  });
+
+  it('keeps every default the catalogue writes itself, and leaves the catalogue’s own tenants alone', async () => {
+    const config = cloud(
+      {
+        defaults: { databaseUrlTemplate: 'postgresql://app@other/edms_{slug}' },
+        tenants: [{ id: ACME, slug: 'acme', database: { url: 'postgresql://app@db/edms_main' } }],
+      },
+      null,
+    );
+    const catalogue = catalogueFor(config);
+    expect(catalogue.defaults?.databaseUrlTemplate).toBe('postgresql://app@other/edms_{slug}');
+    expect(catalogue.defaults?.migrationUrlTemplate).toBeUndefined();
+    await expect(new ConfigTenantRegistry(config).byId(ACME)).resolves.toMatchObject({
+      database: { url: 'postgresql://app@db/edms_main' },
+    });
   });
 });

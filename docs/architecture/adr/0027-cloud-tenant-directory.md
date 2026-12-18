@@ -55,6 +55,14 @@ API restart and a provisioning run with a password typed by an operator (ADR-002
 - New settings, all off by default: `TENANT_DIRECTORY_URL`, `TENANT_DIRECTORY_SERVES` (task only),
   `MUNAXA_SIGN_IN_CLOUD_CLIENT`; for the task `DOCS_CLOUD_SETUP`, `DOCS_CLOUD_SETUP_DIRECTORY_URL`,
   `DOCS_CLOUD_SETUP_ADMIN_URL`, `DOCS_CLOUD_SETUP_MIGRATION_URL_TEMPLATE`.
+- Hosted deployments keep no second copy of a database password (18 Dec 2026): the API may give the
+  directory as `TENANT_DIRECTORY_DATABASE` (reached with `DATABASE_URL`'s own role) and the
+  customers' databases as `TENANT_CLOUD_DATABASE_TEMPLATE` (for example `edms_cloud_{slug}`), which
+  fills the catalogue's missing `defaults` from the deployment's own roles and bucket; the task
+  then makes its three URLs from the owner's `DATABASE_MIGRATION_URL`. The cloud client's secret
+  may come in its own setting, `MUNAXA_SIGN_IN_CLIENT_SECRETS_CLOUD`. A database the task creates
+  is closed to `PUBLIC` (no `CONNECT`, no `TEMPORARY`) and opened to `edms_app` and, where it
+  exists, `edms_backup` only.
 - Identity must list the Docs cloud client in `IDENTITY_OIDC_ORGANISATION_CLIENTS` and
   `IDENTITY_OIDC_INVITE_CLIENTS`.
 - Codes reported to Control: `INVALID_REQUEST`, `ORGANISATION_TAKEN`, `ORGANISATION_RESERVED`,

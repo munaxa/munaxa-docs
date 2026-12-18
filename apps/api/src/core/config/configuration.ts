@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { type ProxyTrust, ProxyTrustError, parseProxyTrust } from '@edms/utils/proxy-trust';
 
+import { withDatabase } from './database-url';
 import { type IcapEndpoint, parseIcapUrl } from './icap-url';
 
 /**
@@ -89,6 +90,25 @@ export const configSchema = z
      * application role's connection string to the directory database (`infra/sql/directory`).
      */
     TENANT_DIRECTORY_URL: z.string().url().optional(),
+    /**
+     * The directory by its database name instead: reached with `DATABASE_URL`'s own role, host and
+     * password, so the deployment keeps no second copy of the application role's password.
+     */
+    TENANT_DIRECTORY_DATABASE: z
+      .string()
+      .regex(/^[a-z][a-z0-9_]{0,62}$/, 'a lowercase database name')
+      .optional(),
+    /**
+     * Where Control's new cloud customers' databases are: a database name with `{slug}` in it (for
+     * example `edms_cloud_{slug}`), on `DATABASE_URL`'s server, reached with its role, and with the
+     * migration role from `DATABASE_MIGRATION_URL` where that is given. Fills the catalogue's
+     * `defaults` that are not written in it (database and migration templates, storage in the
+     * deployment's own bucket under the customer's short name), so no connection string is copied.
+     */
+    TENANT_CLOUD_DATABASE_TEMPLATE: z
+      .string()
+      .regex(/^[a-z][a-z0-9_]*\{slug\}[a-z0-9_]*$/, 'a database name holding {slug}')
+      .optional(),
     /**
      * Which directory tenants this process serves. The API: only `ACTIVE` ones. The cloud setup
      * task (`dist/cloud-setup.js`) also the one it is making (`PROVISIONING`), which it migrates
@@ -194,6 +214,11 @@ export const configSchema = z
     MUNAXA_SIGN_IN_ISSUER: z.string().url().optional(),
     MUNAXA_SIGN_IN_TENANTS: z.string().default(''),
     MUNAXA_SIGN_IN_CLIENT_SECRETS: z.string().default(''),
+    /**
+     * More `client-id=<secret>` entries, joined to `MUNAXA_SIGN_IN_CLIENT_SECRETS`: the cloud
+     * client's own secret, kept in a store entry of its own (generated in the cloud account).
+     */
+    MUNAXA_SIGN_IN_CLIENT_SECRETS_CLOUD: z.string().default(''),
 
     STORAGE_DRIVER: z.enum(['NONE', 'LOCAL', 'S3', 'AZURE_BLOB', 'R2', 'GCS']).default('NONE'),
     /** The bucket, container or root directory. A tenant's own prefix sits inside it. */
@@ -753,6 +778,16 @@ export const configSchema = z
     }
 
     const hasCatalogue = catalogueSources.length > 0;
+    if (
+      config.TENANT_DIRECTORY_URL !== undefined &&
+      config.TENANT_DIRECTORY_DATABASE !== undefined
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['TENANT_DIRECTORY_DATABASE'],
+        message: 'Give the directory as a URL or as a database name, not both.',
+      });
+    }
     if (hasCatalogue) {
       for (const key of ['TENANT_SLUG', 'TENANT_ID'] as const) {
         if (config[key] !== undefined) {
@@ -764,12 +799,18 @@ export const configSchema = z
         }
       }
     } else {
-      if (config.TENANT_DIRECTORY_URL !== undefined) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['TENANT_DIRECTORY_URL'],
-          message: 'The cloud tenant directory needs a tenant catalogue whose defaults place it.',
-        });
+      for (const key of [
+        'TENANT_DIRECTORY_URL',
+        'TENANT_DIRECTORY_DATABASE',
+        'TENANT_CLOUD_DATABASE_TEMPLATE',
+      ] as const) {
+        if (config[key] !== undefined) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [key],
+            message: 'The cloud tenant directory needs a tenant catalogue whose defaults place it.',
+          });
+        }
       }
       for (const key of ['TENANT_SLUG', 'TENANT_ID'] as const) {
         if (config[key] === undefined) {
@@ -1226,11 +1267,17 @@ export function parseMunaxaSignIn(raw: {
   readonly MUNAXA_SIGN_IN_ISSUER?: string | undefined;
   readonly MUNAXA_SIGN_IN_TENANTS: string;
   readonly MUNAXA_SIGN_IN_CLIENT_SECRETS: string;
+  readonly MUNAXA_SIGN_IN_CLIENT_SECRETS_CLOUD?: string | undefined;
   readonly MUNAXA_SIGN_IN_CLOUD_CLIENT?: string | undefined;
 }): { readonly value: MunaxaSignInConfig; readonly problems: readonly string[] } {
   const problems: string[] = [];
   const secrets = new Map<string, string>();
-  for (const entry of raw.MUNAXA_SIGN_IN_CLIENT_SECRETS.split(',')
+  for (const entry of [
+    raw.MUNAXA_SIGN_IN_CLIENT_SECRETS,
+    raw.MUNAXA_SIGN_IN_CLIENT_SECRETS_CLOUD ?? '',
+  ]
+    .join(',')
+    .split(',')
     .map((part) => part.trim())
     .filter((part) => part !== '')) {
     const at = entry.indexOf('=');
@@ -1317,6 +1364,8 @@ export interface AppConfig {
       | { readonly source: 'FILE'; readonly path: string };
     /** TENANT_DIRECTORY_URL: the cloud tenant directory, or null (ADR-0027). */
     readonly directoryUrl: string | null;
+    /** TENANT_CLOUD_DATABASE_TEMPLATE: cloud customers' database name, `{slug}` in it, or null. */
+    readonly cloudDatabaseTemplate: string | null;
     /** TENANT_DIRECTORY_SERVES: whether tenants still being made are served (cloud setup only). */
     readonly directoryServesProvisioning: boolean;
   };
@@ -1570,7 +1619,12 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
     deployment: {
       profile: raw.DEPLOYMENT_PROFILE,
       tenants: tenantSourceOf(raw),
-      directoryUrl: raw.TENANT_DIRECTORY_URL ?? null,
+      directoryUrl:
+        raw.TENANT_DIRECTORY_URL ??
+        (raw.TENANT_DIRECTORY_DATABASE === undefined
+          ? null
+          : withDatabase(raw.DATABASE_URL, raw.TENANT_DIRECTORY_DATABASE)),
+      cloudDatabaseTemplate: raw.TENANT_CLOUD_DATABASE_TEMPLATE ?? null,
       directoryServesProvisioning: raw.TENANT_DIRECTORY_SERVES === 'ACTIVE_AND_PROVISIONING',
     },
     app: { name: raw.APP_NAME, version: raw.APP_VERSION, port: raw.PORT },

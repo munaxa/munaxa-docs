@@ -756,3 +756,66 @@ describe('MUNAXA_SIGN_IN_CLOUD_CLIENT (ADR-0027)', () => {
     expect(shared.problems.join(' ')).not.toContain(secret);
   });
 });
+
+describe('the cloud customers without a second copy of any password (ADR-0027)', () => {
+  const secret = 'y'.repeat(40);
+  const catalogueOnly = JSON.stringify({
+    tenants: [
+      {
+        id: '019489f0-0000-7000-8000-000000000001',
+        slug: 'acme',
+        database: { url: 'postgresql://app:secret@localhost:5432/edms_acme' },
+      },
+    ],
+  });
+  const cloudEnv = {
+    ...baseEnv,
+    TENANT_ID: undefined,
+    TENANT_SLUG: undefined,
+    TENANT_CATALOGUE: catalogueOnly,
+    STORAGE_DRIVER: 'S3',
+    STORAGE_BUCKET: 'docs-bucket',
+    STORAGE_REGION: 'eu-central-1',
+  };
+
+  it('reaches the directory with the application role, by its database name', () => {
+    const config = loadConfig({ ...cloudEnv, TENANT_DIRECTORY_DATABASE: 'edms_directory' });
+    expect(config.deployment.directoryUrl).toBe(
+      'postgresql://app:secret@localhost:5432/edms_directory',
+    );
+  });
+
+  it('refuses the directory given both ways, and either way without a catalogue', () => {
+    expect(() =>
+      loadConfig({
+        ...cloudEnv,
+        TENANT_DIRECTORY_DATABASE: 'edms_directory',
+        TENANT_DIRECTORY_URL: 'postgresql://app:secret@localhost:5432/edms_directory',
+      }),
+    ).toThrowError(ConfigurationError);
+    expect(() =>
+      loadConfig({ ...baseEnv, TENANT_DIRECTORY_DATABASE: 'edms_directory' }),
+    ).toThrowError(ConfigurationError);
+    expect(() =>
+      loadConfig({ ...baseEnv, TENANT_CLOUD_DATABASE_TEMPLATE: 'edms_cloud_{slug}' }),
+    ).toThrowError(ConfigurationError);
+  });
+
+  it('refuses a cloud database template without {slug}', () => {
+    expect(() =>
+      loadConfig({ ...cloudEnv, TENANT_CLOUD_DATABASE_TEMPLATE: 'edms_cloud' }),
+    ).toThrowError(ConfigurationError);
+  });
+
+  it('takes the cloud client secret from its own setting, joined to the others', () => {
+    const { value, problems } = parseMunaxaSignIn({
+      MUNAXA_SIGN_IN_ISSUER: 'https://id.example.test',
+      MUNAXA_SIGN_IN_TENANTS: '',
+      MUNAXA_SIGN_IN_CLOUD_CLIENT: 'docs-cloud',
+      MUNAXA_SIGN_IN_CLIENT_SECRETS: '',
+      MUNAXA_SIGN_IN_CLIENT_SECRETS_CLOUD: `docs-cloud=${secret}`,
+    });
+    expect(problems).toEqual([]);
+    expect(value.cloud).toEqual({ clientId: 'docs-cloud', clientSecret: secret });
+  });
+});
