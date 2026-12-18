@@ -31,6 +31,14 @@ RUN sed -i 's/^Port 127.0.0.1:1344$/Port 0.0.0.0:1344/' /etc/munaxa-antivirus/c-
  && chown clamav:clamav /var/run/clamav /var/run/c-icap /var/log/c-icap \
  && test "$(id -u clamav):$(id -g clamav)" = "101:102"
 
+# Ubuntu's `login` and `passwd` (shadow 4.13+dfsg1-4ubuntu3.4) scan with CVE-2026-150246 (HIGH), and Ubuntu has no
+# fixed build yet (CI scan, 17 Dec 2026). Nothing in this image uses them at run time: the container never runs as
+# root (USER below), so nothing can log in, su or change an account, and the clamav account they were needed for at
+# install exists already (asserted again here). They are purged from the image; --force-depends because adduser,
+# used only while installing, depends on passwd. When Ubuntu ships a fixed shadow, this step can go.
+RUN dpkg --purge --force-depends --force-remove-essential login passwd \
+ && test "$(id -u clamav):$(id -g clamav)" = "101:102"
+
 EXPOSE 1344
 # The container never starts as root. Without root nothing can switch users, so every process —
 # freshclam, clamd and c-icap — runs as the one account that owns the signatures: `clamav`, the
