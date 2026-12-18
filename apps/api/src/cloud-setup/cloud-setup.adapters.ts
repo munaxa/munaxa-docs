@@ -193,6 +193,13 @@ export class PostgresDirectoryWriter implements DirectoryWriter {
     return { ok: true, row: made };
   }
 
+  async claimDatabase(id: string): Promise<void> {
+    await this.client.$executeRawUnsafe(
+      `UPDATE docs_cloud_tenant SET database_claimed = true, updated_at = now() WHERE id = $1::uuid`,
+      id,
+    );
+  }
+
   async activate(id: string): Promise<void> {
     await this.client.$executeRawUnsafe(
       `UPDATE docs_cloud_tenant SET status = 'ACTIVE', updated_at = now()
@@ -207,7 +214,8 @@ export class PostgresDirectoryWriter implements DirectoryWriter {
 
   private async find(where: string, value: string): Promise<DirectoryRow | null> {
     const rows = await this.client.$queryRawUnsafe<DirectoryRow[]>(
-      `SELECT id::text AS id, slug, status FROM docs_cloud_tenant WHERE ${where} LIMIT 1`,
+      `SELECT id::text AS id, slug, status, database_claimed AS "databaseClaimed"
+         FROM docs_cloud_tenant WHERE ${where} LIMIT 1`,
       value,
     );
     return rows[0] ?? null;
@@ -243,18 +251,26 @@ export class PostgresDatabases implements DatabasePort {
     });
   }
 
-  async ensure(tenant: { readonly id: string; readonly slug: string }): Promise<void> {
+  /** The database name this tenant gets, checked: both templates must name the same one. */
+  nameOf(tenant: { readonly id: string; readonly slug: string }): string {
     const name = databaseNameOf(this.databaseUrlOf(tenant));
     if (databaseNameOf(this.migrationUrlOf(tenant.slug)) !== name) {
       throw new Error('The application and migration templates name different databases');
     }
+    return name;
+  }
+
+  async exists(tenant: { readonly id: string; readonly slug: string }): Promise<boolean> {
     const found = await this.client.$queryRawUnsafe<unknown[]>(
       'SELECT 1 FROM pg_database WHERE datname = $1',
-      name,
+      this.nameOf(tenant),
     );
-    if (found.length > 0) return;
-    // CREATE DATABASE takes no parameters; the name is checked above and quoted here.
-    await this.client.$executeRawUnsafe(`CREATE DATABASE "${name}"`);
+    return found.length > 0;
+  }
+
+  async create(tenant: { readonly id: string; readonly slug: string }): Promise<void> {
+    // CREATE DATABASE takes no parameters; the name is checked by `databaseNameOf` and quoted here.
+    await this.client.$executeRawUnsafe(`CREATE DATABASE "${this.nameOf(tenant)}"`);
   }
 
   async close(): Promise<void> {

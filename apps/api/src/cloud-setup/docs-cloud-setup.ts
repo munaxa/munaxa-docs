@@ -67,6 +67,8 @@ export interface DirectoryRow {
   readonly id: string;
   readonly slug: string;
   readonly status: 'PROVISIONING' | 'ACTIVE' | 'CLOSED';
+  /** This row claimed its database name before creating it (review M-1). */
+  readonly databaseClaimed: boolean;
 }
 
 export type Claim =
@@ -82,12 +84,15 @@ export interface DirectoryWriter {
     readonly name: string;
     readonly organisation: string;
   }): Promise<Claim>;
+  /** Records that this row owns its database name; set before the database is created. */
+  claimDatabase(id: string): Promise<void>;
   activate(id: string): Promise<void>;
 }
 
-/** The customer's own database: created when missing, left as it is when present. */
+/** The customer's own database on the cluster. */
 export interface DatabasePort {
-  ensure(tenant: { readonly id: string; readonly slug: string }): Promise<void>;
+  exists(tenant: { readonly id: string; readonly slug: string }): Promise<boolean>;
+  create(tenant: { readonly id: string; readonly slug: string }): Promise<void>;
 }
 
 export type Migration = 'done' | 'locked' | 'failed';
@@ -112,6 +117,11 @@ export interface CloudSetupPorts {
   readonly databases: DatabasePort;
   readonly migrator: MigratorPort;
   readonly provisioner: ProvisionerPort;
+  /**
+   * A short name this deployment must never give a new customer: a catalogue tenant's, or one whose
+   * database would be the directory's, the cluster's own or another tenant's (review M-1).
+   */
+  readonly reserved: (slug: string) => boolean;
   readonly log: (level: 'info' | 'warn', message: string) => void;
 }
 
@@ -225,6 +235,7 @@ export class DocsCloudSetup {
   async carryOut(request: CloudSetupRequest): Promise<CloudSetupReport | null> {
     const checked = checkedRequest(request);
     if (checked === undefined) return { outcome: 'failed', reason: 'INVALID_REQUEST' };
+    if (this.ports.reserved(checked.slug)) return { outcome: 'failed', reason: 'SLUG_TAKEN' };
 
     const organisation = await this.safely(() => this.organisation(checked, request.approval));
     if (!organisation.ok) return this.again(request.id, organisation.reason);
@@ -245,8 +256,16 @@ export class DocsCloudSetup {
 
   /** Database, migration, provisioning, then ACTIVE: each finds what an earlier pass made. */
   private async make(row: DirectoryRow, checked: Checked): Promise<Step<true>> {
-    await this.ports.databases.ensure({ id: row.id, slug: row.slug });
-    const migrated = await this.ports.migrator.migrate({ id: row.id, slug: row.slug });
+    const tenant = { id: row.id, slug: row.slug };
+    if (await this.ports.databases.exists(tenant)) {
+      // Never another customer's, the directory's or anybody's database: only the one this row
+      // claimed, found again after a crash.
+      if (!row.databaseClaimed) return fail('DATABASE_EXISTS');
+    } else {
+      await this.ports.directory.claimDatabase(row.id);
+      await this.ports.databases.create(tenant);
+    }
+    const migrated = await this.ports.migrator.migrate(tenant);
     if (migrated === 'locked') return retry;
     if (migrated === 'failed') return fail('MIGRATION_FAILED');
     const provisioned = await this.ports.provisioner.provision({

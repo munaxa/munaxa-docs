@@ -331,6 +331,7 @@ export class DefaultFederationService implements FederationService {
       nonceDigest: digestOf(nonce),
       redirectUri: this.redirectUri,
       createdAt: this.clock.now().toISOString(),
+      organisation,
     };
     // Keyed by the state's digest and holding the nonce's, so a leaked cache yields neither in a
     // usable form. Bounded by a TTL, because an authorization somebody abandoned must not sit
@@ -468,8 +469,15 @@ export class DefaultFederationService implements FederationService {
     // A tenant Munaxa Control made signs in through a client that serves every organisation, so
     // the token must say it was issued for this tenant's: a person of another customer, whose
     // address happens to match an account here, must not get in (ADR-0027).
-    const organisation = munaxa === null ? null : await this.cloudOrganisationOf(tenantId);
-    if (organisation !== null && outcome.claims['org'] !== organisation) {
+    // The organisation is the one the flow was started for, and must still be the tenant's now; and
+    // a token from the cloud client is never accepted without one (review L-2: fail closed).
+    const organisation = pending.organisation ?? null;
+    const cloudClient = munaxa !== null && this.munaxa.cloud?.clientId === munaxa.clientId;
+    const current = munaxa === null ? null : await this.cloudOrganisationOf(tenantId);
+    if (
+      (cloudClient && (organisation === null || current !== organisation)) ||
+      (organisation !== null && outcome.claims['org'] !== organisation)
+    ) {
       this.logger.warn('A federated ID token was issued for another organisation', {
         correlationId: input.correlationId,
       });

@@ -13,9 +13,16 @@ import type { TenantRegistry } from './tenant-registry.port';
 const FRESH_MS = 30_000;
 /** A slug or id nobody knows reads the directory again, but not more often than this. */
 const MISS_RETRY_MS = 5_000;
+/**
+ * The longest the last good answer is kept while the directory cannot be read (review L-3): after
+ * that, only the catalogue is served, so a customer closed during an outage is not served for ever.
+ */
+const STALE_MAX_MS = 5 * 60_000;
 
 interface Snapshot {
   readonly at: number;
+  /** When the directory was last read successfully. */
+  readonly readAt: number;
   readonly placements: readonly TenantPlacement[];
   readonly bySlug: ReadonlyMap<string, TenantPlacement>;
   readonly byId: ReadonlyMap<string, TenantPlacement>;
@@ -105,7 +112,11 @@ export class DirectoryTenantRegistry implements TenantRegistry {
       this.options.warn?.('The cloud tenant directory could not be read', {
         error: error instanceof Error ? error.name : 'unknown',
       });
-      if (this.snapshot !== null) return this.keep(this.snapshot);
+      if (this.snapshot !== null && this.now() - this.snapshot.readAt < STALE_MAX_MS) {
+        return this.keep(this.snapshot);
+      }
+      this.snapshot = { ...this.resolve([]), readAt: this.snapshot?.readAt ?? 0 };
+      return this.snapshot;
     }
     this.snapshot = this.resolve(rows);
     return this.snapshot;
@@ -122,31 +133,51 @@ export class DirectoryTenantRegistry implements TenantRegistry {
     const cloud = rows.filter(
       (row) => row.status !== 'CLOSED' && !named.has(row.id) && !named.has(row.slug),
     );
-    let placements: readonly TenantPlacement[];
-    try {
-      placements = resolveCatalogue({
-        ...this.catalogue,
-        tenants: [
-          ...this.catalogue.tenants,
-          ...cloud.map((row) => ({ id: row.id, slug: row.slug, name: row.name })),
-        ],
-      });
-    } catch (error) {
-      // A directory row that would share a database, prefix or index with another tenant, or one
-      // the templates cannot place: none of the directory is served until it is corrected.
-      this.options.warn?.('The cloud tenant directory could not be placed', {
-        issues: error instanceof TenantCatalogueError ? error.issues.length : 0,
-      });
-      placements = resolveCatalogue(this.catalogue);
-    }
+    const placements = this.place(cloud);
     const served = placements.filter((placement) => placement.status !== TenantStatus.CLOSED);
     const ids = new Set(served.map((placement) => placement.id));
     return {
       at: this.now(),
+      readAt: this.now(),
       placements: served,
       bySlug: new Map(served.map((placement) => [placement.slug, placement])),
       byId: new Map(served.map((placement) => [placement.id, placement])),
       cloud: new Map(cloud.filter((row) => ids.has(row.id)).map((row) => [row.id, row])),
     };
+  }
+
+  /**
+   * Every tenant placed together, so none shares a database, prefix or index. When that fails, the
+   * rows are added one at a time and only a row that cannot be placed beside the others is left out
+   * (review L-4): one bad row never takes the other customers offline.
+   */
+  private place(cloud: readonly DirectoryTenant[]): readonly TenantPlacement[] {
+    const entry = (row: DirectoryTenant) => ({ id: row.id, slug: row.slug, name: row.name });
+    try {
+      return resolveCatalogue({
+        ...this.catalogue,
+        tenants: [...this.catalogue.tenants, ...cloud.map(entry)],
+      });
+    } catch {
+      const accepted: ReturnType<typeof entry>[] = [];
+      for (const row of cloud) {
+        try {
+          resolveCatalogue({
+            ...this.catalogue,
+            tenants: [...this.catalogue.tenants, ...accepted, entry(row)],
+          });
+          accepted.push(entry(row));
+        } catch (error) {
+          this.options.warn?.('A cloud tenant directory row could not be placed', {
+            tenantId: row.id,
+            issues: error instanceof TenantCatalogueError ? error.issues.length : 0,
+          });
+        }
+      }
+      return resolveCatalogue({
+        ...this.catalogue,
+        tenants: [...this.catalogue.tenants, ...accepted],
+      });
+    }
   }
 }

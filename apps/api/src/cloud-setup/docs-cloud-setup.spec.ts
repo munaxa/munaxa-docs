@@ -37,6 +37,8 @@ function harness() {
     migration: 'done' as Migration,
     provisioning: 'done' as Provisioning,
     databaseFails: false,
+    databaseExists: false,
+    reserved: new Set<string>(),
   };
   const reports: { id: string; report: CloudSetupReport }[] = [];
   const ports: CloudSetupPorts = {
@@ -65,9 +67,15 @@ function harness() {
           id: '0193f5a0-0000-7000-8000-0000000000aa',
           slug: input.slug,
           status: 'PROVISIONING' as const,
+          databaseClaimed: false,
         };
         rows.set(input.onboardingId, row);
         return Promise.resolve({ ok: true, row });
+      },
+      claimDatabase: (id) => {
+        calls.push(`claim database ${id}`);
+        for (const [key, row] of rows) rows.set(key, { ...row, databaseClaimed: true });
+        return Promise.resolve();
       },
       activate: (id) => {
         calls.push(`activate ${id}`);
@@ -76,9 +84,14 @@ function harness() {
       },
     },
     databases: {
-      ensure: (tenant) => {
+      exists: () =>
+        state.databaseFails
+          ? Promise.reject(new Error('down'))
+          : Promise.resolve(state.databaseExists),
+      create: (tenant) => {
         calls.push(`database ${tenant.slug}`);
-        return state.databaseFails ? Promise.reject(new Error('down')) : Promise.resolve();
+        state.databaseExists = true;
+        return Promise.resolve();
       },
     },
     migrator: {
@@ -93,6 +106,7 @@ function harness() {
         return Promise.resolve(state.provisioning);
       },
     },
+    reserved: (slug) => state.reserved.has(slug),
     log: () => {},
   };
   return { calls, state, reports, rows, setup: new DocsCloudSetup(ports) };
@@ -105,6 +119,7 @@ describe('DocsCloudSetup', () => {
     expect(calls).toEqual([
       'organisation acme',
       'claim acme',
+      'claim database 0193f5a0-0000-7000-8000-0000000000aa',
       'database acme',
       'migrate acme',
       'provision acme Ada Lovelace',
@@ -129,6 +144,7 @@ describe('DocsCloudSetup', () => {
       id: '0193f5a0-0000-7000-8000-0000000000aa',
       slug: 'acme',
       status: 'ACTIVE',
+      databaseClaimed: true,
     });
     const report = await setup.carryOut(request);
     expect(report).toMatchObject({
@@ -204,6 +220,33 @@ describe('DocsCloudSetup', () => {
     expect(await setup.carryOut(request)).toBeNull();
     state.databaseFails = false;
     expect(await setup.carryOut(request)).toMatchObject({ outcome: 'done' });
+  });
+
+  it('never gives a customer a reserved short name, and asks nobody (review M-1)', async () => {
+    const { setup, state, calls } = harness();
+    state.reserved.add('acme');
+    expect(await setup.carryOut(request)).toEqual({ outcome: 'failed', reason: 'SLUG_TAKEN' });
+    expect(calls).toEqual([]);
+  });
+
+  it('never reuses a database this customer did not create (review M-1)', async () => {
+    const { setup, state, calls } = harness();
+    state.databaseExists = true;
+    expect(await setup.carryOut(request)).toEqual({ outcome: 'failed', reason: 'DATABASE_EXISTS' });
+    expect(calls.some((call) => call.startsWith('migrate'))).toBe(false);
+  });
+
+  it('finds its own database again after a crash between creating and migrating', async () => {
+    const { setup, state, rows, calls } = harness();
+    rows.set(request.id, {
+      id: '0193f5a0-0000-7000-8000-0000000000aa',
+      slug: 'acme',
+      status: 'PROVISIONING',
+      databaseClaimed: true,
+    });
+    state.databaseExists = true;
+    expect(await setup.carryOut(request)).toMatchObject({ outcome: 'done' });
+    expect(calls).not.toContain('database acme');
   });
 
   it('treats an earlier pass’s provisioning as done', async () => {

@@ -58,6 +58,8 @@ const OTHER_SLUG = `cloud-sign-in-other-${STAMP}`;
 const ADMIN_EMAIL = `root@${SLUG}.test`;
 
 const ORGANISATION = `acme-${STAMP}`;
+/** What the directory says now; a test changes it mid-flow (review L-2). */
+let directoryOrganisation: string | null = ORGANISATION;
 
 const munaxaSignIn = parseMunaxaSignIn({
   MUNAXA_SIGN_IN_ISSUER: ISSUER,
@@ -107,7 +109,11 @@ const registry: typeof named = {
     return placement === null || slug === undefined ? placement : { ...placement, slug };
   },
   cloudTenant: (tenantId: string) =>
-    Promise.resolve(tenantId === TENANT ? { organisation: ORGANISATION } : null),
+    Promise.resolve(
+      tenantId === TENANT && directoryOrganisation !== null
+        ? { organisation: directoryOrganisation }
+        : null,
+    ),
 };
 const provisioning = new ProvisioningService(
   new PrismaProvisioningRepository(),
@@ -274,6 +280,32 @@ describe('Munaxa sign-in for a customer Control made (ADR-0027)', () => {
       where: { tenantId, emailNormalized: ADMIN_EMAIL },
     });
     expect(admin.externalId).toBeNull();
+  });
+
+  it('fails closed when the directory changes between the start and the end of a flow (review L-2)', async () => {
+    const offer = await service.offerFor('', SLUG);
+    const url = new URL(offer.authorizationUrl ?? '');
+    const code = uuidv7();
+    tokensByCode.set(
+      code,
+      idTokenFor('identity-sub-admin', ADMIN_EMAIL, url.searchParams.get('nonce') ?? '', {}),
+    );
+    directoryOrganisation = null;
+    try {
+      await expect(
+        service.complete({
+          code,
+          state: url.searchParams.get('state') ?? '',
+          tenantSlug: SLUG,
+          ipAddress: '127.0.0.1',
+          userAgent: 'cloud-sign-in-suite',
+          correlationId: 'cloud-sign-in-changed',
+          locale: 'en',
+        }),
+      ).rejects.toThrow(/could not be completed/);
+    } finally {
+      directoryOrganisation = ORGANISATION;
+    }
   });
 
   it('signs the administrator in, binding the password-less account to their Munaxa account', async () => {

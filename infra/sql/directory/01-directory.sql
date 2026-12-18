@@ -17,6 +17,9 @@ CREATE TABLE IF NOT EXISTS docs_cloud_tenant (
   onboarding_id  uuid         NOT NULL UNIQUE,
   -- PROVISIONING until the database is migrated and the tenant provisioned; only ACTIVE is served.
   status         varchar(16)  NOT NULL DEFAULT 'PROVISIONING',
+  -- Set before this row's database is created: a database that exists without it was not made for
+  -- this customer, and is never reused (review M-1).
+  database_claimed boolean    NOT NULL DEFAULT false,
   created_at     timestamptz  NOT NULL DEFAULT now(),
   updated_at     timestamptz  NOT NULL DEFAULT now(),
   CONSTRAINT docs_cloud_tenant_status CHECK (status IN ('PROVISIONING', 'ACTIVE', 'CLOSED')),

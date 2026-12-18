@@ -119,15 +119,34 @@ describe('DirectoryTenantRegistry', () => {
     expect((await tenants.all()).map((p) => p.slug)).toEqual(['munaxa-group']);
   });
 
-  it('serves none of the directory when a row cannot be placed beside the others', async () => {
+  it('leaves out only the row that cannot be placed beside the others (review L-4)', async () => {
     const directory = new FakeDirectory();
-    // Two rows whose slugs differ only in case would share a database: refused as a whole.
+    // A second row with the same slug would share a database: only it is refused.
     directory.rows = [acme, { ...acme, id: '00000000-0000-4000-8000-0000000000bb' }];
     const { registry: tenants, warn } = registry(directory);
-    expect((await tenants.all()).map((p) => p.slug)).toEqual(['munaxa-group']);
+    expect((await tenants.all()).map((p) => p.id)).toEqual([
+      '00000000-0000-4000-8000-000000000001',
+      acme.id,
+    ]);
     expect(warn).toHaveBeenCalledWith(
-      'The cloud tenant directory could not be placed',
-      expect.anything(),
+      'A cloud tenant directory row could not be placed',
+      expect.objectContaining({ tenantId: '00000000-0000-4000-8000-0000000000bb' }),
     );
+  });
+
+  it('stops serving directory tenants after five minutes without a good read (review L-3)', async () => {
+    const directory = new FakeDirectory();
+    directory.rows = [acme];
+    const { registry: tenants, at } = registry(directory);
+    expect((await tenants.bySlug('acme'))?.id).toBe(acme.id);
+    directory.failing = true;
+    at.now = 4 * 60_000;
+    expect((await tenants.bySlug('acme'))?.id).toBe(acme.id);
+    at.now = 6 * 60_000;
+    expect(await tenants.bySlug('acme')).toBeNull();
+    expect((await tenants.all()).map((p) => p.slug)).toEqual(['munaxa-group']);
+    directory.failing = false;
+    at.now = 7 * 60_000;
+    expect((await tenants.bySlug('acme'))?.id).toBe(acme.id);
   });
 });

@@ -7,6 +7,7 @@ import { NestFactory } from '@nestjs/core';
 import { z } from 'zod';
 
 import {
+  databaseNameOf,
   HttpControl,
   HttpIdentity,
   PostgresDatabases,
@@ -131,6 +132,30 @@ async function main(): Promise<void> {
   const migrationUrlOf = (slug: string): string =>
     fillTemplate(setup.DOCS_CLOUD_SETUP_MIGRATION_URL_TEMPLATE, slug);
 
+  // Review M-1: a new customer never gets a catalogue tenant's short name, nor a database name that
+  // is the directory's, the cluster's own or a catalogue tenant's.
+  const takenSlugs = new Set(catalogue.tenants.map((entry) => entry.slug));
+  const takenDatabases = new Set([
+    'postgres',
+    'template0',
+    'template1',
+    databaseNameOf(setup.DOCS_CLOUD_SETUP_DIRECTORY_URL),
+    databaseNameOf(config.deployment.directoryUrl),
+    ...resolveCatalogue(catalogue).map((placement) => databaseNameOf(placement.database.url)),
+  ]);
+  const reserved = (slug: string): boolean => {
+    if (takenSlugs.has(slug)) return true;
+    try {
+      const tenant = { id: '00000000-0000-4000-8000-000000000000', slug };
+      return (
+        takenDatabases.has(databaseNameOf(databaseUrlOf(tenant))) ||
+        takenDatabases.has(databaseNameOf(migrationUrlOf(slug)))
+      );
+    } catch {
+      return true;
+    }
+  };
+
   const repositoryRoot = resolve(__dirname, '..', '..', '..');
   const directory = new PostgresDirectoryWriter(setup.DOCS_CLOUD_SETUP_DIRECTORY_URL);
   await directory.applySchema(
@@ -149,6 +174,7 @@ async function main(): Promise<void> {
     databases,
     migrator: new ScriptMigrator(repositoryRoot, setup.DOCS_CLOUD_SETUP_MIGRATION_URL_TEMPLATE),
     provisioner: new NestProvisioner(),
+    reserved,
     log: (level, message) => {
       (level === 'warn' ? process.stderr : process.stdout).write(`${message}\n`);
     },
