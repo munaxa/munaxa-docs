@@ -315,7 +315,7 @@ export interface ProvisioningRepository {
     email: string;
     emailNormalized: string;
     displayName: string;
-    passwordHash: string;
+    passwordHash: string | null;
   }): Promise<void>;
 }
 

@@ -207,4 +207,9 @@ export interface PendingAuthorization {
   readonly nonceDigest: string;
   readonly redirectUri: string;
   readonly createdAt: string;
+  /**
+   * The Identity organisation this flow was started for, when the client serves many (ADR-0027).
+   * The ID token must carry it; null or absent for every other flow.
+   */
+  readonly organisation?: string | null;
 }

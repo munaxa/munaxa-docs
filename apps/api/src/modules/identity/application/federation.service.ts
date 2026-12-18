@@ -147,11 +147,13 @@ export class DefaultFederationService implements FederationService {
    * the `sso.federation` plan feature can switch off the product's own sign-in. Null otherwise.
    */
   private async munaxaProviderFor(tenantId: TenantId): Promise<IdentityProviderCredential | null> {
-    if (this.munaxa.issuer === null || this.munaxa.tenants.size === 0) return null;
-    const placement = await this.registry.byId(tenantId);
-    const configured = placement ? this.munaxa.tenants.get(placement.slug) : undefined;
-    if (configured === undefined) return null;
     const issuer = this.munaxa.issuer;
+    if (issuer === null) return null;
+    const placement = await this.registry.byId(tenantId);
+    const configured =
+      (placement ? this.munaxa.tenants.get(placement.slug) : undefined) ??
+      ((await this.cloudOrganisationOf(tenantId)) !== null ? this.munaxa.cloud : undefined);
+    if (configured === undefined || configured === null) return null;
     return {
       // Only the discovery cache is keyed by this id; people are linked to the tenant's own row
       // (`ensureMunaxa`), which the foreign key on `user` requires.
@@ -170,6 +172,21 @@ export class DefaultFederationService implements FederationService {
       enabled: true,
       version: 0,
     };
+  }
+
+  /**
+   * The Identity organisation of a tenant Munaxa Control made (ADR-0027), when this deployment
+   * signs such tenants in with its cloud client; otherwise null. The cloud client serves every
+   * organisation (`*`), so the organisation is what keeps one customer's people out of another's
+   * documents: it is asked for on the way out and checked in the ID token on the way back.
+   */
+  private async cloudOrganisationOf(tenantId: TenantId): Promise<string | null> {
+    if (this.munaxa.issuer === null || !this.munaxa.cloud) return null;
+    if (this.registry.cloudTenant === undefined) return null;
+    const placement = await this.registry.byId(tenantId);
+    // A configured tenant keeps its own client, whatever the directory says.
+    if (placement && this.munaxa.tenants.has(placement.slug)) return null;
+    return (await this.registry.cloudTenant(tenantId))?.organisation ?? null;
   }
 
   /**
@@ -239,7 +256,8 @@ export class DefaultFederationService implements FederationService {
       const open = await this.within(tenantId, () =>
         this.unitOfWork.run(() => this.tenantMaySignIn(tenantId)),
       );
-      return open ? this.authorizationFor(munaxa, tenantId, email) : NOT_FEDERATED;
+      const organisation = await this.cloudOrganisationOf(tenantId);
+      return open ? this.authorizationFor(munaxa, tenantId, email, organisation) : NOT_FEDERATED;
     }
     if (email === '') {
       // A tenant's own provider is chosen by the address's domain; without one, nothing is.
@@ -293,6 +311,7 @@ export class DefaultFederationService implements FederationService {
     resolved: IdentityProviderRecord,
     tenantId: TenantId,
     email: string,
+    organisation: string | null = null,
   ): Promise<FederationOffer> {
     const metadata = await this.discovery.resolve(resolved);
     if (!metadata) {
@@ -312,6 +331,7 @@ export class DefaultFederationService implements FederationService {
       nonceDigest: digestOf(nonce),
       redirectUri: this.redirectUri,
       createdAt: this.clock.now().toISOString(),
+      organisation,
     };
     // Keyed by the state's digest and holding the nonce's, so a leaked cache yields neither in a
     // usable form. Bounded by a TTL, because an authorization somebody abandoned must not sit
@@ -329,6 +349,9 @@ export class DefaultFederationService implements FederationService {
     // nothing more: what comes back is decided by the token's `sub`, never by this. Munaxa
     // sign-in asks for no address here: Identity's own page does.
     if (email !== '') url.searchParams.set('login_hint', email);
+    // The cloud client serves many organisations: name this tenant's, so Identity signs the person
+    // in to it (or refuses) instead of offering a choice.
+    if (organisation !== null) url.searchParams.set('organization', organisation);
 
     return { federated: true, authorizationUrl: url.toString() };
   }
@@ -440,6 +463,25 @@ export class DefaultFederationService implements FederationService {
         correlationId: input.correlationId,
       });
       await this.recordFailure(tenantId, input, 'NONCE_NOT_OURS');
+      throw new UnauthenticatedError(REJECTED);
+    }
+
+    // A tenant Munaxa Control made signs in through a client that serves every organisation, so
+    // the token must say it was issued for this tenant's: a person of another customer, whose
+    // address happens to match an account here, must not get in (ADR-0027).
+    // The organisation is the one the flow was started for, and must still be the tenant's now; and
+    // a token from the cloud client is never accepted without one (review L-2: fail closed).
+    const organisation = pending.organisation ?? null;
+    const cloudClient = munaxa !== null && this.munaxa.cloud?.clientId === munaxa.clientId;
+    const current = munaxa === null ? null : await this.cloudOrganisationOf(tenantId);
+    if (
+      (cloudClient && (organisation === null || current !== organisation)) ||
+      (organisation !== null && outcome.claims['org'] !== organisation)
+    ) {
+      this.logger.warn('A federated ID token was issued for another organisation', {
+        correlationId: input.correlationId,
+      });
+      await this.recordFailure(tenantId, input, 'ORGANISATION_MISMATCH');
       throw new UnauthenticatedError(REJECTED);
     }
 

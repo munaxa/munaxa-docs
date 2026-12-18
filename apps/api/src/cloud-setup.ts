@@ -1,0 +1,204 @@
+import 'reflect-metadata';
+
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
+import { NestFactory } from '@nestjs/core';
+import { z } from 'zod';
+
+import {
+  databaseNameOf,
+  HttpControl,
+  HttpIdentity,
+  PostgresDatabases,
+  PostgresDirectoryWriter,
+  ScriptMigrator,
+} from './cloud-setup/cloud-setup.adapters';
+import {
+  DocsCloudSetup,
+  type Provisioning,
+  type ProvisionerPort,
+} from './cloud-setup/docs-cloud-setup';
+import { loadConfig } from './core/config/configuration';
+import { DuplicateError } from './core/errors/application-errors';
+import { TenantDatabase } from './core/prisma/tenant-database';
+import { catalogueFor } from './core/tenancy/config-tenant.registry';
+import { fillTemplate, resolveCatalogue } from './core/tenancy/tenant-placement';
+import { TENANT_REGISTRY, type TenantRegistry } from './core/tenancy/tenant-registry.port';
+
+/**
+ * `node apps/api/dist/cloud-setup.js`: the `docs-cloud-setup` task (ADR-0027). Long-running, one
+ * copy per deployment, never a server: it asks Munaxa Control every 30 seconds which new Docs
+ * customers to make, and makes them (`cloud-setup/docs-cloud-setup.ts`).
+ *
+ * It holds what the API must not (ADR-0021 §3): the schema owner's credential, with CREATEDB, and the
+ * directory's owner. It is given the API's own configuration besides, because provisioning runs the
+ * API's real service, password policy and audit writer, as `provision.js` does.
+ */
+const EXIT = { CONFIGURATION: 2 } as const;
+const TICK_MS = 30_000;
+
+const setupSchema = z.object({
+  DOCS_CLOUD_SETUP: z.literal('enabled'),
+  /** The directory database as its owner: this task applies its schema and writes its rows. */
+  DOCS_CLOUD_SETUP_DIRECTORY_URL: z.string().url(),
+  /** A role with CREATEDB on the cluster's maintenance database (`postgres`): `edms_owner`. */
+  DOCS_CLOUD_SETUP_ADMIN_URL: z.string().url(),
+  /** The owner's URL for a customer's database, `{slug}` in place of the short name. */
+  DOCS_CLOUD_SETUP_MIGRATION_URL_TEMPLATE: z.string().includes('{slug}'),
+});
+
+function fail(message: string): never {
+  process.stderr.write(`${message}\n`);
+  process.exit(EXIT.CONFIGURATION);
+}
+
+/** Provisions through a fresh application context, exactly as `provision.js` does. */
+class NestProvisioner implements ProvisionerPort {
+  async provision(input: {
+    readonly slug: string;
+    readonly name: string;
+    readonly email: string;
+    readonly displayName: string;
+  }): Promise<Provisioning> {
+    // Imported here so the module graph (and its configuration check) loads once it is needed.
+    const { AppModule } = await import('./app.module');
+    const { ProvisioningService } =
+      await import('./modules/identity/application/provisioning.service');
+    const app = await NestFactory.createApplicationContext(AppModule, {
+      logger: ['warn', 'error'],
+    });
+    try {
+      const placement = await app.get<TenantRegistry>(TENANT_REGISTRY).bySlug(input.slug);
+      if (placement === null) return 'not-ready';
+      const readiness = await app.get(TenantDatabase).schemaReadiness(placement.id);
+      if (!readiness.ready) return 'not-ready';
+      await app.get(ProvisioningService).provision({
+        slug: input.slug,
+        name: input.name,
+        adminEmail: input.email,
+        adminPassword: null,
+        adminDisplayName: input.displayName,
+      });
+      return 'done';
+    } catch (error) {
+      if (
+        error instanceof DuplicateError &&
+        error.message === 'That organisation already exists.'
+      ) {
+        return 'already';
+      }
+      process.stderr.write(
+        `Provisioning failed: ${error instanceof Error ? error.name : 'error'}\n`,
+      );
+      return 'failed';
+    } finally {
+      await app.close();
+    }
+  }
+}
+
+async function main(): Promise<void> {
+  const parsed = setupSchema.safeParse(process.env);
+  if (!parsed.success) {
+    fail(
+      `docs-cloud-setup is not configured: ${parsed.error.issues
+        .map((issue) => issue.path.join('.'))
+        .join(', ')}`,
+    );
+  }
+  const setup = parsed.data;
+  // The tenant being made is served to this process only (TENANT_DIRECTORY_SERVES).
+  process.env['TENANT_DIRECTORY_SERVES'] = 'ACTIVE_AND_PROVISIONING';
+  const config = loadConfig(process.env);
+  const cloud = config.auth.munaxaSignIn.cloud ?? null;
+  const issuer = config.auth.munaxaSignIn.issuer;
+  const control = config.licensing.controlPlane;
+  if (config.deployment.directoryUrl === null) fail('docs-cloud-setup needs TENANT_DIRECTORY_URL.');
+  if (cloud === null || issuer === null) {
+    fail('docs-cloud-setup needs MUNAXA_SIGN_IN_ISSUER and MUNAXA_SIGN_IN_CLOUD_CLIENT.');
+  }
+  if (control === null) fail('docs-cloud-setup needs LICENSING_MODE=CONTROL_PLANE.');
+
+  const catalogue = catalogueFor(config);
+  const databaseUrlOf = (tenant: { id: string; slug: string }): string => {
+    const [placement] = resolveCatalogue({
+      ...catalogue,
+      tenants: [{ id: tenant.id, slug: tenant.slug }],
+    });
+    if (placement === undefined) throw new Error('The catalogue does not place this tenant');
+    return placement.database.url;
+  };
+  const migrationUrlOf = (slug: string): string =>
+    fillTemplate(setup.DOCS_CLOUD_SETUP_MIGRATION_URL_TEMPLATE, slug);
+
+  // Review M-1: a new customer never gets a catalogue tenant's short name, nor a database name that
+  // is the directory's, the cluster's own or a catalogue tenant's.
+  const takenSlugs = new Set(catalogue.tenants.map((entry) => entry.slug));
+  const takenDatabases = new Set([
+    'postgres',
+    'template0',
+    'template1',
+    databaseNameOf(setup.DOCS_CLOUD_SETUP_DIRECTORY_URL),
+    databaseNameOf(config.deployment.directoryUrl),
+    ...resolveCatalogue(catalogue).map((placement) => databaseNameOf(placement.database.url)),
+  ]);
+  const reserved = (slug: string): boolean => {
+    if (takenSlugs.has(slug)) return true;
+    try {
+      const tenant = { id: '00000000-0000-4000-8000-000000000000', slug };
+      return (
+        takenDatabases.has(databaseNameOf(databaseUrlOf(tenant))) ||
+        takenDatabases.has(databaseNameOf(migrationUrlOf(slug)))
+      );
+    } catch {
+      return true;
+    }
+  };
+
+  const repositoryRoot = resolve(__dirname, '..', '..', '..');
+  const directory = new PostgresDirectoryWriter(setup.DOCS_CLOUD_SETUP_DIRECTORY_URL);
+  await directory.applySchema(
+    readFileSync(join(repositoryRoot, 'infra', 'sql', 'directory', '01-directory.sql'), 'utf8'),
+  );
+  const databases = new PostgresDatabases(
+    setup.DOCS_CLOUD_SETUP_ADMIN_URL,
+    databaseUrlOf,
+    migrationUrlOf,
+  );
+
+  const worker = new DocsCloudSetup({
+    control: new HttpControl(control.url, control.token),
+    identity: new HttpIdentity(issuer, cloud.clientId, cloud.clientSecret),
+    directory,
+    databases,
+    migrator: new ScriptMigrator(repositoryRoot, setup.DOCS_CLOUD_SETUP_MIGRATION_URL_TEMPLATE),
+    provisioner: new NestProvisioner(),
+    reserved,
+    log: (level, message) => {
+      (level === 'warn' ? process.stderr : process.stdout).write(`${message}\n`);
+    },
+  });
+
+  process.stdout.write('docs-cloud-setup started\n');
+  let stopping = false;
+  const stop = (): void => {
+    stopping = true;
+  };
+  process.once('SIGTERM', stop);
+  process.once('SIGINT', stop);
+  while (!stopping) {
+    await worker.tick();
+    for (let waited = 0; waited < TICK_MS && !stopping; waited += 1_000) {
+      await new Promise((done) => setTimeout(done, 1_000));
+    }
+  }
+  await Promise.allSettled([directory.close(), databases.close()]);
+}
+
+void main().catch((error: unknown) => {
+  process.stderr.write(
+    `docs-cloud-setup stopped: ${error instanceof Error ? error.name : 'error'}\n`,
+  );
+  process.exitCode = 1;
+});

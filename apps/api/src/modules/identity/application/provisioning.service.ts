@@ -40,7 +40,12 @@ export interface ProvisionTenantCommand {
   readonly slug: string;
   readonly name: string;
   readonly adminEmail: string;
-  readonly adminPassword: string;
+  /**
+   * The administrator's first password, or null for a tenant whose people sign in through Munaxa
+   * Identity only (ADR-0027): the account then has no password at all, and is bound to the person's
+   * Munaxa account at their first sign-in, by the address Identity has checked.
+   */
+  readonly adminPassword: string | null;
   readonly adminDisplayName: string;
 }
 
@@ -96,9 +101,11 @@ export class ProvisioningService {
       throw new ValidationError('That does not look like an email address.');
     }
 
-    const rejections = checkPassword(command.adminPassword, [email, command.adminDisplayName]);
-    if (rejections.length > 0) {
-      throw new ValidationError(`That password is not acceptable: ${rejections.join(', ')}.`);
+    if (command.adminPassword !== null) {
+      const rejections = checkPassword(command.adminPassword, [email, command.adminDisplayName]);
+      if (rejections.length > 0) {
+        throw new ValidationError(`That password is not acceptable: ${rejections.join(', ')}.`);
+      }
     }
 
     // The tenant must already be *placed* — its database, storage and index configured — because
@@ -127,7 +134,8 @@ export class ProvisioningService {
     const entityId = asId<AnyId>(uuidv7(this.clock.now().getTime()));
     const roleId = asId<RoleId>(uuidv7(this.clock.now().getTime()));
     const adminUserId = asId<UserId>(uuidv7(this.clock.now().getTime()));
-    const passwordHash = await this.passwords.hash(command.adminPassword);
+    const passwordHash =
+      command.adminPassword === null ? null : await this.passwords.hash(command.adminPassword);
 
     const context: RequestContext = {
       tenantId,

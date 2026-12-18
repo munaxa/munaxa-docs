@@ -102,3 +102,16 @@ omission impossible rather than merely detectable.
 
 The one table deliberately excluded is `tenant` itself, which has no `tenant_id` and is read by
 the operator console under a separate role.
+
+## Cloud customers made by Control (ADR-0027)
+
+Two more directories, used only where `docs-cloud-setup` runs:
+
+- `cloud-setup/01-createdb.sql`: once per cluster, as the cluster administrator: `edms_owner` may
+  create a customer's database (`CREATEDB`, nothing more).
+- `directory/01-directory.sql`: the cloud tenant directory's one table. `docs-cloud-setup` applies
+  it at every start, as the directory database's owner; the API reads it as `edms_app`.
+
+Each new customer's database then goes through steps 2 to 4 above, run by the task itself with
+`scripts/migrate-tenants.mjs`
+([ADR-0027](../../docs/architecture/adr/0027-cloud-tenant-directory.md)).

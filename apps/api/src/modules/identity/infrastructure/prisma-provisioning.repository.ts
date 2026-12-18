@@ -96,7 +96,7 @@ export class PrismaProvisioningRepository implements ProvisioningRepository {
     email: string;
     emailNormalized: string;
     displayName: string;
-    passwordHash: string;
+    passwordHash: string | null;
   }): Promise<void> {
     const { tenantId } = requireContext();
     await requireTransaction().user.create({
@@ -110,7 +110,7 @@ export class PrismaProvisioningRepository implements ProvisioningRepository {
         // way in, which is the problem this exists to solve.
         status: 'ACTIVE',
         passwordHash: user.passwordHash,
-        passwordAlgorithm: 'SCRYPT',
+        passwordAlgorithm: user.passwordHash === null ? null : 'SCRYPT',
         roles: { create: [{ tenantId, roleId: user.roleId }] },
       },
     });
