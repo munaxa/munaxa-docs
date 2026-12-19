@@ -493,7 +493,7 @@ $SKPOLY
   9
 $TDCREATE
  40
-2461394.4381712964
+2461394.496574074
   9
 $TDUCREATE
  40
@@ -501,7 +501,7 @@ $TDUCREATE
   9
 $TDUPDATE
  40
-2461394.4381712964
+2461394.496574074
   9
 $TDUUPDATE
  40
@@ -553,7 +553,7 @@ $SPLINESEGS
   9
 $HANDSEED
   5
-B1
+CA
   9
 $SURFTAB1
  70
@@ -933,11 +933,11 @@ $PSTYLEMODE
   9
 $FINGERPRINTGUID
   2
-{562B73C8-980F-4797-8EDF-FEA31877D05F}
+{6E48127F-CBB0-48FD-87D9-8526B0C2C820}
   9
 $VERSIONGUID
   2
-{5430E02A-583A-42D2-9042-088009C13C42}
+{2C00284F-2CED-4348-881C-3A37B82B38FA}
   9
 $EXTNAMES
 290
@@ -1327,9 +1327,9 @@ ISM
   0
 CLASS
   1
-ACDBPLACEHOLDER
+LAYOUT
   2
-AcDbPlaceHolder
+AcDbLayout
   3
 ObjectDBX Classes
  90
@@ -1343,9 +1343,9 @@ ObjectDBX Classes
   0
 CLASS
   1
-LAYOUT
+ACDBPLACEHOLDER
   2
-AcDbLayout
+AcDbPlaceHolder
   3
 ObjectDBX Classes
  90
@@ -1377,7 +1377,7 @@ AcDbSymbolTable
   0
 VPORT
   5
-AD
+C6
 330
 8
 100
@@ -2257,7 +2257,7 @@ LAYER
 100
 AcDbSymbolTable
  70
-7
+6
   0
 LAYER
   5
@@ -2398,32 +2398,6 @@ MUNAXA-DOCS-VARIABLES
 5
   6
 Continuous
-370
--3
-390
-13
-347
-21
-  0
-LAYER
-  5
-8E
-330
-1
-100
-AcDbSymbolTableRecord
-100
-AcDbLayerTableRecord
-  2
-MUNAXA-DOCS-HINT
- 70
-0
- 62
-8
-  6
-Continuous
-290
-0
 370
 -3
 390
@@ -3175,7 +3149,7 @@ LiberationMono-Italic.ttf
   0
 STYLE
   5
-8F
+8E
 330
 5
 100
@@ -3259,7 +3233,7 @@ ACAD
   0
 APPID
   5
-AE
+C7
 330
 3
 100
@@ -3273,7 +3247,7 @@ HATCHBACKGROUNDCOLOR
   0
 APPID
   5
-AF
+C8
 330
 3
 100
@@ -5385,7 +5359,7 @@ ENTITIES
   0
 LWPOLYLINE
   5
-90
+8F
 330
 17
 100
@@ -5419,7 +5393,7 @@ AcDbPolyline
   0
 LWPOLYLINE
   5
-91
+90
 330
 17
 100
@@ -5451,7 +5425,7 @@ AcDbPolyline
   0
 LINE
   5
-92
+91
 330
 17
 100
@@ -5461,17 +5435,49 @@ BORDER
 100
 AcDbLine
  10
-20.0
+320.0
  20
-22.0
+10.0
  30
 0.0
  11
-410.0
+320.0
  21
-22.0
+287.0
  31
 0.0
+  0
+TEXT
+  5
+92
+330
+17
+100
+AcDbEntity
+  8
+MUNAXA-DOCS-VARIABLES
+100
+AcDbText
+ 10
+322.0
+ 20
+12.5
+ 30
+0.0
+ 40
+2.4
+  1
+Doc. No.: {{DocNo}}
+  7
+MUNAXA
+ 11
+322.0
+ 21
+12.5
+ 31
+0.0
+100
+AcDbText
   0
 TEXT
   5
@@ -5481,35 +5487,31 @@ TEXT
 100
 AcDbEntity
   8
-MUNAXA-DOCS-HINT
+TITLE-TEXT
 100
 AcDbText
  10
-215.0
+371.0
  20
-16.0
+12.7
  30
 0.0
  40
-2.2
+1.6
   1
-Keep clear: Munaxa Docs prints the document number, revision and page here
+Controlled copy from Munaxa Docs
   7
 MUNAXA
- 72
-1
  11
-215.0
+371.0
  21
-16.0
+12.7
  31
 0.0
 100
 AcDbText
- 73
-2
   0
-LWPOLYLINE
+LINE
   5
 94
 330
@@ -5519,27 +5521,19 @@ AcDbEntity
   8
 TITLE-BLOCK
 100
-AcDbPolyline
- 90
-4
- 70
-1
+AcDbLine
  10
-230.0
+320.0
  20
-22.0
- 10
+17.0
+ 30
+0.0
+ 11
 410.0
- 20
-22.0
- 10
-410.0
- 20
-78.0
- 10
-230.0
- 20
-78.0
+ 21
+17.0
+ 31
+0.0
   0
 LINE
   5
@@ -5553,15 +5547,15 @@ TITLE-BLOCK
 100
 AcDbLine
  10
-230.0
+342.0
  20
-32.0
+17.0
  30
 0.0
  11
-410.0
+342.0
  21
-32.0
+31.0
  31
 0.0
   0
@@ -5577,19 +5571,19 @@ TITLE-BLOCK
 100
 AcDbLine
  10
-230.0
+390.0
  20
-42.0
+17.0
  30
 0.0
  11
-410.0
+390.0
  21
-42.0
+31.0
  31
 0.0
   0
-LINE
+TEXT
   5
 97
 330
@@ -5597,23 +5591,31 @@ LINE
 100
 AcDbEntity
   8
-TITLE-BLOCK
+TITLE-TEXT
 100
-AcDbLine
+AcDbText
  10
-230.0
+321.2
  20
-52.0
+28.6
  30
 0.0
+ 40
+1.6
+  1
+PROJECT NO.
+  7
+MUNAXA
  11
-410.0
+321.2
  21
-52.0
+28.6
  31
 0.0
+100
+AcDbText
   0
-LINE
+TEXT
   5
 98
 330
@@ -5621,161 +5623,33 @@ LINE
 100
 AcDbEntity
   8
-TITLE-BLOCK
+TITLE-TEXT
 100
-AcDbLine
+AcDbText
  10
-230.0
+343.2
  20
-64.0
+28.6
  30
 0.0
+ 40
+1.6
+  1
+DRAWING NO.
+  7
+MUNAXA
  11
-410.0
+343.2
  21
-64.0
+28.6
  31
 0.0
+100
+AcDbText
   0
-LINE
+TEXT
   5
 99
-330
-17
-100
-AcDbEntity
-  8
-TITLE-BLOCK
-100
-AcDbLine
- 10
-290.0
- 20
-22.0
- 30
-0.0
- 11
-290.0
- 21
-52.0
- 31
-0.0
-  0
-LINE
-  5
-9A
-330
-17
-100
-AcDbEntity
-  8
-TITLE-BLOCK
-100
-AcDbLine
- 10
-350.0
- 20
-22.0
- 30
-0.0
- 11
-350.0
- 21
-52.0
- 31
-0.0
-  0
-LINE
-  5
-9B
-330
-17
-100
-AcDbEntity
-  8
-TITLE-BLOCK
-100
-AcDbLine
- 10
-290.0
- 20
-64.0
- 30
-0.0
- 11
-290.0
- 21
-78.0
- 31
-0.0
-  0
-TEXT
-  5
-9C
-330
-17
-100
-AcDbEntity
-  8
-TITLE-TEXT
-100
-AcDbText
- 10
-231.5
- 20
-75.2
- 30
-0.0
- 40
-1.8
-  1
-COMPANY
-  7
-MUNAXA
- 11
-231.5
- 21
-75.2
- 31
-0.0
-100
-AcDbText
-  0
-TEXT
-  5
-9D
-330
-17
-100
-AcDbEntity
-  8
-TITLE-TEXT
-100
-AcDbText
- 10
-291.5
- 20
-75.2
- 30
-0.0
- 40
-1.8
-  1
-TITLE
-  7
-MUNAXA
- 11
-291.5
- 21
-75.2
- 31
-0.0
-100
-AcDbText
-  0
-TEXT
-  5
-9E
 330
 17
 100
@@ -5785,21 +5659,21 @@ MUNAXA-DOCS-VARIABLES
 100
 AcDbText
  10
-292.0
+344.0
  20
-68.0
+20.5
  30
 0.0
  40
-4.0
+3.2
   1
-{{Title}}
+{{Number}}
   7
 MUNAXA
  11
-292.0
+344.0
  21
-68.0
+20.5
  31
 0.0
 100
@@ -5807,7 +5681,7 @@ AcDbText
   0
 TEXT
   5
-9F
+9A
 330
 17
 100
@@ -5817,25 +5691,157 @@ TITLE-TEXT
 100
 AcDbText
  10
-231.5
+391.2
  20
-61.2
+28.6
  30
 0.0
  40
-1.8
+1.6
   1
-DOCUMENT NO.
+REVISION
   7
 MUNAXA
  11
-231.5
+391.2
  21
-61.2
+28.6
  31
 0.0
 100
 AcDbText
+  0
+TEXT
+  5
+9B
+330
+17
+100
+AcDbEntity
+  8
+MUNAXA-DOCS-VARIABLES
+100
+AcDbText
+ 10
+400.0
+ 20
+22.5
+ 30
+0.0
+ 40
+2.6
+  1
+{{Revision}}
+  7
+MUNAXA
+ 72
+1
+ 11
+400.0
+ 21
+22.5
+ 31
+0.0
+100
+AcDbText
+ 73
+2
+  0
+LINE
+  5
+9C
+330
+17
+100
+AcDbEntity
+  8
+TITLE-BLOCK
+100
+AcDbLine
+ 10
+320.0
+ 20
+31.0
+ 30
+0.0
+ 11
+410.0
+ 21
+31.0
+ 31
+0.0
+  0
+LINE
+  5
+9D
+330
+17
+100
+AcDbEntity
+  8
+TITLE-BLOCK
+100
+AcDbLine
+ 10
+342.0
+ 20
+31.0
+ 30
+0.0
+ 11
+342.0
+ 21
+42.0
+ 31
+0.0
+  0
+LINE
+  5
+9E
+330
+17
+100
+AcDbEntity
+  8
+TITLE-BLOCK
+100
+AcDbLine
+ 10
+368.0
+ 20
+31.0
+ 30
+0.0
+ 11
+368.0
+ 21
+42.0
+ 31
+0.0
+  0
+LINE
+  5
+9F
+330
+17
+100
+AcDbEntity
+  8
+TITLE-BLOCK
+100
+AcDbLine
+ 10
+390.0
+ 20
+31.0
+ 30
+0.0
+ 11
+390.0
+ 21
+42.0
+ 31
+0.0
   0
 TEXT
   5
@@ -5845,25 +5851,25 @@ A0
 100
 AcDbEntity
   8
-MUNAXA-DOCS-VARIABLES
+TITLE-TEXT
 100
 AcDbText
  10
-232.0
+321.2
  20
-55.0
+39.6
  30
 0.0
  40
-4.5
+1.6
   1
-{{DocNo}}
+SCALE
   7
 MUNAXA
  11
-232.0
+321.2
  21
-55.0
+39.6
  31
 0.0
 100
@@ -5881,21 +5887,21 @@ TITLE-TEXT
 100
 AcDbText
  10
-231.5
+343.2
  20
-49.2
+39.6
  30
 0.0
  40
-1.8
+1.6
   1
-REVISION
+DATE APPROVED
   7
 MUNAXA
  11
-231.5
+343.2
  21
-49.2
+39.6
  31
 0.0
 100
@@ -5913,21 +5919,21 @@ MUNAXA-DOCS-VARIABLES
 100
 AcDbText
  10
-232.0
+344.0
  20
-44.5
+33.5
  30
 0.0
  40
-3.0
+2.6
   1
-{{Revision}}
+{{ApprovedDate}}
   7
 MUNAXA
  11
-232.0
+344.0
  21
-44.5
+33.5
  31
 0.0
 100
@@ -5945,21 +5951,21 @@ TITLE-TEXT
 100
 AcDbText
  10
-291.5
+369.2
  20
-49.2
+39.6
  30
 0.0
  40
-1.8
+1.6
   1
-APPROVED (MUNAXA DOCS)
+DRAWN
   7
 MUNAXA
  11
-291.5
+369.2
  21
-49.2
+39.6
  31
 0.0
 100
@@ -5973,31 +5979,31 @@ A4
 100
 AcDbEntity
   8
-MUNAXA-DOCS-VARIABLES
+TITLE-TEXT
 100
 AcDbText
  10
-292.0
+391.2
  20
-44.5
+39.6
  30
 0.0
  40
-3.0
+1.6
   1
-{{ApprovedDate}}
+CHECKED
   7
 MUNAXA
  11
-292.0
+391.2
  21
-44.5
+39.6
  31
 0.0
 100
 AcDbText
   0
-TEXT
+LINE
   5
 A5
 330
@@ -6005,29 +6011,21 @@ A5
 100
 AcDbEntity
   8
-TITLE-TEXT
+TITLE-BLOCK
 100
-AcDbText
+AcDbLine
  10
-351.5
+320.0
  20
-49.2
+42.0
  30
 0.0
- 40
-1.8
-  1
-SHEET
-  7
-MUNAXA
  11
-351.5
+410.0
  21
-49.2
+42.0
  31
 0.0
-100
-AcDbText
   0
 TEXT
   5
@@ -6041,21 +6039,21 @@ TITLE-TEXT
 100
 AcDbText
  10
-231.5
+321.2
  20
-39.2
+59.6
  30
 0.0
  40
-1.8
+1.6
   1
-DRAWN BY
+TITLE
   7
 MUNAXA
  11
-231.5
+321.2
  21
-39.2
+59.6
  31
 0.0
 100
@@ -6069,31 +6067,31 @@ A7
 100
 AcDbEntity
   8
-TITLE-TEXT
+MUNAXA-DOCS-VARIABLES
 100
 AcDbText
  10
-291.5
+323.0
  20
-39.2
+50.0
  30
 0.0
  40
-1.8
+3.6
   1
-CHECKED BY
+{{Title}}
   7
 MUNAXA
  11
-291.5
+323.0
  21
-39.2
+50.0
  31
 0.0
 100
 AcDbText
   0
-TEXT
+LINE
   5
 A8
 330
@@ -6101,29 +6099,21 @@ A8
 100
 AcDbEntity
   8
-TITLE-TEXT
+TITLE-BLOCK
 100
-AcDbText
+AcDbLine
  10
-351.5
+320.0
  20
-39.2
+62.0
  30
 0.0
- 40
-1.8
-  1
-SCALE
-  7
-MUNAXA
  11
-351.5
+410.0
  21
-39.2
+62.0
  31
 0.0
-100
-AcDbText
   0
 TEXT
   5
@@ -6137,27 +6127,27 @@ TITLE-TEXT
 100
 AcDbText
  10
-231.5
+321.2
  20
-29.2
+77.6
  30
 0.0
  40
-1.8
+1.6
   1
-DATE
+PROJECT / SITE
   7
 MUNAXA
  11
-231.5
+321.2
  21
-29.2
+77.6
  31
 0.0
 100
 AcDbText
   0
-TEXT
+LINE
   5
 AA
 330
@@ -6165,29 +6155,21 @@ AA
 100
 AcDbEntity
   8
-TITLE-TEXT
+TITLE-BLOCK
 100
-AcDbText
+AcDbLine
  10
-291.5
+320.0
  20
-29.2
+80.0
  30
 0.0
- 40
-1.8
-  1
-PROJECT
-  7
-MUNAXA
  11
-291.5
+410.0
  21
-29.2
+80.0
  31
 0.0
-100
-AcDbText
   0
 TEXT
   5
@@ -6201,29 +6183,53 @@ TITLE-TEXT
 100
 AcDbText
  10
-351.5
+321.2
  20
-29.2
+97.6
  30
 0.0
  40
-1.8
+1.6
   1
-SIZE
+CONSULTANT
   7
 MUNAXA
  11
-351.5
+321.2
  21
-29.2
+97.6
  31
 0.0
 100
 AcDbText
   0
-TEXT
+LINE
   5
 AC
+330
+17
+100
+AcDbEntity
+  8
+TITLE-BLOCK
+100
+AcDbLine
+ 10
+320.0
+ 20
+100.0
+ 30
+0.0
+ 11
+410.0
+ 21
+100.0
+ 31
+0.0
+  0
+TEXT
+  5
+AD
 330
 17
 100
@@ -6233,25 +6239,707 @@ TITLE-TEXT
 100
 AcDbText
  10
-352.0
+321.2
  20
-24.5
+117.6
  30
 0.0
  40
-3.0
+1.6
   1
-A3
+CLIENT
   7
 MUNAXA
  11
-352.0
+321.2
  21
-24.5
+117.6
  31
 0.0
 100
 AcDbText
+  0
+LINE
+  5
+AE
+330
+17
+100
+AcDbEntity
+  8
+TITLE-BLOCK
+100
+AcDbLine
+ 10
+320.0
+ 20
+120.0
+ 30
+0.0
+ 11
+410.0
+ 21
+120.0
+ 31
+0.0
+  0
+TEXT
+  5
+AF
+330
+17
+100
+AcDbEntity
+  8
+TITLE-TEXT
+100
+AcDbText
+ 10
+321.2
+ 20
+147.6
+ 30
+0.0
+ 40
+1.6
+  1
+COMPANY
+  7
+MUNAXA
+ 11
+321.2
+ 21
+147.6
+ 31
+0.0
+100
+AcDbText
+  0
+TEXT
+  5
+B0
+330
+17
+100
+AcDbEntity
+  8
+TITLE-TEXT
+100
+AcDbText
+ 10
+334.0
+ 20
+135.0
+ 30
+0.0
+ 40
+2.0
+  1
+Logo
+  7
+MUNAXA
+ 72
+1
+ 11
+334.0
+ 21
+135.0
+ 31
+0.0
+100
+AcDbText
+ 73
+2
+  0
+LWPOLYLINE
+  5
+B1
+330
+17
+100
+AcDbEntity
+  8
+TITLE-TEXT
+ 62
+8
+100
+AcDbPolyline
+ 90
+4
+ 70
+1
+ 10
+323.0
+ 20
+124.0
+ 10
+345.0
+ 20
+124.0
+ 10
+345.0
+ 20
+144.0
+ 10
+323.0
+ 20
+144.0
+  0
+LINE
+  5
+B2
+330
+17
+100
+AcDbEntity
+  8
+TITLE-BLOCK
+100
+AcDbLine
+ 10
+320.0
+ 20
+150.0
+ 30
+0.0
+ 11
+410.0
+ 21
+150.0
+ 31
+0.0
+  0
+TEXT
+  5
+B3
+330
+17
+100
+AcDbEntity
+  8
+TITLE-TEXT
+100
+AcDbText
+ 10
+321.2
+ 20
+158.6
+ 30
+0.0
+ 40
+1.6
+  1
+STATUS
+  7
+MUNAXA
+ 11
+321.2
+ 21
+158.6
+ 31
+0.0
+100
+AcDbText
+  0
+LINE
+  5
+B4
+330
+17
+100
+AcDbEntity
+  8
+TITLE-BLOCK
+100
+AcDbLine
+ 10
+320.0
+ 20
+161.0
+ 30
+0.0
+ 11
+410.0
+ 21
+161.0
+ 31
+0.0
+  0
+TEXT
+  5
+B5
+330
+17
+100
+AcDbEntity
+  8
+TITLE-TEXT
+100
+AcDbText
+ 10
+321.2
+ 20
+164.6
+ 30
+0.0
+ 40
+1.6
+  1
+REV
+  7
+MUNAXA
+ 11
+321.2
+ 21
+164.6
+ 31
+0.0
+100
+AcDbText
+  0
+TEXT
+  5
+B6
+330
+17
+100
+AcDbEntity
+  8
+TITLE-TEXT
+100
+AcDbText
+ 10
+333.2
+ 20
+164.6
+ 30
+0.0
+ 40
+1.6
+  1
+DESCRIPTION
+  7
+MUNAXA
+ 11
+333.2
+ 21
+164.6
+ 31
+0.0
+100
+AcDbText
+  0
+TEXT
+  5
+B7
+330
+17
+100
+AcDbEntity
+  8
+TITLE-TEXT
+100
+AcDbText
+ 10
+381.2
+ 20
+164.6
+ 30
+0.0
+ 40
+1.6
+  1
+BY
+  7
+MUNAXA
+ 11
+381.2
+ 21
+164.6
+ 31
+0.0
+100
+AcDbText
+  0
+TEXT
+  5
+B8
+330
+17
+100
+AcDbEntity
+  8
+TITLE-TEXT
+100
+AcDbText
+ 10
+391.2
+ 20
+164.6
+ 30
+0.0
+ 40
+1.6
+  1
+DATE
+  7
+MUNAXA
+ 11
+391.2
+ 21
+164.6
+ 31
+0.0
+100
+AcDbText
+  0
+LINE
+  5
+B9
+330
+17
+100
+AcDbEntity
+  8
+TITLE-BLOCK
+100
+AcDbLine
+ 10
+332.0
+ 20
+161.0
+ 30
+0.0
+ 11
+332.0
+ 21
+191.0
+ 31
+0.0
+  0
+LINE
+  5
+BA
+330
+17
+100
+AcDbEntity
+  8
+TITLE-BLOCK
+100
+AcDbLine
+ 10
+380.0
+ 20
+161.0
+ 30
+0.0
+ 11
+380.0
+ 21
+191.0
+ 31
+0.0
+  0
+LINE
+  5
+BB
+330
+17
+100
+AcDbEntity
+  8
+TITLE-BLOCK
+100
+AcDbLine
+ 10
+390.0
+ 20
+161.0
+ 30
+0.0
+ 11
+390.0
+ 21
+191.0
+ 31
+0.0
+  0
+LINE
+  5
+BC
+330
+17
+100
+AcDbEntity
+  8
+TITLE-BLOCK
+100
+AcDbLine
+ 10
+320.0
+ 20
+167.0
+ 30
+0.0
+ 11
+410.0
+ 21
+167.0
+ 31
+0.0
+  0
+LINE
+  5
+BD
+330
+17
+100
+AcDbEntity
+  8
+TITLE-BLOCK
+100
+AcDbLine
+ 10
+320.0
+ 20
+173.0
+ 30
+0.0
+ 11
+410.0
+ 21
+173.0
+ 31
+0.0
+  0
+LINE
+  5
+BE
+330
+17
+100
+AcDbEntity
+  8
+TITLE-BLOCK
+100
+AcDbLine
+ 10
+320.0
+ 20
+179.0
+ 30
+0.0
+ 11
+410.0
+ 21
+179.0
+ 31
+0.0
+  0
+LINE
+  5
+BF
+330
+17
+100
+AcDbEntity
+  8
+TITLE-BLOCK
+100
+AcDbLine
+ 10
+320.0
+ 20
+185.0
+ 30
+0.0
+ 11
+410.0
+ 21
+185.0
+ 31
+0.0
+  0
+LINE
+  5
+C0
+330
+17
+100
+AcDbEntity
+  8
+TITLE-BLOCK
+100
+AcDbLine
+ 10
+320.0
+ 20
+191.0
+ 30
+0.0
+ 11
+410.0
+ 21
+191.0
+ 31
+0.0
+  0
+TEXT
+  5
+C1
+330
+17
+100
+AcDbEntity
+  8
+MUNAXA-DOCS-VARIABLES
+100
+AcDbText
+ 10
+326.0
+ 20
+170.0
+ 30
+0.0
+ 40
+1.6
+  1
+{{Revision}}
+  7
+MUNAXA
+ 72
+1
+ 11
+326.0
+ 21
+170.0
+ 31
+0.0
+100
+AcDbText
+ 73
+2
+  0
+TEXT
+  5
+C2
+330
+17
+100
+AcDbEntity
+  8
+TITLE-TEXT
+100
+AcDbText
+ 10
+333.5
+ 20
+169.2
+ 30
+0.0
+ 40
+1.8
+  1
+Approved in Munaxa Docs
+  7
+MUNAXA
+ 11
+333.5
+ 21
+169.2
+ 31
+0.0
+100
+AcDbText
+  0
+TEXT
+  5
+C3
+330
+17
+100
+AcDbEntity
+  8
+MUNAXA-DOCS-VARIABLES
+100
+AcDbText
+ 10
+391.0
+ 20
+169.2
+ 30
+0.0
+ 40
+1.8
+  1
+{{ApprovedDate}}
+  7
+MUNAXA
+ 11
+391.0
+ 21
+169.2
+ 31
+0.0
+100
+AcDbText
+  0
+TEXT
+  5
+C4
+330
+17
+100
+AcDbEntity
+  8
+TITLE-TEXT
+100
+AcDbText
+ 10
+321.2
+ 20
+284.6
+ 30
+0.0
+ 40
+1.6
+  1
+NOTES
+  7
+MUNAXA
+ 11
+321.2
+ 21
+284.6
+ 31
+0.0
+100
+AcDbText
+  0
+LINE
+  5
+C5
+330
+17
+100
+AcDbEntity
+  8
+TITLE-BLOCK
+100
+AcDbLine
+ 10
+320.0
+ 20
+191.0
+ 30
+0.0
+ 11
+410.0
+ 21
+191.0
+ 31
+0.0
   0
 ENDSEC
   0
@@ -7343,7 +8031,7 @@ CREATED_BY_EZDXF
   3
 WRITTEN_BY_EZDXF
 350
-B0
+C9
   0
 DICTIONARYVAR
   5
@@ -7355,7 +8043,7 @@ DictionaryVariables
 280
 0
   1
-1.4.5 @ 2026-12-19T10:30:58.399947+00:00
+1.4.5 @ 2026-12-19T11:55:04.282046+00:00
   0
 VISUALSTYLE
   5
@@ -13909,7 +14597,7 @@ strokes_ogs.tif
   0
 DICTIONARYVAR
   5
-B0
+C9
 330
 2D
 100
@@ -13917,7 +14605,7 @@ DictionaryVariables
 280
 0
   1
-1.4.5 @ 2026-12-19T10:30:58.405523+00:00
+1.4.5 @ 2026-12-19T11:55:04.286617+00:00
   0
 ENDSEC
   0

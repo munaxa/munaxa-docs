@@ -49,7 +49,7 @@ const FONT_DIRECTORY = resolve(__dirname, '..', '..', '..', '..', 'assets', 'fon
 
 let fontCache: { regular: Buffer; semiBold: Buffer } | null = null;
 
-function fontFiles(): { regular: Buffer; semiBold: Buffer } {
+export function fontFiles(): { regular: Buffer; semiBold: Buffer } {
   fontCache ??= {
     regular: readFileSync(resolve(FONT_DIRECTORY, 'IBMPlexSansArabic-Regular.ttf')),
     semiBold: readFileSync(resolve(FONT_DIRECTORY, 'IBMPlexSansArabic-SemiBold.ttf')),

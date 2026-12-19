@@ -24,6 +24,7 @@ import {
   stampOoxmlFooter,
 } from '../domain/ooxml-footer';
 import { stampDocumentFooter } from '../infrastructure/document-footer';
+import { stampDrawingFields } from '../infrastructure/drawing-pdf';
 import { stampWatermark } from '../infrastructure/watermark';
 
 /**
@@ -106,15 +107,37 @@ export class PreviewStreamController {
       return;
     }
 
+    // A drawing's document number fields ({{DocNo}} in its title block) are drawn first, against
+    // the original page: the approved values on an approved revision, as typed on anything else.
+    let hasOwnFields = false;
+    if (grant.mimeType === 'application/pdf') {
+      const variables = grant.footer?.variables ?? null;
+      const drawn = await stampDrawingFields(
+        bytes,
+        grant.footer === undefined || grant.footer === null || variables === null
+          ? null
+          : {
+              DocNo: grant.footer.reference,
+              Number: variables.number,
+              Revision: variables.revision,
+              ApprovedDate: variables.approvedDate,
+              Title: variables.title,
+            },
+      );
+      bytes = drawn.pdf;
+      hasOwnFields = drawn.hadFields;
+    }
     if (grant.watermark !== null && grant.mimeType === 'application/pdf') {
       bytes = await stampWatermark(bytes, grant.watermark);
     }
     // After the watermark, which draws against the original page box: the footer grows the box
     // under it, so the two never share a line.
+    // A drawing that carries the fields in its own title block or footer strip needs no band.
     if (
       grant.footer !== undefined &&
       grant.footer !== null &&
-      grant.mimeType === 'application/pdf'
+      grant.mimeType === 'application/pdf' &&
+      !hasOwnFields
     ) {
       bytes = await stampDocumentFooter(bytes, grant.footer);
     }

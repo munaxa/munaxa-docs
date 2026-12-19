@@ -21,11 +21,10 @@ import type {
  *
  * What has **no** renderer, and why, is as deliberate as what has:
  *
- * - **DWG/CAD** — every real engine is either proprietary (ODA) or a native toolchain, and
- *   both are exactly the dependency an air-gapped on-premise installer meets badly, for a
- *   format whose fidelity errors are the kind an engineer acts on. 14 §7's unsupported-format
- *   row — no preview, download offered where permitted, the UI saying so — is the designed
- *   behaviour, not a gap.
+ * - **DWG/CAD** — had none until December 2026; now `DwgRenderer` draws the model space through
+ *   LibreDWG (WebAssembly, GPL-3.0) run as a separate process. Free, and honest about it: lines,
+ *   arcs, text, blocks, hatches and dimensions in black; no paper-space layouts, line types or
+ *   images (`domain/drawing.ts`).
  * - **TIFF** — browsers do not display it and decoding it server-side is a codec to own; OCR
  *   reads it directly, so it becomes searchable without becoming a picture.
  * - **ZIP** — an archive is a container, not a document; listing its contents is a feature

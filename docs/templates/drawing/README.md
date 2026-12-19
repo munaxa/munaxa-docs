@@ -1,7 +1,8 @@
 # Drawing templates for Munaxa Docs
 
-Blank drawing sheets with a border, a title block, and a clear strip along the bottom for the
-Munaxa Docs controlled-copy footer.
+Blank drawing sheets with a border and a tall title block down the right-hand side, the usual
+engineering layout: notes, revisions, status, company and logo, client, consultant, project / site,
+title, then scale, date approved, drawn, checked, and project no., drawing no., revision.
 
 | File | Sheet |
 | --- | --- |
@@ -27,11 +28,19 @@ The title block already holds the Docs variables, in blue on layer `MUNAXA-DOCS-
 Move them, restyle them, or draw your own title block and type the variables wherever you want:
 they are plain text. The same variables work in Word, Excel and PowerPoint files.
 
-## The footer strip
+## What Docs fills in
 
-The bottom 12 mm inside the border is left empty. Munaxa Docs draws the controlled-copy footer
-(document number, revision, page) there on the PDF copy it serves. The grey hint in the strip is on
-a non-plotting layer (`MUNAXA-DOCS-HINT`), so it never prints.
+On the approved copy, in the viewer and on Print, Docs fills the fields, and fills them again on
+every newly approved revision:
+
+- **Drawing no.** `{{Number}}`, **Revision** `{{Revision}}`, **Date approved** `{{ApprovedDate}}`
+  and **Title** `{{Title}}`.
+- The top row of the revision table: `{{Revision}}`, "Approved in Munaxa Docs", `{{ApprovedDate}}`.
+  Older rows are the company's to fill in by hand.
+- The bottom line of the block: `Doc. No.: {{DocNo}}` and "Controlled copy from Munaxa Docs".
+
+Every other cell is the company's. Because the drawing carries the fields, Docs adds no extra footer
+below the sheet. A drawing that uses no field at all gets the standard footer band instead.
 
 ## Regenerating
 
