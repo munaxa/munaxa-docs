@@ -167,18 +167,6 @@ jobs:
           path: apps/web/src/test/__screenshots__/
           retention-days: 7
 
-      # TEMPORARY (docs#208): print the new screenshots into the log so the baselines can be
-      # refreshed from a session that cannot download artifacts. Removed in the next commit.
-      - name: Print the new screenshots (temporary)
-        if: failure()
-        run: |
-          for f in apps/web/src/test/__screenshots__/*.actual.png; do
-            [ -e "$f" ] || continue
-            echo "@@BEGIN $(basename "$f")"
-            base64 -w 0 "$f"; echo
-            echo "@@END $(basename "$f")"
-          done
-
   integration:
     name: Integration · real PostgreSQL, two tenants
     runs-on: ubuntu-latest
