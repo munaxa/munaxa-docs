@@ -4,6 +4,7 @@ import type { PermissionKey, ScopeTypeKey } from '@edms/domain';
 
 export const REQUIRED_PERMISSIONS = 'edms:required-permissions';
 export const PERMISSION_SCOPE = 'edms:permission-scope';
+export const ANY_OF_PERMISSIONS = 'edms:any-of-permissions';
 
 /**
  * Declares what the caller must hold to reach this route.
@@ -15,6 +16,17 @@ export const PERMISSION_SCOPE = 'edms:permission-scope';
 export const RequirePermission = (
   ...permissions: readonly [PermissionKey, ...PermissionKey[]]
 ): MethodDecorator & ClassDecorator => SetMetadata(REQUIRED_PERMISSIONS, permissions);
+
+/**
+ * Lets a caller through who holds **any one** of these, instead of all of them.
+ *
+ * For read-only projections that several kinds of work need, such as `/configuration/*`: the
+ * labels a person filing a document picks from. It is checked by `RbacGuard` only; a route that
+ * also needs reach on an object keeps `@RequirePermission` + `@ScopedTo`.
+ */
+export const RequireAnyPermission = (
+  ...permissions: readonly [PermissionKey, PermissionKey, ...PermissionKey[]]
+): MethodDecorator & ClassDecorator => SetMetadata(ANY_OF_PERMISSIONS, permissions);
 
 export interface ScopeBinding {
   /** The route parameter naming the object, e.g. `documentId`. */

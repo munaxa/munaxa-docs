@@ -51,6 +51,8 @@ export function WorkflowVersionsScreen({
     readonly fresh: boolean;
   } | null>(null);
   const [busy, setBusy] = useState(false);
+  // Publishing cannot be undone (a published version is never edited again), so it asks first.
+  const [publishing, setPublishing] = useState<WorkflowVersion | null>(null);
 
   const run = (action: () => Promise<ActionResult<unknown>>, onDone?: () => void): void => {
     setBusy(true);
@@ -119,7 +121,7 @@ export function WorkflowVersionsScreen({
                     size="sm"
                     disabled={busy}
                     onClick={() => {
-                      run(() => publishWorkflowVersion(workflow.id, version.id, workflow.version));
+                      setPublishing(version);
                     }}
                   >
                     {translate('admin.workflows.publish')}
@@ -157,6 +159,49 @@ export function WorkflowVersionsScreen({
           <VersionSummary version={version} />
         </Panel>
       ))}
+
+      {publishing === null ? null : (
+        <Dialog
+          open
+          onClose={() => {
+            if (!busy) {
+              setPublishing(null);
+            }
+          }}
+          title={translate('admin.workflows.publishConfirm', { number: publishing.version })}
+          description={translate('admin.workflows.publishHint')}
+          footer={
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={() => {
+                  setPublishing(null);
+                }}
+              >
+                {translate('admin.actions.cancel')}
+              </Button>
+              <Button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  run(
+                    () => publishWorkflowVersion(workflow.id, publishing.id, workflow.version),
+                    () => {
+                      setPublishing(null);
+                    },
+                  );
+                }}
+              >
+                {translate('admin.workflows.publish')}
+              </Button>
+            </>
+          }
+        >
+          {null}
+        </Dialog>
+      )}
 
       {draft === null ? null : (
         <Dialog

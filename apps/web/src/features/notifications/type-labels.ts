@@ -25,6 +25,7 @@ const LABELS: Readonly<Record<string, MessageKey>> = Object.freeze({
   'workflow.overdue': 'notifications.type.approvalOverdue',
   'document.approved': 'notifications.type.documentApproved',
   'document.rejected': 'notifications.type.documentRejected',
+  'document.changes-requested': 'notifications.type.documentChangesRequested',
   'document.published': 'notifications.type.documentPublished',
   'document.checked-out': 'notifications.type.documentCheckedOut',
   'document.checked-in': 'notifications.type.documentCheckedIn',

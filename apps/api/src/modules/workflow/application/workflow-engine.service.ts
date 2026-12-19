@@ -26,6 +26,7 @@ import {
   WorkflowTimerKind,
   type WorkflowVersionId,
   asId,
+  PublishTiming,
 } from '@edms/domain';
 import { isUuid } from '@edms/utils';
 import type { WorkflowDefinitionBody, WorkflowStage } from '@edms/contracts';
@@ -1029,6 +1030,9 @@ export class WorkflowEngine {
         to: DocumentStatus.CHANGES_REQUESTED,
         workflowInstanceId: aggregate.instance.id,
         reason: outcome,
+        // 19 Dec 2026: carried to `document.changes-requested`, so the author's notice says what
+        // the approver asked for (finding C-3).
+        decisionComment: refusal?.comment ?? null,
       });
     } else {
       await this.repository.endInstance({
@@ -1214,6 +1218,16 @@ export class WorkflowEngine {
       workflowInstanceId: aggregate.instance.id,
       reason: null,
     });
+    // 19 Dec 2026 (finding H-2): `onComplete.publish` was stored and never read. `IMMEDIATELY` now
+    // publishes the approved revision in this same transaction, as the Publish button would.
+    // `ON_EFFECTIVE_DATE` and `MANUALLY` leave it approved for a person to publish: scheduled
+    // publication needs a timer this product does not have yet.
+    if (
+      definition.onComplete.publish === PublishTiming.IMMEDIATELY &&
+      this.documents.publishApproved !== undefined
+    ) {
+      await this.documents.publishApproved(aggregate.instance.documentId);
+    }
     await this.outbox.publish([
       workflowCompletedEvent(asId<AnyId>(aggregate.instance.id), {
         workflowInstanceId: aggregate.instance.id,

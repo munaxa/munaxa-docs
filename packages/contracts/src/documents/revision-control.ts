@@ -37,6 +37,25 @@ export const checkInDocumentSchema = z.object({
 });
 
 /**
+ * Reopens a document an approver sent back — 19 Dec 2026 (walkthrough finding C-3).
+ *
+ * From `CHANGES_REQUESTED` or `REJECTED` to `DRAFT`, so the author can send it again. A file is
+ * optional: with one, the returned draft is replaced by a new draft revision carrying it (the old
+ * draft is `DISCARDED`, kept in history); without one, the same draft goes back to the author for
+ * its details to be corrected.
+ */
+export const reopenDocumentSchema = z
+  .object({
+    fileObjectId: uuidSchema.optional(),
+    filename: z.string().trim().min(1).max(255).optional(),
+    changeNote: z.string().trim().min(1).max(2_000).optional(),
+  })
+  .refine((body) => (body.fileObjectId === undefined) === (body.filename === undefined), {
+    message: 'A new file needs its name, and a name needs a file.',
+    path: ['filename'],
+  });
+
+/**
  * Several documents checked in at once — the batch shape of the same operation.
  *
  * One file per document, each item its own transaction, outcomes reported per item. A
@@ -205,6 +224,7 @@ export const revisionCompareSchema = z.object({
 });
 
 export type CheckInDocumentBody = z.infer<typeof checkInDocumentSchema>;
+export type ReopenDocumentBody = z.infer<typeof reopenDocumentSchema>;
 export type CheckInManyBody = z.infer<typeof checkInManySchema>;
 export type CheckInManyReport = z.infer<typeof checkInManyReportSchema>;
 export type CheckInOutcome = z.infer<typeof checkInOutcomeSchema>;

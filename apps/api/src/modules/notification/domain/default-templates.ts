@@ -129,25 +129,25 @@ export const DEFAULT_TEMPLATES: TemplateTable = Object.freeze({
     en: {
       [EMAIL]: body('Your approval is needed: {{documentTitle}}', [
         'Hello {{displayName}},',
-        'You have an approval to decide at the “{{stageName}}” stage of {{documentNumber}} — {{documentTitle}}.',
-        'It is due by {{dueAt}}.',
+        'You have an approval to decide at the “{{stageName}}” stage of {{documentName}}.',
+        'Deadline: {{dueAt}}.',
         'Open it to approve, reject or return it for modification: {{documentLink}}',
       ]),
       [IN_APP]: inApp(
         'Approval needed: {{documentTitle}}',
-        'You have an approval to decide at “{{stageName}}” on {{documentNumber}}, due {{dueAt}}.',
+        'You have an approval to decide at “{{stageName}}” on {{documentName}}. Deadline: {{dueAt}}.',
       ),
     },
     ar: {
       [EMAIL]: body('مطلوب اعتمادك: {{documentTitle}}', [
         'مرحبًا {{displayName}}،',
-        'لديك اعتماد للبتّ فيه في مرحلة «{{stageName}}» من {{documentNumber}} — {{documentTitle}}.',
-        'الموعد النهائي {{dueAt}}.',
+        'لديك اعتماد للبتّ فيه في مرحلة «{{stageName}}» من {{documentName}}.',
+        'الموعد النهائي: {{dueAt}}.',
         'افتح الوثيقة لاعتمادها أو رفضها أو إعادتها للتعديل: {{documentLink}}',
       ]),
       [IN_APP]: inApp(
         'مطلوب اعتماد: {{documentTitle}}',
-        'لديك اعتماد للبتّ فيه في «{{stageName}}» على {{documentNumber}}، موعده {{dueAt}}.',
+        'لديك اعتماد للبتّ فيه في «{{stageName}}» على {{documentName}}. الموعد النهائي: {{dueAt}}.',
       ),
     },
   },
@@ -156,25 +156,25 @@ export const DEFAULT_TEMPLATES: TemplateTable = Object.freeze({
     en: {
       [EMAIL]: body('Reminder: {{documentTitle}} is waiting for you', [
         'Hello {{displayName}},',
-        'The approval at the “{{stageName}}” stage of {{documentNumber}} — {{documentTitle}} is still waiting for your decision.',
-        'It is due by {{dueAt}}.',
+        'The approval at the “{{stageName}}” stage of {{documentName}} is still waiting for your decision.',
+        'Deadline: {{dueAt}}.',
         'Decide it here: {{documentLink}}',
       ]),
       [IN_APP]: inApp(
         'Reminder: {{documentTitle}}',
-        '“{{stageName}}” on {{documentNumber}} is still waiting for your decision, due {{dueAt}}.',
+        '“{{stageName}}” on {{documentName}} is still waiting for your decision. Deadline: {{dueAt}}.',
       ),
     },
     ar: {
       [EMAIL]: body('تذكير: {{documentTitle}} بانتظارك', [
         'مرحبًا {{displayName}}،',
-        'ما زال الاعتماد في مرحلة «{{stageName}}» من {{documentNumber}} — {{documentTitle}} بانتظار قرارك.',
-        'الموعد النهائي {{dueAt}}.',
+        'ما زال الاعتماد في مرحلة «{{stageName}}» من {{documentName}} بانتظار قرارك.',
+        'الموعد النهائي: {{dueAt}}.',
         'يمكنك البتّ فيه هنا: {{documentLink}}',
       ]),
       [IN_APP]: inApp(
         'تذكير: {{documentTitle}}',
-        'ما زالت «{{stageName}}» على {{documentNumber}} بانتظار قرارك، وموعدها {{dueAt}}.',
+        'ما زالت «{{stageName}}» على {{documentName}} بانتظار قرارك، وموعدها {{dueAt}}.',
       ),
     },
   },
@@ -183,23 +183,23 @@ export const DEFAULT_TEMPLATES: TemplateTable = Object.freeze({
     en: {
       [EMAIL]: body('Overdue: {{documentTitle}}', [
         'Hello {{displayName}},',
-        'The approval at the “{{stageName}}” stage of {{documentNumber}} — {{documentTitle}} passed its deadline of {{dueAt}} and has not been decided.',
+        'The approval at the “{{stageName}}” stage of {{documentName}} passed its deadline of {{dueAt}} and has not been decided.',
         'Decide it here: {{documentLink}}',
       ]),
       [IN_APP]: inApp(
         'Overdue: {{documentTitle}}',
-        '“{{stageName}}” on {{documentNumber}} passed its deadline of {{dueAt}}.',
+        '“{{stageName}}” on {{documentName}} passed its deadline of {{dueAt}}.',
       ),
     },
     ar: {
       [EMAIL]: body('متأخر: {{documentTitle}}', [
         'مرحبًا {{displayName}}،',
-        'تجاوز الاعتماد في مرحلة «{{stageName}}» من {{documentNumber}} — {{documentTitle}} موعده {{dueAt}} ولم يُبتّ فيه بعد.',
+        'تجاوز الاعتماد في مرحلة «{{stageName}}» من {{documentName}} موعده {{dueAt}} ولم يُبتّ فيه بعد.',
         'يمكنك البتّ فيه هنا: {{documentLink}}',
       ]),
       [IN_APP]: inApp(
         'متأخر: {{documentTitle}}',
-        'تجاوزت «{{stageName}}» على {{documentNumber}} موعدها {{dueAt}}.',
+        'تجاوزت «{{stageName}}» على {{documentName}} موعدها {{dueAt}}.',
       ),
     },
   },
@@ -210,18 +210,18 @@ export const DEFAULT_TEMPLATES: TemplateTable = Object.freeze({
     en: {
       [EMAIL]: body('Approved: {{documentTitle}}', [
         'Hello {{displayName}},',
-        '{{documentNumber}} — {{documentTitle}} completed its approval and has been given its number.',
+        '{{documentName}} completed its approval and has been given its number.',
         'Open it here: {{documentLink}}',
       ]),
-      [IN_APP]: inApp('Approved: {{documentTitle}}', '{{documentNumber}} completed its approval.'),
+      [IN_APP]: inApp('Approved: {{documentTitle}}', '{{documentName}} completed its approval.'),
     },
     ar: {
       [EMAIL]: body('تم الاعتماد: {{documentTitle}}', [
         'مرحبًا {{displayName}}،',
-        'أكملت {{documentNumber}} — {{documentTitle}} دورة اعتمادها وحصلت على رقمها.',
+        'أكملت {{documentName}} دورة اعتمادها وحصلت على رقمها.',
         'يمكنك فتحها هنا: {{documentLink}}',
       ]),
-      [IN_APP]: inApp('تم الاعتماد: {{documentTitle}}', 'أكملت {{documentNumber}} دورة اعتمادها.'),
+      [IN_APP]: inApp('تم الاعتماد: {{documentTitle}}', 'أكملت {{documentName}} دورة اعتمادها.'),
     },
   },
 
@@ -229,25 +229,49 @@ export const DEFAULT_TEMPLATES: TemplateTable = Object.freeze({
     en: {
       [EMAIL]: body('Rejected: {{documentTitle}}', [
         'Hello {{displayName}},',
-        '{{documentNumber}} — {{documentTitle}} was rejected.',
+        '{{documentName}} was rejected.',
         'The reason given was: {{comment}}',
         'Open it here: {{documentLink}}',
       ]),
       [IN_APP]: inApp(
         'Rejected: {{documentTitle}}',
-        '{{documentNumber}} was rejected. Reason: {{comment}}',
+        '{{documentName}} was rejected. Reason: {{comment}}',
       ),
     },
     ar: {
       [EMAIL]: body('تم الرفض: {{documentTitle}}', [
         'مرحبًا {{displayName}}،',
-        'تم رفض {{documentNumber}} — {{documentTitle}}.',
+        'تم رفض {{documentName}}.',
         'السبب المذكور: {{comment}}',
         'يمكنك فتحها هنا: {{documentLink}}',
       ]),
+      [IN_APP]: inApp('تم الرفض: {{documentTitle}}', 'تم رفض {{documentName}}. السبب: {{comment}}'),
+    },
+  },
+
+  [NotificationType.DOCUMENT_CHANGES_REQUESTED.key]: {
+    en: {
+      [EMAIL]: body('Changes requested: {{documentTitle}}', [
+        'Hello {{displayName}},',
+        'An approver asked for changes to {{documentName}}.',
+        'What they wrote: {{comment}}',
+        'Open it, choose Reopen to make the changes, then send it for approval again: {{documentLink}}',
+      ]),
       [IN_APP]: inApp(
-        'تم الرفض: {{documentTitle}}',
-        'تم رفض {{documentNumber}}. السبب: {{comment}}',
+        'Changes requested: {{documentTitle}}',
+        'Reopen it to make the changes, then send it again. They wrote: {{comment}}',
+      ),
+    },
+    ar: {
+      [EMAIL]: body('طُلبت تعديلات: {{documentTitle}}', [
+        'مرحبًا {{displayName}}،',
+        'طلب أحد المعتمدين تعديلات على {{documentName}}.',
+        'ما كتبه: {{comment}}',
+        'افتحها واختر «إعادة الفتح» لإجراء التعديلات، ثم أرسلها للاعتماد مرة أخرى: {{documentLink}}',
+      ]),
+      [IN_APP]: inApp(
+        'طُلبت تعديلات: {{documentTitle}}',
+        'أعد فتحها لإجراء التعديلات ثم أرسلها مرة أخرى. ما كتبه: {{comment}}',
       ),
     },
   },
@@ -256,21 +280,21 @@ export const DEFAULT_TEMPLATES: TemplateTable = Object.freeze({
     en: {
       [EMAIL]: body('Published: {{documentTitle}}', [
         'Hello {{displayName}},',
-        '{{documentNumber}} — {{documentTitle}} has been published and is now the effective version.',
+        '{{documentName}} has been published and is now the effective version.',
         'Read the current version here: {{documentLink}}',
       ]),
       [IN_APP]: inApp(
         'Published: {{documentTitle}}',
-        '{{documentNumber}} is now the effective version.',
+        '{{documentName}} is now the effective version.',
       ),
     },
     ar: {
       [EMAIL]: body('تم النشر: {{documentTitle}}', [
         'مرحبًا {{displayName}}،',
-        'تم نشر {{documentNumber}} — {{documentTitle}} وأصبحت النسخة السارية.',
+        'تم نشر {{documentName}} وأصبحت النسخة السارية.',
         'اقرأ النسخة الحالية هنا: {{documentLink}}',
       ]),
-      [IN_APP]: inApp('تم النشر: {{documentTitle}}', 'أصبحت {{documentNumber}} النسخة السارية.'),
+      [IN_APP]: inApp('تم النشر: {{documentTitle}}', 'أصبحت {{documentName}} النسخة السارية.'),
     },
   },
 
@@ -278,13 +302,13 @@ export const DEFAULT_TEMPLATES: TemplateTable = Object.freeze({
     en: {
       [IN_APP]: inApp(
         'Checked out: {{documentTitle}}',
-        '{{documentNumber}} was checked out and is locked until {{expiresAt}}.',
+        '{{documentName}} was checked out and is locked until {{expiresAt}}.',
       ),
     },
     ar: {
       [IN_APP]: inApp(
         'تم السحب: {{documentTitle}}',
-        'تم سحب {{documentNumber}} وهي مقفلة حتى {{expiresAt}}.',
+        'تم سحب {{documentName}} وهي مقفلة حتى {{expiresAt}}.',
       ),
     },
   },
@@ -293,13 +317,13 @@ export const DEFAULT_TEMPLATES: TemplateTable = Object.freeze({
     en: {
       [IN_APP]: inApp(
         'Checked in: {{documentTitle}}',
-        '{{documentNumber}} was checked in as revision {{revisionLabel}}.',
+        '{{documentName}} was checked in as revision {{revisionLabel}}.',
       ),
     },
     ar: {
       [IN_APP]: inApp(
         'تم الإرجاع: {{documentTitle}}',
-        'تم إرجاع {{documentNumber}} كمراجعة {{revisionLabel}}.',
+        'تم إرجاع {{documentName}} كمراجعة {{revisionLabel}}.',
       ),
     },
   },
@@ -467,25 +491,25 @@ export const DEFAULT_TEMPLATES: TemplateTable = Object.freeze({
     en: {
       [EMAIL]: body('Legal hold placed: {{documentTitle}}', [
         'Hello {{displayName}},',
-        'A legal hold was placed on {{documentNumber}} — {{documentTitle}}. It will not be disposed of, whatever its retention policy says.',
+        'A legal hold was placed on {{documentName}}. It will not be disposed of, whatever its retention policy says.',
         'The stated ground was: {{reason}}',
         'Open it here: {{documentLink}}',
       ]),
       [IN_APP]: inApp(
         'Legal hold placed: {{documentTitle}}',
-        'A legal hold was placed on {{documentNumber}}. Reason: {{reason}}',
+        'A legal hold was placed on {{documentName}}. Reason: {{reason}}',
       ),
     },
     ar: {
       [EMAIL]: body('تم فرض حجز قانوني: {{documentTitle}}', [
         'مرحبًا {{displayName}}،',
-        'فُرض حجز قانوني على {{documentNumber}} — {{documentTitle}}. لن يجري التصرّف بها مهما كانت سياسة الاحتفاظ.',
+        'فُرض حجز قانوني على {{documentName}}. لن يجري التصرّف بها مهما كانت سياسة الاحتفاظ.',
         'السبب المذكور: {{reason}}',
         'يمكنك فتحها هنا: {{documentLink}}',
       ]),
       [IN_APP]: inApp(
         'تم فرض حجز قانوني: {{documentTitle}}',
-        'فُرض حجز قانوني على {{documentNumber}}. السبب: {{reason}}',
+        'فُرض حجز قانوني على {{documentName}}. السبب: {{reason}}',
       ),
     },
   },
@@ -494,23 +518,23 @@ export const DEFAULT_TEMPLATES: TemplateTable = Object.freeze({
     en: {
       [EMAIL]: body('Legal hold released: {{documentTitle}}', [
         'Hello {{displayName}},',
-        'The legal hold on {{documentNumber}} — {{documentTitle}} was released. Its retention schedule resumes.',
+        'The legal hold on {{documentName}} was released. Its retention schedule resumes.',
         'Open it here: {{documentLink}}',
       ]),
       [IN_APP]: inApp(
         'Legal hold released: {{documentTitle}}',
-        'The legal hold on {{documentNumber}} was released.',
+        'The legal hold on {{documentName}} was released.',
       ),
     },
     ar: {
       [EMAIL]: body('تم رفع الحجز القانوني: {{documentTitle}}', [
         'مرحبًا {{displayName}}،',
-        'رُفع الحجز القانوني عن {{documentNumber}} — {{documentTitle}}، ويُستأنف جدول الاحتفاظ.',
+        'رُفع الحجز القانوني عن {{documentName}}، ويُستأنف جدول الاحتفاظ.',
         'يمكنك فتحها هنا: {{documentLink}}',
       ]),
       [IN_APP]: inApp(
         'تم رفع الحجز القانوني: {{documentTitle}}',
-        'رُفع الحجز القانوني عن {{documentNumber}}.',
+        'رُفع الحجز القانوني عن {{documentName}}.',
       ),
     },
   },

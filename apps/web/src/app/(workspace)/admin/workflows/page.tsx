@@ -5,6 +5,8 @@ import { Permission } from '@edms/domain';
 
 import { AdminForbidden } from '../../../../features/admin-shared';
 import { WorkflowsScreen } from '../../../../features/admin-workflows/workflows-screen';
+import { loadParticipantChoices } from '../../../../features/admin-workflows/load-participant-choices';
+import { ParticipantChoicesProvider } from '../../../../features/admin-workflows/participant-choices';
 import { adminAccess, adminList, adminOptions } from '../../../../lib/admin/api';
 import { type RawSearchParams, readListState } from '../../../../lib/admin/list-state';
 import { WORKFLOW_FILTER_KEYS, WORKFLOW_SORT_FIELDS } from '../../../../lib/admin/list-keys';
@@ -27,20 +29,23 @@ export default async function WorkflowsPage({
   }
 
   const state = readListState(await searchParams, WORKFLOW_SORT_FIELDS, WORKFLOW_FILTER_KEYS);
-  const [page, types] = await Promise.all([
+  const [page, types, choices] = await Promise.all([
     adminList<WorkflowDefinition>('/admin/workflows', state),
     adminOptions<DocumentType>('/admin/document-types', 'name'),
+    loadParticipantChoices(),
   ]);
 
   return (
-    <WorkflowsScreen
-      rows={page.data}
-      total={page.meta.total}
-      state={state}
-      documentTypes={types.data.map((type) => ({
-        value: type.code,
-        label: `${type.name} (${type.code})`,
-      }))}
-    />
+    <ParticipantChoicesProvider value={choices}>
+      <WorkflowsScreen
+        rows={page.data}
+        total={page.meta.total}
+        state={state}
+        documentTypes={types.data.map((type) => ({
+          value: type.code,
+          label: `${type.name} (${type.code})`,
+        }))}
+      />
+    </ParticipantChoicesProvider>
   );
 }

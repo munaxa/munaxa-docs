@@ -1,6 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 
 import { ACL_RESOLVER } from '../../core/authorization/acl-resolver.port';
+import { SCOPED_GRANT_READER } from '../../core/authorization/scoped-grant.port';
 import { OrganizationModule } from '../organization/organization.module';
 import {
   LIBRARY_ADMIN_REPOSITORY,
@@ -61,6 +62,9 @@ import { PermissionsController } from './presentation/permissions.controller';
     { provide: LIBRARY_ADMIN_REPOSITORY, useClass: PrismaLibraryAdminRepository },
     { provide: LIBRARY_ADMIN_SERVICE, useClass: LibraryAdminService },
     { provide: ACL_RESOLVER, useClass: PrismaAclResolver },
+    // 19 Dec 2026: `RbacGuard` asks the same resolver whether a node grant gives the caller a key
+    // their roles lack (finding C-1 of the new-customer walkthrough).
+    { provide: SCOPED_GRANT_READER, useExisting: ACL_RESOLVER },
     // Phase 14: the entries the resolver has been walking a chain of since Phase 8 without ever
     // finding one, the reader that assembles the chain, and the service that edits both.
     { provide: ACL_REPOSITORY, useClass: PrismaAclRepository },
@@ -76,6 +80,12 @@ import { PermissionsController } from './presentation/permissions.controller';
   // Phase 3: a document sits in a folder, and Document resolves the folder through this service
   // rather than by reading the tree. The folder tree is the chain the ACL resolver walks, and a
   // second reader of it would be a second opinion about who can see what.
-  exports: [LIBRARY_ADMIN_SERVICE, ACL_RESOLVER, PERMISSION_SERVICE, FolderContentsRegistry],
+  exports: [
+    LIBRARY_ADMIN_SERVICE,
+    ACL_RESOLVER,
+    SCOPED_GRANT_READER,
+    PERMISSION_SERVICE,
+    FolderContentsRegistry,
+  ],
 })
 export class LibraryModule {}

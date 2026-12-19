@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server';
 
-import { ACCESS_TOKEN_COOKIE } from './lib/session';
+import { ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE, TENANT_COOKIE } from './lib/session';
+import { CLIENT_ADDRESS_HEADER, refreshSession } from './lib/session-refresh';
 
 /**
  * The edge guard.
@@ -13,7 +14,7 @@ import { ACCESS_TOKEN_COOKIE } from './lib/session';
 // `/auth/federation`: the browser returns there from Munaxa Identity before it has a session.
 const PUBLIC_PATHS = ['/login', '/forgot-password', '/mfa', '/auth/federation/'];
 
-export function middleware(request: NextRequest): NextResponse {
+export async function middleware(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
 
   if (PUBLIC_PATHS.some((path) => pathname.startsWith(path))) {
@@ -21,6 +22,45 @@ export function middleware(request: NextRequest): NextResponse {
   }
 
   if (!request.cookies.get(ACCESS_TOKEN_COOKIE)) {
+    // The access token ran out, the refresh token did not: renew instead of signing the person out
+    // (walkthrough 19 Dec 2026, H-3). The new access token is put on this request too, so the page
+    // being rendered right now already uses it.
+    const refreshToken = request.cookies.get(REFRESH_TOKEN_COOKIE)?.value;
+    if (refreshToken) {
+      const renewed = await refreshSession({
+        refreshToken,
+        tenant: request.cookies.get(TENANT_COOKIE)?.value,
+        userAgent: request.headers.get('user-agent'),
+        stampedAddress: request.headers.get(CLIENT_ADDRESS_HEADER),
+      });
+      if (renewed) {
+        request.cookies.set(ACCESS_TOKEN_COOKIE, renewed.accessToken);
+        request.cookies.set(REFRESH_TOKEN_COOKIE, renewed.refreshToken);
+        const response = NextResponse.next({ request: { headers: request.headers } });
+        const shared = {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === 'production',
+          sameSite: 'lax',
+          path: '/',
+        } as const;
+        response.cookies.set(ACCESS_TOKEN_COOKIE, renewed.accessToken, {
+          ...shared,
+          expires: new Date(renewed.accessTokenExpiresAt),
+        });
+        response.cookies.set(REFRESH_TOKEN_COOKIE, renewed.refreshToken, {
+          ...shared,
+          expires: new Date(renewed.refreshTokenExpiresAt),
+        });
+        const tenant = request.cookies.get(TENANT_COOKIE)?.value;
+        if (tenant) {
+          response.cookies.set(TENANT_COOKIE, tenant, {
+            ...shared,
+            expires: new Date(renewed.refreshTokenExpiresAt),
+          });
+        }
+        return response;
+      }
+    }
     const login = request.nextUrl.clone();
     login.pathname = '/login';
     // Where they were going, so signing in resumes it rather than dumping them on a dashboard.
@@ -32,6 +72,9 @@ export function middleware(request: NextRequest): NextResponse {
 }
 
 export const config = {
+  // Node rather than the edge sandbox: renewing a session reads the same server-only settings
+  // sign-in does (the stamped client address), and `node:net` validates it.
+  runtime: 'nodejs',
   /*
    * `branding` is excluded for the same reason `_next/static` is: it is a static file, not a
    * screen.

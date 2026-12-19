@@ -12,7 +12,7 @@ import { ALL_PERMISSIONS, Permission, type PermissionKey, isPermissionKey } from
 
 import { LOGGER, type Logger } from '../observability/logger';
 import { PUBLIC_ROUTE } from '../auth/public.decorator';
-import { REQUIRED_PERMISSIONS } from './permission.decorator';
+import { ANY_OF_PERMISSIONS, REQUIRED_PERMISSIONS } from './permission.decorator';
 
 /**
  * Permissions no route declares, on purpose — Phase 6.3.
@@ -139,14 +139,8 @@ export class RoutePermissionRegistry implements OnApplicationBootstrap {
         if (typeof handler !== 'function') {
           continue;
         }
-        const declared = this.reflector.getAllAndOverride<unknown>(REQUIRED_PERMISSIONS, [
-          handler,
-          controllerClass,
-        ]);
-        if (!Array.isArray(declared)) {
-          continue;
-        }
-        for (const permission of declared as unknown[]) {
+        const declared = this.declaredOn(handler, controllerClass);
+        for (const permission of declared) {
           if (typeof permission !== 'string' || !isPermissionKey(permission)) {
             offenders.push(`${wrapper.name}.${methodName} → ${String(permission)}`);
           }
@@ -171,15 +165,9 @@ export class RoutePermissionRegistry implements OnApplicationBootstrap {
         if (typeof handler !== 'function') {
           continue;
         }
-        const found = this.reflector.getAllAndOverride<unknown>(REQUIRED_PERMISSIONS, [
-          handler,
-          controllerClass,
-        ]);
-        if (Array.isArray(found)) {
-          for (const permission of found as unknown[]) {
-            if (typeof permission === 'string') {
-              declared.add(permission);
-            }
+        for (const permission of this.declaredOn(handler, controllerClass)) {
+          if (typeof permission === 'string') {
+            declared.add(permission);
           }
         }
       }
@@ -187,6 +175,19 @@ export class RoutePermissionRegistry implements OnApplicationBootstrap {
     return ALL_PERMISSIONS.filter(
       (permission) => !declared.has(permission) && UNROUTED_BY_DESIGN[permission] === undefined,
     );
+  }
+
+  /**
+   * Every key a route names, through `@RequirePermission` (all of) or `@RequireAnyPermission` (one
+   * of). Both are checked against the catalogue and both count as declaring a key.
+   */
+  private declaredOn(handler: unknown, controllerClass: Type<unknown>): unknown[] {
+    const targets = [handler as Type<unknown>, controllerClass];
+    const all = this.reflector.getAllAndOverride<unknown>(REQUIRED_PERMISSIONS, targets);
+    const anyOf = this.reflector.getAllAndOverride<unknown>(ANY_OF_PERMISSIONS, targets);
+    const listed = (value: unknown): readonly unknown[] =>
+      Array.isArray(value) ? (value as readonly unknown[]) : [];
+    return [...listed(all), ...listed(anyOf)];
   }
 
   private findUngatedMutatingRoutes(): string[] {
@@ -224,10 +225,12 @@ export class RoutePermissionRegistry implements OnApplicationBootstrap {
         // Same two targets, in the same order, as `RbacGuard` uses at runtime. If this pair ever
         // disagreed with the guard's, the assertion would be checking a different rule from the one
         // being enforced — which is worse than not asserting at all.
-        const permissions = this.reflector.getAllAndOverride<unknown>(REQUIRED_PERMISSIONS, [
-          handler,
-          controllerClass,
-        ]);
+        const permissions =
+          this.reflector.getAllAndOverride<unknown>(REQUIRED_PERMISSIONS, [
+            handler,
+            controllerClass,
+          ]) ??
+          this.reflector.getAllAndOverride<unknown>(ANY_OF_PERMISSIONS, [handler, controllerClass]);
         const publicReason = this.reflector.getAllAndOverride<unknown>(PUBLIC_ROUTE, [
           handler,
           controllerClass,

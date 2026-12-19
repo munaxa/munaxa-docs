@@ -57,6 +57,7 @@ function controllerWith(directory: Partial<UserDirectory>): AuthController {
     {} as unknown as AuthenticationService,
     directory as unknown as UserDirectory,
     passThroughUnitOfWork,
+    { heldOnSomeNode: () => Promise.resolve([]) },
   );
 }
 

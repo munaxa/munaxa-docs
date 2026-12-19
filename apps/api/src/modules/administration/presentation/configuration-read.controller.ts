@@ -11,7 +11,7 @@ import {
 } from '@edms/contracts';
 import { Permission, depthOf } from '@edms/domain';
 
-import { RequirePermission } from '../../../core/authorization/permission.decorator';
+import { RequireAnyPermission } from '../../../core/authorization/permission.decorator';
 import { ZodValidationPipe } from '../../../core/http/zod-validation.pipe';
 import { CONFIGURATION_SERVICE } from '../application/administration.ports';
 import type {
@@ -53,7 +53,14 @@ import { toCollection } from './administration.view';
  * list. Adding a scope check here would be inventing a reach question the domain does not have.
  */
 @Controller({ path: 'configuration', version: '1' })
-@RequirePermission(Permission.CONFIGURATION_VIEW)
+// 19 Dec 2026: also for anyone who files or edits documents. These three return labels only — the
+// picker's worth this controller was written to expose — and `/documents` crashed for an author
+// whose role held `document:create` but not `configuration:view` (walkthrough finding C-2).
+@RequireAnyPermission(
+  Permission.CONFIGURATION_VIEW,
+  Permission.DOCUMENT_CREATE,
+  Permission.DOCUMENT_EDIT,
+)
 export class ConfigurationReadController {
   constructor(@Inject(CONFIGURATION_SERVICE) private readonly config: ConfigurationService) {}
 

@@ -33,6 +33,7 @@ export const en = {
     signOut: 'Sign out',
     sessionExpired: 'Your session has expired. Sign in again to continue.',
     forbidden: 'You do not have permission to do this.',
+    forbiddenHint: 'Ask your administrator if you need this.',
     signInHeading: 'Sign in',
     signInSubheading: 'Use your work account to continue.',
     emailLabel: 'Email address',
@@ -268,6 +269,8 @@ export const en = {
     fields: {
       code: 'Code',
       codeHint: 'Letters, digits and hyphens. It appears in document numbers, so keep it short.',
+      codeHintPlain:
+        'Letters, digits and hyphens. A short code that identifies it in lists and reports.',
       key: 'Key',
       keyHint: 'A stable identifier. It cannot be changed later.',
       name: 'Name',
@@ -340,6 +343,7 @@ export const en = {
       neverSignedIn: 'Never',
       mfa: 'Two-factor',
       setPassword: 'Set password',
+      setPasswordFor: 'Set password for {name}',
       setPasswordHint:
         'The person’s existing sessions end, so they sign in again with the new password.',
       passwordSet: 'Password set',
@@ -614,6 +618,7 @@ export const en = {
       statePUBLISHED: 'Published',
       stateDEPRECATED: 'Retired',
       publish: 'Publish',
+      publishConfirm: 'Publish version {number}?',
       publishHint:
         'A published version can never be edited. Approvals already running keep the version they started under.',
       deprecate: 'Retire',
@@ -670,6 +675,8 @@ export const en = {
       participantGROUP: 'An approval group',
       participantDOCUMENT_FIELD: 'The person in a field',
       participantOWNER: 'The document owner',
+      pick: 'Choose…',
+      notFound: '{value} (not found)',
       participantUserHint:
         'Naming a person means the workflow breaks when they leave. Prefer a role.',
       scopeTENANT: 'anywhere',
@@ -845,6 +852,18 @@ export const en = {
    * number of people approve" are a person's, and the screens render the second set.
    */
   approvals: {
+    reopen: 'Reopen',
+    reopenWithFile: 'Reopen with a new file',
+    reopenTitle: 'Reopen this document',
+    reopenDescription:
+      'It goes back to draft so you can make the changes and send it for approval again. Add a new file if the content changed; leave it empty if only the details need correcting.',
+    reopenFilePrompt: 'Drop the corrected file here (optional)',
+    reopenChangeNote: 'What you changed',
+    reopenDone: 'Reopened. Make your changes, then send it for approval again.',
+    changesRequestedNotice:
+      'An approver asked for changes. Reopen it to make them, then send it again.',
+    rejectedNotice: 'This was rejected. Reopen it if you want to correct it and send it again.',
+    theyWrote: 'What they wrote: {comment}',
     title: 'Approvals',
     description: 'What needs your decision, and what you have already decided.',
     inbox: 'Awaiting you',
@@ -860,6 +879,7 @@ export const en = {
     requestChanges: 'Request changes',
     comment: 'Comment',
     commentRequired: 'Say what needs to change.',
+    commentRequiredReject: 'Say why it is rejected.',
     commentOptional: 'Add a note (optional)',
     submit: 'Submit for approval',
     submitHint: 'The document is frozen while it is being approved.',
@@ -878,6 +898,17 @@ export const en = {
     approvalsOf: '{given} of {required} approvals',
     waitingOn: 'Waiting on {names}',
     resolvedBy: 'Asked because: {reason}',
+    reason: {
+      USER: 'you are named in the workflow',
+      ROLE: 'your role {name}',
+      DEPARTMENT: 'your department',
+      DEPARTMENT_MANAGERS: 'you manage the department',
+      MANAGER_OF: 'you are the manager',
+      GROUP: 'approval group {name}',
+      DOCUMENT_FIELD: 'you are named in the document',
+      OWNER: 'you own the document',
+      UNKNOWN: 'the workflow',
+    },
     decidedBy: '{name} · {date}',
     onBehalfOf: 'on behalf of {name}',
     autoDecided: 'Approved automatically when the deadline passed',
@@ -961,6 +992,9 @@ export const en = {
     },
     list: {
       searchPlaceholder: 'Search titles, numbers and descriptions',
+      empty: 'No documents here yet',
+      emptyHint: 'Documents you may see in this folder will show here.',
+      emptyHintUpload: 'Choose Upload document to add the first one.',
       includeSubfolders: 'Include subfolders',
     },
     /** The library's docked detail panel — Docs v2. */
@@ -1545,6 +1579,7 @@ export const en = {
       approvalOverdue: 'Approval overdue',
       documentApproved: 'Document approved',
       documentRejected: 'Document rejected',
+      documentChangesRequested: 'Changes requested',
       documentPublished: 'Document published',
       documentCheckedOut: 'Document checked out',
       documentCheckedIn: 'Document checked in',
@@ -1620,6 +1655,54 @@ export const en = {
       DENY: 'a deny on this node',
       ROLE_GRANT: 'their role, tenant-wide',
       CLOSED_BY_DEFAULT: 'nothing grants it',
+    },
+  },
+  /**
+   * The library and folder Access screen — 19 Dec 2026 (walkthrough finding C-1).
+   *
+   * Plain levels rather than catalogue keys: this is the screen a new customer uses to say who may
+   * work in a library, and "Add and edit" is the decision they are making, not five keys.
+   */
+  access: {
+    action: 'Access',
+    libraryTitle: 'Who can use {name}',
+    folderTitle: 'Who can use the folder {name}',
+    subtitle:
+      'Choose whether this is open to everyone, then who may read it and who may add documents.',
+    whoTitle: 'Open or closed',
+    open: 'Open to everyone',
+    openHintLibrary:
+      'Everyone whose role lets them read documents can read here, and authors can add documents. Use the list below to give extra access or to keep somebody out.',
+    openHintFolder:
+      'This folder follows its library: whoever can use the library can use this folder.',
+    closed: 'Only the people listed below',
+    closedHint:
+      'Nobody else can see this or anything inside it, including administrators, until they are added below. Administrators can still change this screen.',
+    closedAbove:
+      'A folder above this one is closed, so only people that folder lets in can reach this one.',
+    listTitle: 'People, roles and departments',
+    listHintOpen:
+      'Optional while this is open. Add somebody here to give them more than their role does, or choose No access to keep them out.',
+    listHintClosed: 'Only these can reach this now. Add yourself if you need to read it.',
+    empty: 'Nobody is listed here yet.',
+    who: 'Who',
+    kind: 'Kind',
+    levelHeader: 'Access',
+    levelFor: 'Access for {name}',
+    add: 'Add',
+    saved: 'Access updated.',
+    back: 'Back to the folders',
+    custom: plural({
+      one: 'Custom ({count} permission)',
+      other: 'Custom ({count} permissions)',
+    }),
+    levelsHint:
+      'Read: open, download, print and see the history. Add and edit: also add documents, check out, check in, send for approval and delete drafts. No access: cannot see this at all, whatever their role says.',
+    level: {
+      READ: 'Read',
+      CONTRIBUTE: 'Add and edit',
+      NONE: 'No access',
+      CUSTOM: 'Custom',
     },
   },
   /**
@@ -1872,8 +1955,8 @@ export const en = {
     user: {
       drafts: 'Drafts',
       draftsHint: 'Documents you own that have not been submitted',
-      rejected: 'Rejected',
-      rejectedHint: 'Returned to you without approval',
+      rejected: 'Sent back',
+      rejectedHint: 'Rejected or returned to you for changes',
       pending: 'Awaiting my decision',
       pendingHint: 'Including anything you are covering for',
       overdue: 'Overdue',

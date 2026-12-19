@@ -97,6 +97,14 @@ export function LibrariesScreen({
               openFolders(row);
             },
           },
+          // Who can use this library — 19 Dec 2026 (walkthrough finding C-1).
+          {
+            id: 'access',
+            label: translate('access.action'),
+            onSelect: () => {
+              router.push(`/admin/libraries/${row.id}/access` as Route);
+            },
+          },
         ]}
         filters={
           <Select
@@ -193,7 +201,7 @@ export function LibrariesScreen({
           <TextField
             name="code"
             label={translate('admin.fields.code')}
-            hint={translate('admin.fields.codeHint')}
+            hint={translate('admin.fields.codeHintPlain')}
             defaultValue={editing?.code}
             maxLength={16}
             required

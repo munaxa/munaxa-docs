@@ -234,7 +234,17 @@ export class DefaultDashboardService implements DashboardService {
 
     return {
       drafts: statusTile(ownerCounts, DocumentStatus.DRAFT),
-      rejected: statusTile(ownerCounts, DocumentStatus.REJECTED),
+      // A rejection that returns the document to its author leaves it in Changes requested, so
+      // "sent back" is both statuses; counting only REJECTED left the tile at 0 after a rejection.
+      rejected: mapTile(ownerCounts, (breakdown) =>
+        breakdown.entries
+          .filter(
+            (entry) =>
+              entry.key === DocumentStatus.REJECTED ||
+              entry.key === DocumentStatus.CHANGES_REQUESTED,
+          )
+          .reduce((sum, entry) => sum + entry.count, 0),
+      ),
       pending: mapTile(approvalCounts, (counts) => counts.pending),
       overdue: mapTile(approvalCounts, (counts) => counts.overdue),
       checkedOut,

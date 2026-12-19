@@ -151,6 +151,41 @@ const AUDITOR_PERMISSIONS: readonly PermissionKey[] = Object.freeze([
   Permission.NOTIFICATION_MANAGE,
 ]);
 
+/**
+ * What every working role can read, tenant-wide — 19 Dec 2026, owner decision after the
+ * new-customer walkthrough (finding C-1).
+ *
+ * The matrix marks these `S`, and the seed used to leave them out, so a new organisation's
+ * authors, approvers and readers could open nothing until somebody wrote access entries on every
+ * library — and there was no screen to write them on. Most organisations that buy Docs want every
+ * member to read the controlled documents, so the default is now "open": the role reads every
+ * library, and a library or folder is closed by breaking its inheritance on its Access screen,
+ * which removes this tenant-wide grant there and leaves only the people listed.
+ *
+ * `configuration:view` stays off these roles: the labels an author needs to file a document are
+ * readable on `document:create` / `document:edit` (`ConfigurationReadController`).
+ */
+const WORKING_READ_PERMISSIONS: readonly PermissionKey[] = Object.freeze([
+  Permission.DOCUMENT_VIEW,
+  Permission.DOCUMENT_DOWNLOAD,
+  Permission.DOCUMENT_PRINT,
+  Permission.DOCUMENT_HISTORY_VIEW,
+  Permission.LIBRARY_VIEW,
+]);
+
+/**
+ * An author files and revises documents wherever their organisation has not closed a library to
+ * them. Deliberately **not** `document:delete`: the use case does not limit deletion to the
+ * author's own draft, so it stays a node grant (or the document controller's).
+ */
+const AUTHOR_WRITE_PERMISSIONS: readonly PermissionKey[] = Object.freeze([
+  Permission.DOCUMENT_CREATE,
+  Permission.DOCUMENT_EDIT,
+  Permission.DOCUMENT_SUBMIT,
+  Permission.DOCUMENT_CHECKOUT,
+  Permission.DOCUMENT_CHECKIN,
+]);
+
 export const DEFAULT_ROLE_PERMISSIONS: Readonly<Record<SystemRoleKey, readonly PermissionKey[]>> =
   Object.freeze({
     [SystemRole.TENANT_ADMIN]: TENANT_ADMIN_PERMISSIONS,
@@ -168,6 +203,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Readonly<Record<SystemRoleKey, readonly P
     // `POST /approval-tasks/{id}/decision` is gated on it by `RbacGuard`; without it the `T` cell
     // was unreachable and nobody holding only seeded roles could approve anything (26 Nov 2026).
     [SystemRole.LIBRARY_MANAGER]: Object.freeze([
+      ...WORKING_READ_PERMISSIONS,
       Permission.DOCUMENT_APPROVE,
       Permission.DOCUMENT_REJECT,
       Permission.NOTIFICATION_MANAGE,
@@ -175,17 +211,23 @@ export const DEFAULT_ROLE_PERMISSIONS: Readonly<Record<SystemRoleKey, readonly P
     // `delegation:manage` is `own`: an author may delegate their own approvals, and the use case
     // enforces the subject. Everything else in the column is `S`.
     [SystemRole.AUTHOR]: Object.freeze([
+      ...WORKING_READ_PERMISSIONS,
+      ...AUTHOR_WRITE_PERMISSIONS,
       Permission.DELEGATION_MANAGE,
       Permission.NOTIFICATION_MANAGE,
     ]),
     // `T`: the keys, limited to assigned (or delegated) tasks by `WorkflowEngine.decide`.
     [SystemRole.APPROVER]: Object.freeze([
+      ...WORKING_READ_PERMISSIONS,
       Permission.DOCUMENT_APPROVE,
       Permission.DOCUMENT_REJECT,
       Permission.DELEGATION_MANAGE,
       Permission.NOTIFICATION_MANAGE,
     ]),
-    [SystemRole.READER]: Object.freeze([Permission.NOTIFICATION_MANAGE]),
+    [SystemRole.READER]: Object.freeze([
+      ...WORKING_READ_PERMISSIONS,
+      Permission.NOTIFICATION_MANAGE,
+    ]),
     [SystemRole.AUDITOR]: AUDITOR_PERMISSIONS,
     // Time-boxed, explicitly granted access to one document or folder. Nothing by default, by
     // definition — beyond their own inbox, which is not access to anything of the tenant's.

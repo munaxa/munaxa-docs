@@ -618,6 +618,12 @@ export function LibraryScreen({
                 getRowName={(row) => row.title}
                 isDeleted={(row) => row.deletedAt !== null}
                 searchPlaceholderKey="documents.list.searchPlaceholder"
+                emptyTitleKey="documents.list.empty"
+                emptyHintKey={
+                  canCreate && selectedFolderId !== null
+                    ? 'documents.list.emptyHintUpload'
+                    : 'documents.list.emptyHint'
+                }
                 // Two lines in the title cell need the room for two lines. Uniform, because the grid
                 // windows on it.
                 rowHeight={56}

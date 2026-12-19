@@ -242,3 +242,56 @@ describe('the approval decision keys', () => {
     expect(held.has(Permission.DOCUMENT_REJECT)).toBe(false);
   });
 });
+
+/**
+ * The working roles read, and the author writes, without an access entry — 19 Dec 2026.
+ *
+ * Owner decision after the new-customer walkthrough (finding C-1): a new organisation's authors,
+ * approvers and readers opened nothing until somebody wrote access entries, and there was no screen
+ * to write them on. Libraries are now open by default and closed on their Access screen.
+ */
+describe('the working roles start useful', () => {
+  const reads = [
+    Permission.DOCUMENT_VIEW,
+    Permission.DOCUMENT_DOWNLOAD,
+    Permission.DOCUMENT_PRINT,
+    Permission.DOCUMENT_HISTORY_VIEW,
+    Permission.LIBRARY_VIEW,
+  ];
+
+  it.each([SystemRole.LIBRARY_MANAGER, SystemRole.AUTHOR, SystemRole.APPROVER, SystemRole.READER])(
+    '%s reads documents tenant-wide',
+    (role) => {
+      const held = new Set<string>(DEFAULT_ROLE_PERMISSIONS[role]);
+      for (const key of reads) {
+        expect(held.has(key)).toBe(true);
+      }
+    },
+  );
+
+  it('lets an author file and revise, but not delete', () => {
+    const author = new Set<string>(DEFAULT_ROLE_PERMISSIONS[SystemRole.AUTHOR]);
+    for (const key of [
+      Permission.DOCUMENT_CREATE,
+      Permission.DOCUMENT_EDIT,
+      Permission.DOCUMENT_SUBMIT,
+      Permission.DOCUMENT_CHECKOUT,
+      Permission.DOCUMENT_CHECKIN,
+    ]) {
+      expect(author.has(key)).toBe(true);
+    }
+    // The use case does not limit deletion to the author's own draft, so it stays a node grant.
+    expect(author.has(Permission.DOCUMENT_DELETE)).toBe(false);
+    expect(author.has(Permission.DOCUMENT_PUBLISH)).toBe(false);
+  });
+
+  it.each([SystemRole.APPROVER, SystemRole.READER])('%s files nothing', (role) => {
+    const held = new Set<string>(DEFAULT_ROLE_PERMISSIONS[role]);
+    expect(held.has(Permission.DOCUMENT_CREATE)).toBe(false);
+    expect(held.has(Permission.DOCUMENT_EDIT)).toBe(false);
+  });
+
+  it('gives the guest nothing tenant-wide', () => {
+    expect(DEFAULT_ROLE_PERMISSIONS[SystemRole.GUEST]).toEqual([Permission.NOTIFICATION_MANAGE]);
+  });
+});

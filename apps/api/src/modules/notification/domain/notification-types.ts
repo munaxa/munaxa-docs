@@ -62,6 +62,9 @@ const BOTH: readonly NotificationChannelKey[] = Object.freeze([EMAIL, IN_APP]);
 const DOCUMENT_VARIABLES: readonly string[] = Object.freeze([
   'documentTitle',
   'documentNumber',
+  // "NUMBER — Title", or the title alone before a number is given, so an unnumbered draft never
+  // reads "— — Title".
+  'documentName',
   'documentLink',
 ]);
 
@@ -150,6 +153,15 @@ export const NotificationType = {
   }),
   DOCUMENT_REJECTED: define({
     key: 'document.rejected',
+    defaultChannels: BOTH,
+    mandatory: false,
+    digestible: true,
+    urgency: NotificationUrgency.NORMAL,
+    variables: [...DOCUMENT_VARIABLES, 'comment'],
+  }),
+  /** 19 Dec 2026: the author is told when an approver asks for changes (finding C-3). */
+  DOCUMENT_CHANGES_REQUESTED: define({
+    key: 'document.changes-requested',
     defaultChannels: BOTH,
     mandatory: false,
     digestible: true,

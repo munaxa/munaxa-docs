@@ -175,12 +175,15 @@ export function UsersScreen({
             header: translate('admin.users.displayName'),
             sortable: true,
             rowHeader: true,
+            // Without a floor the text columns were squeezed to nothing by the fixed-width ones.
+            width: 200,
             value: (row) => row.displayName,
           },
           {
             id: 'email',
             header: translate('admin.users.email'),
             sortable: true,
+            width: 240,
             value: (row) => row.email,
           },
           {
@@ -192,11 +195,13 @@ export function UsersScreen({
           {
             id: 'roles',
             header: translate('admin.users.roles'),
+            width: 200,
             value: (row) => row.roles.map((role) => role.name).join(', '),
           },
           {
             id: 'departments',
             header: translate('admin.users.departments'),
+            width: 200,
             defaultHidden: true,
             value: (row) =>
               row.departments
@@ -300,7 +305,7 @@ export function UsersScreen({
       {passwordFor === null ? null : (
         <FormDialog
           open
-          title={translate('admin.users.setPassword')}
+          title={translate('admin.users.setPasswordFor', { name: passwordFor.displayName })}
           description={translate('admin.users.setPasswordHint')}
           onClose={() => {
             setPasswordFor(null);

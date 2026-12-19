@@ -400,6 +400,9 @@ export class PrismaDocumentRepository implements DocumentRepository {
         tenantId: this.tenantId(),
         deletedAt: null,
         revisions: { some: { fileObjectId, deletedAt: null } },
+        // 19 Dec 2026: only documents the caller may see. The warning names titles, numbers and
+        // folders, and before node grants counted it reached nobody without tenant-wide view.
+        ...(await this.visibilityCondition()),
       },
       select: {
         id: true,
@@ -471,6 +474,9 @@ export class PrismaDocumentRepository implements DocumentRepository {
         confidentialityId: request.confidentialityId,
       }),
       ...(request.status !== undefined && { status: request.status }),
+      ...(request.sentBack === true && {
+        status: { in: [DocumentStatus.REJECTED, DocumentStatus.CHANGES_REQUESTED] },
+      }),
       ...(request.ownerUserId !== undefined && { ownerUserId: request.ownerUserId }),
       ...(request.favorite === true && {
         favorites: { some: { userId: this.actorId() ?? NO_SUCH_ID } },
@@ -495,6 +501,11 @@ export class PrismaDocumentRepository implements DocumentRepository {
    * caller that does not exist would produce an index that shows nobody anything. Row-level
    * security is still the boundary on that path, as it is on every other.
    */
+  /** The caller's reach as a predicate, for a read that joins `document` from another table. */
+  visibilityWhere(): Promise<Prisma.DocumentWhereInput> {
+    return this.visibilityCondition();
+  }
+
   private async visibilityCondition(): Promise<Prisma.DocumentWhereInput> {
     const context = requireContext();
     if (context.userId === null) {
