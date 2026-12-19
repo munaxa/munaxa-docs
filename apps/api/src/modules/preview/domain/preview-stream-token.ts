@@ -40,6 +40,16 @@ export interface PreviewStreamGrant {
   readonly footer?: {
     readonly reference: string;
     readonly locale: string;
+    /**
+     * What the variables a company typed into its own Word, Excel or PowerPoint file become
+     * (`ooxml-footer.ts`). Only an approved copy of an editable file carries them.
+     */
+    readonly variables?: {
+      readonly number: string;
+      readonly revision: string;
+      readonly approvedDate: string;
+      readonly title: string;
+    } | null;
   } | null;
 }
 
@@ -61,7 +71,18 @@ function payloadOf(grant: PreviewStreamGrant): string {
     c:
       grant.footer === undefined || grant.footer === null
         ? null
-        : { r: grant.footer.reference, l: grant.footer.locale },
+        : {
+            r: grant.footer.reference,
+            l: grant.footer.locale,
+            ...(grant.footer.variables === undefined || grant.footer.variables === null
+              ? {}
+              : {
+                  n: grant.footer.variables.number,
+                  v: grant.footer.variables.revision,
+                  a: grant.footer.variables.approvedDate,
+                  h: grant.footer.variables.title,
+                }),
+          },
   });
 }
 
@@ -155,7 +176,24 @@ function grantOf(parsed: unknown): PreviewStreamGrant | null {
     if (typeof value['r'] !== 'string' || typeof value['l'] !== 'string') {
       return null;
     }
-    footer = { reference: value['r'], locale: value['l'] };
+    let variables: NonNullable<PreviewStreamGrant['footer']>['variables'] = null;
+    if (value['n'] !== undefined) {
+      if (
+        typeof value['n'] !== 'string' ||
+        typeof value['v'] !== 'string' ||
+        typeof value['a'] !== 'string' ||
+        typeof value['h'] !== 'string'
+      ) {
+        return null;
+      }
+      variables = {
+        number: value['n'],
+        revision: value['v'],
+        approvedDate: value['a'],
+        title: value['h'],
+      };
+    }
+    footer = { reference: value['r'], locale: value['l'], variables };
   }
   return {
     fileObjectId: raw['f'],

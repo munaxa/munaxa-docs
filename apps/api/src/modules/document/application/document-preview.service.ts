@@ -12,6 +12,7 @@ import {
   Settings,
   type UserId,
   asId,
+  calendarDay,
   printedDocumentReference,
 } from '@edms/domain';
 import type { PreviewContent, PreviewManifest, PreviewText } from '@edms/contracts';
@@ -23,6 +24,7 @@ import { ForbiddenError, NotFoundError } from '../../../core/errors/application-
 import { requireContext } from '../../../core/tenancy/tenant-context';
 import { USER_DIRECTORY, type UserDirectory } from '../../identity/application/ports';
 import { PreviewQueryService } from '../../preview/application/preview-query.service';
+import { isStampableOoxml } from '../../preview/domain/ooxml-footer';
 import { DocumentAudit } from '../domain/audit-actions';
 import type { ConfidentialityView } from './configuration.port';
 import { DOCUMENT_CONFIGURATION, type DocumentConfiguration } from './configuration.port';
@@ -73,7 +75,7 @@ export class DocumentPreviewService {
   async manifest(documentId: string): Promise<PreviewManifest> {
     return this.writer.read(async () => {
       const resolved = await this.effective(documentId);
-      return this.buildManifest(resolved.revision.id, resolved.level, footerFor(resolved));
+      return this.buildManifest(resolved, footerFor(resolved));
     });
   }
 
@@ -81,7 +83,7 @@ export class DocumentPreviewService {
   async revisionManifest(documentId: string, revisionId: string): Promise<PreviewManifest> {
     return this.writer.read(async () => {
       const resolved = await this.named(documentId, revisionId);
-      return this.buildManifest(resolved.revision.id, resolved.level, footerFor(resolved));
+      return this.buildManifest(resolved, footerFor(resolved));
     });
   }
 
@@ -120,12 +122,18 @@ export class DocumentPreviewService {
   }
 
   /**
-   * The approved copy: the effective revision's PDF rendition with the controlled-copy footer,
-   * as a file to keep — what a person emails or files instead of the bare original.
+   * The approved copy: a file to keep, with the controlled-copy footer on it — what a person
+   * emails, files or works from instead of the bare original.
+   *
+   * An editable Word, Excel or PowerPoint file comes back as that same file with the footer
+   * written inside it, or the company's own variables (`{{DocNo}}` …) filled in, so the number
+   * is still on the page when it is printed from Office later (`ooxml-footer.ts`). Anything
+   * else — and an editable file at a level that demands a watermark, which only a PDF can
+   * carry — is the stamped PDF rendition.
    *
    * Gated like a download (the route holds `document:download`, the level's `allow_download`
-   * subtracts here), and only for a numbered, approved revision with a PDF rendition: a copy
-   * without its number on it is just the original under another name.
+   * subtracts here), and only for a numbered, approved revision: a copy without its number on
+   * it is just the original under another name.
    */
   async approvedCopy(documentId: string): Promise<PreviewContent> {
     const resolved = await this.writer.read(() => this.effective(documentId));
@@ -136,7 +144,44 @@ export class DocumentPreviewService {
     if (footer === null) {
       return notReady('UNSUPPORTED', 'Only an approved, numbered document has an approved copy.');
     }
+    if (editableCopy(resolved)) {
+      const variables = await this.writer.read(() => this.variablesFor(documentId, resolved));
+      return this.issue(
+        documentId,
+        resolved.revision.id,
+        resolved.level,
+        'copy',
+        {
+          ...footer,
+          variables,
+        },
+        resolved.source,
+      );
+    }
     return this.issue(documentId, resolved.revision.id, resolved.level, 'copy', footer);
+  }
+
+  /** What `{{Number}}`, `{{Revision}}`, `{{ApprovedDate}}` and `{{Title}}` become. */
+  private async variablesFor(
+    documentId: string,
+    resolved: Resolved,
+  ): Promise<NonNullable<ControlledCopyFooter['variables']>> {
+    const facts = await this.revisions.describe(documentId, resolved.revision.id);
+    const approvedAt = facts?.publishedAt ?? null;
+    let approvedDate = '';
+    if (approvedAt !== null) {
+      const [year, month, day] = calendarDay(
+        approvedAt,
+        await this.settings.get(Settings.TIMEZONE),
+      ).split('-');
+      approvedDate = `${day ?? ''}/${month ?? ''}/${year ?? ''}`;
+    }
+    return {
+      number: resolved.documentNumber ?? '',
+      revision: printedRevision(resolved.revision.label),
+      approvedDate,
+      title: resolved.title,
+    };
   }
 
   /** The extracted text — the viewer's text pane and its in-document search. */
@@ -151,10 +196,11 @@ export class DocumentPreviewService {
   }
 
   private async buildManifest(
-    revisionId: RevisionId,
-    level: ConfidentialityView,
+    resolved: Resolved,
     footer: ControlledCopyFooter | null,
   ): Promise<PreviewManifest> {
+    const { level } = resolved;
+    const revisionId = resolved.revision.id;
     const facts = await this.preview.facts(revisionId);
     return {
       revisionId,
@@ -169,8 +215,10 @@ export class DocumentPreviewService {
         printAllowed: level.allowPrint,
         watermark: level.watermark,
       },
-      // The footer lives inside the PDF rendition, so only that mode carries it.
-      controlledCopy: footer !== null && facts.mode === 'PDF',
+      // The footer lives inside the PDF rendition, or inside an editable Office file itself.
+      controlledCopy:
+        footer !== null &&
+        (facts.mode === 'PDF' || (facts.state === 'READY' && editableCopy(resolved))),
     };
   }
 
@@ -180,14 +228,35 @@ export class DocumentPreviewService {
     level: ConfidentialityView,
     purpose: 'view' | 'print' | 'copy',
     footer: ControlledCopyFooter | null,
+    /** For an approved copy of an editable file: the uploaded file itself, stamped on the way out. */
+    source?: { readonly fileObjectId: string; readonly mimeType: string },
   ): Promise<PreviewContent> {
     const build = async (): Promise<PreviewContent> => {
       const facts = await this.preview.facts(revisionId);
-      const target = facts.state === 'READY' ? await this.preview.viewTarget(revisionId) : null;
-
       if (facts.state !== 'READY') {
         return notReady(facts.state, facts.reason);
       }
+      if (source !== undefined) {
+        const original = await this.preview.sourceTarget(source.fileObjectId);
+        if (original === null) {
+          return notReady('UNSUPPORTED', 'The uploaded file is not available.');
+        }
+        const issued = this.preview.issueStreamUrl(original, {
+          disposition: 'attachment',
+          watermark: null,
+          footer,
+        });
+        return {
+          state: 'READY',
+          reason: null,
+          url: issued.url,
+          expiresAt: issued.expiresAt.toISOString(),
+          contentType: original.mimeType,
+          mode: null,
+        };
+      }
+      const target = await this.preview.viewTarget(revisionId);
+
       if (purpose === 'copy' && target?.mode !== 'PDF') {
         // An approved copy is the stamped PDF or nothing: an image or a text pane served bare
         // would carry no number, which is the whole of what the copy is for.
@@ -319,7 +388,7 @@ export class DocumentPreviewService {
     };
   }
 
-  private async effective(documentId: string) {
+  private async effective(documentId: string): Promise<Resolved> {
     const document = await this.require(documentId);
     const revision = document.currentRevision ?? document.latestRevision;
     if (revision === null) {
@@ -331,12 +400,14 @@ export class DocumentPreviewService {
         label: revision.label,
         status: revision.status,
       },
+      source: { fileObjectId: revision.file.fileObjectId, mimeType: revision.file.mimeType },
       documentNumber: document.documentNumber,
+      title: document.title,
       level: await this.level(document),
     };
   }
 
-  private async named(documentId: string, revisionId: string) {
+  private async named(documentId: string, revisionId: string): Promise<Resolved> {
     const document = await this.require(documentId);
     const facts = await this.revisions.describe(documentId, revisionId);
     if (facts === null) {
@@ -345,7 +416,12 @@ export class DocumentPreviewService {
     }
     return {
       revision: { id: asId<RevisionId>(facts.id), label: facts.label, status: facts.status },
+      source: {
+        fileObjectId: facts.fileObjectId,
+        mimeType: (await this.preview.sourceTarget(facts.fileObjectId))?.mimeType ?? '',
+      },
       documentNumber: document.documentNumber,
+      title: document.title,
       level: await this.level(document),
     };
   }
@@ -381,6 +457,41 @@ export class DocumentPreviewService {
 interface ControlledCopyFooter {
   readonly reference: string;
   readonly locale: string;
+  /** Only on an approved copy of an editable file: what its own variables become. */
+  readonly variables?: {
+    readonly number: string;
+    readonly revision: string;
+    readonly approvedDate: string;
+    readonly title: string;
+  } | null;
+}
+
+/** One revision as the preview decisions see it. */
+interface Resolved {
+  readonly revision: {
+    readonly id: RevisionId;
+    readonly label: string;
+    readonly status: RevisionStatusKey;
+  };
+  /** The uploaded file itself. */
+  readonly source: { readonly fileObjectId: string; readonly mimeType: string };
+  readonly documentNumber: string | null;
+  readonly title: string;
+  readonly level: ConfidentialityView;
+}
+
+/**
+ * Whether the approved copy is the editable file itself: a Word, Excel or PowerPoint file, at a
+ * level that does not demand a watermark (a mark lives only in a PDF, so such a level gets the
+ * stamped PDF instead).
+ */
+function editableCopy(resolved: Resolved): boolean {
+  return isStampableOoxml(resolved.source.mimeType) && !resolved.level.watermark;
+}
+
+/** The revision as `{{Revision}}` prints it: the first revision reads R0, like the footer. */
+function printedRevision(label: string): string {
+  return label === 'Original' ? 'R0' : label;
 }
 
 /** The revisions a footer may name: the approved ones, current or since replaced. */

@@ -118,10 +118,29 @@ Controlled copy from Munaxa Docs
 - **Language** is the reader's locale. IBM Plex Sans Arabic (OFL, `apps/api/assets/fonts`) is
   embedded subset; fontkit shapes Arabic, and the runs are placed right to left by hand. "Munaxa"
   stays in Latin letters in Arabic.
-- **Formats.** Only a PDF rendition carries it: PDF, PNG and JPEG today; Word, Excel and PowerPoint
-  once a deployment configures `OFFICE_DRIVER=LIBREOFFICE`. Other formats are served without it.
+- **Formats.** In the viewer and on print, only a PDF rendition carries it: PDF, PNG and JPEG
+  today; Word, Excel and PowerPoint once a deployment configures `OFFICE_DRIVER=LIBREOFFICE`; DWG
+  once a DWG renderer exists (owner's pick, 19 Dec: draw on the PDF copy, free LibreDWG route).
 - **Search.** A number typed as printed (`QMS-HR-F-2026-0042-R2`, `… Rev. B`) also matches the exact
   number column (`printedNumberCandidates`), so whoever holds the paper can type what they read.
+- **Inside editable files.** The approved copy of a Word, Excel or PowerPoint file (`.docx`,
+  `.xlsx`, `.pptx`) is that same file, saved as `<number>-R2.docx`, with the footer written inside
+  it by `preview/domain/ooxml-footer.ts`, so the number is still on the paper when it is printed
+  from Office later. Word: a locked content control (tag `munaxa-docs-footer`) in every footer the
+  sections use, appended to the company's own footer or in a new footer part, with live PAGE /
+  NUMPAGES fields. Excel: every worksheet's printed footer (left section in English, right in
+  Arabic, `&P / &N`), keeping the company's other sections. PowerPoint: a text box along the bottom
+  of every slide with the slide-number field. Restamping removes the previous stamp first. A level
+  that demands a watermark gets the stamped PDF instead, since only a PDF can carry the mark.
+- **Variables: the company's own design.** A file may carry `{{DocNo}}` (number and revision as
+  printed), `{{Number}}`, `{{Revision}}` (`R2`; the first issue `R0`), `{{ApprovedDate}}`
+  (`dd/MM/yyyy` in `locale.timezone`) and `{{Title}}`, typed anywhere: a footer, a header, a title
+  block, a cell, a slide, an Excel header/footer. When any is present they are filled in the
+  approved copy and no standard footer is added. They are matched across Word's runs, so a variable
+  split by spell check still fills, and each run keeps its formatting.
+- **Archive safety.** Editable files are read through the same bounded ZIP reader as the preview
+  pipeline (`PREVIEW_MAX_ARCHIVE_ENTRIES`, expansion ratio, output cap) and rewritten by `writeZip`;
+  a file that cannot be stamped is refused (404), never served without its number.
 
 ## 5. Sandboxing
 

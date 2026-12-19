@@ -6,6 +6,7 @@ import {
   PreviewRenderState,
   type PreviewRenderStateKey,
   type RevisionId,
+  asId,
 } from '@edms/domain';
 
 import { APP_CONFIG, type AppConfig } from '../../../core/config';
@@ -16,7 +17,11 @@ import { STORAGE_PORT, type StoragePort } from '../../../ports/storage.port';
 import { STORAGE_SERVICE, type StorageService } from '../../storage/application/ports';
 import { LOW_OCR_CONFIDENCE_THRESHOLD } from '../domain/ocr-quality';
 import { stampViewer } from '../domain/watermark-text';
-import { PREVIEW_STREAM_PATH, encodePreviewToken } from '../domain/preview-stream-token';
+import {
+  PREVIEW_STREAM_PATH,
+  type PreviewStreamGrant,
+  encodePreviewToken,
+} from '../domain/preview-stream-token';
 import {
   OCR_RESULT_REPOSITORY,
   PREVIEW_ARTIFACT_REPOSITORY,
@@ -131,13 +136,25 @@ export class PreviewQueryService {
    * leaves, which storage's own presigned URLs cannot do. The TTL is the deployment's signed-URL
    * TTL — one policy for how long an issued link lives, wherever it points.
    */
+  /**
+   * A revision's own uploaded file as a stream target — the approved copy of an editable Word,
+   * Excel or PowerPoint file, which is served as that file with the footer written inside it.
+   */
+  async sourceTarget(
+    fileObjectId: string,
+  ): Promise<Pick<ViewTarget, 'fileObjectId' | 'mimeType'> | null> {
+    const id = asId<FileObjectId>(fileObjectId);
+    const file = await this.storage.get(id);
+    return file === null ? null : { fileObjectId: id, mimeType: file.mimeType };
+  }
+
   issueStreamUrl(
-    target: ViewTarget,
+    target: Pick<ViewTarget, 'fileObjectId' | 'mimeType'>,
     options: {
       readonly disposition: 'inline' | 'attachment';
       readonly watermark: { viewer: string; viewerFallback: string; reference: string } | null;
       /** The controlled-copy footer, for an approved, numbered revision; null otherwise. */
-      readonly footer?: { readonly reference: string; readonly locale: string } | null;
+      readonly footer?: PreviewStreamGrant['footer'];
     },
   ): { url: string; expiresAt: Date } {
     const now = this.clock.now();
