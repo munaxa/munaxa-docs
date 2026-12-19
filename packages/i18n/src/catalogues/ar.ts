@@ -1266,6 +1266,8 @@ export const ar: Catalogue = {
     pageLabel: 'صفحة {page}',
     print: 'طباعة',
     printUnavailable: 'لا يوجد ما يمكن طباعته لهذا المستند.',
+    approvedCopy: 'تنزيل النسخة المعتمدة',
+    approvedCopyUnavailable: 'لا توجد نسخة معتمدة من هذا المستند للتنزيل.',
     fullscreen: 'ملء الشاشة',
     exitFullscreen: 'الخروج من ملء الشاشة',
     lowConfidenceOcr:

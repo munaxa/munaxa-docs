@@ -136,6 +136,8 @@ export class PreviewQueryService {
     options: {
       readonly disposition: 'inline' | 'attachment';
       readonly watermark: { viewer: string; viewerFallback: string; reference: string } | null;
+      /** The controlled-copy footer, for an approved, numbered revision; null otherwise. */
+      readonly footer?: { readonly reference: string; readonly locale: string } | null;
     },
   ): { url: string; expiresAt: Date } {
     const now = this.clock.now();
@@ -154,6 +156,7 @@ export class PreviewQueryService {
               reference: options.watermark.reference,
               issuedAt: `${now.toISOString().slice(0, 16).replace('T', ' ')} UTC`,
             },
+      footer: options.footer ?? null,
     });
     return { url: `${this.streamBase()}?token=${token}`, expiresAt };
   }

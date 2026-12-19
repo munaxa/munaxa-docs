@@ -28,6 +28,23 @@ describe('the preview stream token', () => {
     });
   });
 
+  it('round-trips the controlled-copy footer, and reads an old token as having none', () => {
+    const withFooter = decodePreviewToken(
+      SECRET,
+      encodePreviewToken(SECRET, {
+        ...GRANT,
+        footer: { reference: 'QMS-HR-F-2026-0042-R2', locale: 'ar' },
+      }),
+      NOW,
+    );
+    expect('grant' in withFooter && withFooter.grant.footer).toEqual({
+      reference: 'QMS-HR-F-2026-0042-R2',
+      locale: 'ar',
+    });
+    const without = decodePreviewToken(SECRET, encodePreviewToken(SECRET, GRANT), NOW);
+    expect('grant' in without && without.grant.footer).toBeNull();
+  });
+
   it('refuses a tampered payload: the signature is over every field', () => {
     const token = encodePreviewToken(SECRET, GRANT);
     const [payload = '', signature = ''] = token.split('.');

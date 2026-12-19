@@ -72,6 +72,17 @@ export class DocumentPreviewController {
     respond(response, await this.previews.printContent(id));
   }
 
+  /**
+   * The approved copy: the PDF rendition with the document number and revision in its footer,
+   * as a file to keep. A download in all but bytes, so it is gated like one.
+   */
+  @Post(':id/preview/approved-copy')
+  @RequirePermission(Permission.DOCUMENT_VIEW, Permission.DOCUMENT_DOWNLOAD)
+  @ScopedTo('id', ScopeType.DOCUMENT)
+  async approvedCopy(@Param('id') id: string, @Res() response: Response): Promise<void> {
+    respond(response, await this.previews.approvedCopy(id));
+  }
+
   /** The extracted text: the viewer's text pane, its in-document search, and nothing more. */
   @Get(':id/preview/text')
   @RequirePermission(Permission.DOCUMENT_VIEW)

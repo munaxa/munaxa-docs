@@ -1282,6 +1282,8 @@ export const en = {
     pageLabel: 'Page {page}',
     print: 'Print',
     printUnavailable: 'There is nothing printable for this document.',
+    approvedCopy: 'Download approved copy',
+    approvedCopyUnavailable: 'There is no approved copy of this document to download.',
     fullscreen: 'Full screen',
     exitFullscreen: 'Exit full screen',
     lowConfidenceOcr:

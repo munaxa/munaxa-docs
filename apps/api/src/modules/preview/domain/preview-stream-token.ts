@@ -33,6 +33,14 @@ export interface PreviewStreamGrant {
     readonly reference: string;
     readonly issuedAt: string;
   } | null;
+  /**
+   * Present when the served revision is an approved, numbered one: the controlled-copy footer
+   * (`document-footer.ts`) is drawn before a byte leaves. Absent or null, no footer.
+   */
+  readonly footer?: {
+    readonly reference: string;
+    readonly locale: string;
+  } | null;
 }
 
 export type PreviewStreamRejection = 'MALFORMED' | 'EXPIRED' | 'BAD_SIGNATURE';
@@ -50,6 +58,10 @@ function payloadOf(grant: PreviewStreamGrant): string {
       grant.watermark === null
         ? null
         : { v: grant.watermark.viewer, r: grant.watermark.reference, i: grant.watermark.issuedAt },
+    c:
+      grant.footer === undefined || grant.footer === null
+        ? null
+        : { r: grant.footer.reference, l: grant.footer.locale },
   });
 }
 
@@ -133,6 +145,18 @@ function grantOf(parsed: unknown): PreviewStreamGrant | null {
     }
     mark = { viewer: markRaw['v'], reference: markRaw['r'], issuedAt: markRaw['i'] };
   }
+  const footerRaw = raw['c'];
+  let footer: PreviewStreamGrant['footer'] = null;
+  if (footerRaw !== null && footerRaw !== undefined) {
+    if (typeof footerRaw !== 'object') {
+      return null;
+    }
+    const value = footerRaw as Record<string, unknown>;
+    if (typeof value['r'] !== 'string' || typeof value['l'] !== 'string') {
+      return null;
+    }
+    footer = { reference: value['r'], locale: value['l'] };
+  }
   return {
     fileObjectId: raw['f'],
     tenantId: raw['t'],
@@ -140,5 +164,6 @@ function grantOf(parsed: unknown): PreviewStreamGrant | null {
     disposition: raw['d'],
     expiresAt: new Date(raw['e']),
     watermark: mark,
+    footer,
   };
 }

@@ -54,6 +54,19 @@ export async function requestPreviewPrint(
   });
 }
 
+/**
+ * The approved copy: the PDF with the document number and revision in its footer, as a file to
+ * keep. Gated like a download on the API; the link it returns saves rather than opens.
+ */
+export async function requestApprovedCopy(
+  documentId: string,
+): Promise<ActionResult<PreviewContent>> {
+  return adminWrite<PreviewContent>({
+    path: `/documents/${documentId}/preview/approved-copy`,
+    method: 'POST',
+  });
+}
+
 export async function fetchPreviewText(
   documentId: string,
   revisionId?: string,
