@@ -295,7 +295,7 @@ function insert(context: Context, entity: DrawingEntity, m: Matrix, depth: numbe
       text(context, m, {
         ...(body as Record<string, unknown>),
         type: 'TEXT',
-        layer: String(record['layer'] ?? '0'),
+        layer: typeof record['layer'] === 'string' ? record['layer'] : '0',
       });
     }
   }

@@ -1,5 +1,7 @@
 import { dirname, join } from 'node:path';
 
+import type * as LibreDwg from '@mlightcad/libredwg-web';
+
 import type { DrawingEntity, DrawingLayer, DrawingSource } from '../domain/drawing';
 
 /**
@@ -29,7 +31,7 @@ export async function readDwg(bytes: Buffer): Promise<DrawingSource> {
   }
 }
 
-type LibreDwgModule = typeof import('@mlightcad/libredwg-web');
+type LibreDwgModule = typeof LibreDwg;
 
 /**
  * Loaded here, never at the top of a file the API imports, and as the package's ES module: this

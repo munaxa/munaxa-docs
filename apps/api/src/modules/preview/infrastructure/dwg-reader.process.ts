@@ -9,6 +9,7 @@ import { readDwg } from './dwg-reader';
  */
 async function main(): Promise<void> {
   // The library reports progress with console.log; standard output carries only the JSON.
+  // eslint-disable-next-line no-console -- silenced on purpose: stdout carries only the JSON
   console.log = (...parts: unknown[]) => {
     process.stderr.write(`${parts.map(String).join(' ')}\n`);
   };
