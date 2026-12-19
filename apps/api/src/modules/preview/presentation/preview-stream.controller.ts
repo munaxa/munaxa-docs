@@ -16,6 +16,14 @@ import {
   type PreviewStreamGrant,
   decodePreviewToken,
 } from '../domain/preview-stream-token';
+import {
+  OOXML_SHEET,
+  OOXML_SLIDES,
+  OOXML_WORD,
+  isStampableOoxml,
+  stampOoxmlFooter,
+} from '../domain/ooxml-footer';
+import { stampDocumentFooter } from '../infrastructure/document-footer';
 import { stampWatermark } from '../infrastructure/watermark';
 
 /**
@@ -101,12 +109,62 @@ export class PreviewStreamController {
     if (grant.watermark !== null && grant.mimeType === 'application/pdf') {
       bytes = await stampWatermark(bytes, grant.watermark);
     }
+    // After the watermark, which draws against the original page box: the footer grows the box
+    // under it, so the two never share a line.
+    if (
+      grant.footer !== undefined &&
+      grant.footer !== null &&
+      grant.mimeType === 'application/pdf'
+    ) {
+      bytes = await stampDocumentFooter(bytes, grant.footer);
+    }
+    // An approved copy of an editable file: the footer, or the company's own variables filled,
+    // inside the Word, Excel or PowerPoint file itself. Read through the same bounded archive
+    // reader as the preview pipeline, so a file it would refuse is refused here too.
+    if (
+      grant.footer !== undefined &&
+      grant.footer !== null &&
+      grant.disposition === 'attachment' &&
+      isStampableOoxml(grant.mimeType)
+    ) {
+      const variables = grant.footer.variables;
+      try {
+        bytes = stampOoxmlFooter(
+          bytes,
+          grant.mimeType,
+          {
+            reference: grant.footer.reference,
+            locale: grant.footer.locale,
+            values: {
+              DocNo: grant.footer.reference,
+              Number: variables?.number ?? grant.footer.reference,
+              Revision: variables?.revision ?? '',
+              ApprovedDate: variables?.approvedDate ?? '',
+              Title: variables?.title ?? '',
+            },
+          },
+          {
+            maxEntries: this.config.preview.maxArchiveEntries,
+            maxExpansionRatio: this.config.preview.maxArchiveExpansionRatio,
+            maxEntryBytes: this.config.preview.maxOutputBytes,
+          },
+        );
+      } catch (error) {
+        // Never hand out an approved copy without its number: no footer, no file.
+        this.logger.warn('An approved copy could not be stamped', {
+          fileObjectId: grant.fileObjectId,
+          reason: error instanceof Error ? error.message : 'unknown',
+        });
+        response.status(404).end();
+        return;
+      }
+    }
 
     response.setHeader('Content-Type', grant.mimeType);
     response.setHeader('Content-Length', String(bytes.length));
     response.setHeader(
       'Content-Disposition',
-      grant.disposition === 'inline' ? 'inline' : 'attachment; filename="preview"',
+      grant.disposition === 'inline' ? 'inline' : `attachment; filename="${attachmentName(grant)}"`,
     );
     response.status(200).end(bytes);
   }
@@ -133,3 +191,25 @@ export class PreviewStreamController {
     return Buffer.from(await fetched.arrayBuffer());
   }
 }
+
+/**
+ * The saved file's name. An approved copy is named after what is printed on it, so the file a
+ * person keeps reads the same as the paper; anything else keeps the old neutral name. Only
+ * characters safe in a quoted header value survive.
+ */
+function attachmentName(grant: PreviewStreamGrant): string {
+  const reference = grant.footer?.reference;
+  const extension = EXTENSIONS.get(grant.mimeType);
+  if (reference === undefined || extension === undefined) {
+    return 'preview';
+  }
+  const safe = reference.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
+  return `${safe === '' ? 'approved-copy' : safe}${extension}`;
+}
+
+const EXTENSIONS = new Map<string, string>([
+  ['application/pdf', '.pdf'],
+  [OOXML_WORD, '.docx'],
+  [OOXML_SHEET, '.xlsx'],
+  [OOXML_SLIDES, '.pptx'],
+]);

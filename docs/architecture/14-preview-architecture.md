@@ -91,6 +91,58 @@ sequenceDiagram
 - Print goes through the preview path, never the original, so a print is auditable and watermarks
   survive.
 
+### 4.1 The controlled-copy footer (19 Dec 2026)
+
+An approved, numbered document carries its number and revision in a footer on every page it is
+served with — in the viewer, on print, and in the **approved copy** (`POST
+/documents/:id/preview/approved-copy`, gated like a download: `document:download` plus the level's
+`allow_download`, and saved as `<number>-R2.pdf`):
+
+```
+Doc. No.: QMS-HR-F-2026-0042-R2                                   Page 1 / 3
+Controlled copy from Munaxa Docs
+```
+
+- **When.** The document has a number (assigned at approval, ADR-0004) *and* the revision served is
+  `PUBLISHED` or `SUPERSEDED`. A draft or a revision in approval is served bare even on a numbered
+  document. The reference is `printedDocumentReference(number, label)` (`@edms/domain`): numeric
+  labels join with a hyphen (`-R2`, the first issue `-R0`), letter and major.minor labels print as
+  `<number> Rev. B`.
+- **Drawn at serve time**, like the watermark, into the PDF rendition by
+  `preview/infrastructure/document-footer.ts`. The stored original never changes, so its checksum
+  and signatures hold, and the footer follows the revision served: a new approval prints its own
+  label with nothing to regenerate, and a history revision prints its own.
+- **A band under the page**, not a stamp on it: the page box grows by 34 pt on the reader's bottom
+  edge (honouring `/Rotate`), painted white, so the company's own footer is never covered. The
+  watermark (if the level asks for one) is drawn first against the original box.
+- **Language**: always English, whatever the reader's locale (owner decision, 19 Dec 2026), so every
+  paper copy reads the same. The stamping code keeps an Arabic layout (IBM Plex Sans Arabic, OFL,
+  `apps/api/assets/fonts`, embedded subset and shaped by fontkit, runs placed right to left) for
+  the day that changes; "Munaxa" stays in Latin letters either way.
+- **Formats.** In the viewer and on print, only a PDF rendition carries it: PDF, PNG and JPEG
+  today; Word, Excel and PowerPoint once a deployment configures `OFFICE_DRIVER=LIBREOFFICE`; DWG
+  once a DWG renderer exists (owner's pick, 19 Dec: draw on the PDF copy, free LibreDWG route).
+- **Search.** A number typed as printed (`QMS-HR-F-2026-0042-R2`, `… Rev. B`) also matches the exact
+  number column (`printedNumberCandidates`), so whoever holds the paper can type what they read.
+- **Inside editable files.** The approved copy of a Word, Excel or PowerPoint file (`.docx`,
+  `.xlsx`, `.pptx`) is that same file, saved as `<number>-R2.docx`, with the footer written inside
+  it by `preview/domain/ooxml-footer.ts`, so the number is still on the paper when it is printed
+  from Office later. Word: a locked content control (tag `munaxa-docs-footer`) in every footer the
+  sections use, appended to the company's own footer or in a new footer part, with live PAGE /
+  NUMPAGES fields. Excel: every worksheet's printed footer (left section in English, right in
+  Arabic, `&P / &N`), keeping the company's other sections. PowerPoint: a text box along the bottom
+  of every slide with the slide-number field. Restamping removes the previous stamp first. A level
+  that demands a watermark gets the stamped PDF instead, since only a PDF can carry the mark.
+- **Variables: the company's own design.** A file may carry `{{DocNo}}` (number and revision as
+  printed), `{{Number}}`, `{{Revision}}` (`R2`; the first issue `R0`), `{{ApprovedDate}}`
+  (`dd/MM/yyyy` in `locale.timezone`) and `{{Title}}`, typed anywhere: a footer, a header, a title
+  block, a cell, a slide, an Excel header/footer. When any is present they are filled in the
+  approved copy and no standard footer is added. They are matched across Word's runs, so a variable
+  split by spell check still fills, and each run keeps its formatting.
+- **Archive safety.** Editable files are read through the same bounded ZIP reader as the preview
+  pipeline (`PREVIEW_MAX_ARCHIVE_ENTRIES`, expansion ratio, output cap) and rewritten by `writeZip`;
+  a file that cannot be stamped is refused (404), never served without its number.
+
 ## 5. Sandboxing
 
 Rendering untrusted files is the product's largest attack surface. Therefore:

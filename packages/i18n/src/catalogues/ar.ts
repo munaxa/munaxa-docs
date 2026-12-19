@@ -1266,6 +1266,29 @@ export const ar: Catalogue = {
     pageLabel: 'صفحة {page}',
     print: 'طباعة',
     printUnavailable: 'لا يوجد ما يمكن طباعته لهذا المستند.',
+    approvedCopy: 'تنزيل النسخة المعتمدة',
+    approvedCopyUnavailable: 'لا توجد نسخة معتمدة من هذا المستند للتنزيل.',
+    numberFields: {
+      open: 'حقول رقم الوثيقة',
+      title: 'حقول رقم الوثيقة',
+      description:
+        'ضع هذه الحقول في أي مكان في ملف Word أو Excel أو PowerPoint أو في المخطط: في التذييل أو الترويسة أو في جدول العنوان الخاص بك. عند اعتماد الوثيقة يملؤها Docs في النسخة المعتمدة.',
+      copy: 'نسخ',
+      copyField: 'نسخ {value}',
+      copied: 'تم نسخ {value}',
+      copyFailed: 'تعذّر النسخ. حدّد الحقل وانسخه يدويًا.',
+      close: 'إغلاق',
+      readyTitle: 'سطر تذييل جاهز',
+      noFields:
+        'الملف الذي لا يحتوي أيًّا من هذه الحقول يحصل على تذييل Munaxa Docs القياسي بدلًا منها، حتى تحمل كل نسخة معتمدة رقمها.',
+      field: {
+        DocNo: { name: 'رقم الوثيقة مع المراجعة', example: 'مثال: QMS-HR-F-2026-0042-R2' },
+        Number: { name: 'رقم الوثيقة', example: 'مثال: QMS-HR-F-2026-0042' },
+        Revision: { name: 'المراجعة', example: 'مثال: R2 (الإصدار الأول R0)' },
+        ApprovedDate: { name: 'تاريخ الاعتماد', example: 'مثال: 18/12/2026' },
+        Title: { name: 'عنوان الوثيقة', example: 'العنوان المسجّل للوثيقة في Docs' },
+      },
+    },
     fullscreen: 'ملء الشاشة',
     exitFullscreen: 'الخروج من ملء الشاشة',
     lowConfidenceOcr:

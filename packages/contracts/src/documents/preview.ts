@@ -44,6 +44,11 @@ export const previewManifestSchema = z.object({
     printAllowed: z.boolean(),
     watermark: z.boolean(),
   }),
+  /**
+   * The served pages carry the controlled-copy footer: an approved, numbered revision with a PDF
+   * rendition. The UI offers "Download approved copy" on it. Absent from older servers.
+   */
+  controlledCopy: z.boolean().optional(),
 });
 
 export const previewContentSchema = z.object({

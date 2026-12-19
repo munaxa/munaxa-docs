@@ -193,6 +193,8 @@ COPY --from=build --chown=node:node /app/infra/sql               ./infra/sql
 COPY --from=build --chown=node:node /app/apps/api/dist           ./apps/api/dist
 COPY --from=build --chown=node:node /app/apps/api/node_modules   ./apps/api/node_modules
 COPY --from=build --chown=node:node /app/apps/api/package.json   ./apps/api/
+# The fonts the controlled-copy footer embeds (IBM Plex Sans Arabic, OFL; `assets/fonts/OFL.txt`).
+COPY --from=build --chown=node:node /app/apps/api/assets         ./apps/api/assets
 
 EXPOSE 3001
 # Liveness touches no dependency, by design: a readiness probe wired here would restart every pod

@@ -10,10 +10,12 @@ import { useTranslate } from '../../app/providers';
 import {
   fetchPreviewManifest,
   fetchPreviewText,
+  requestApprovedCopy,
   requestPreviewContent,
   requestPreviewPrint,
 } from './actions';
 import { ImageViewer } from './image-viewer';
+import { NumberFieldsButton } from './number-fields';
 import { PdfViewer } from './pdf-viewer';
 import { TextViewer } from './text-viewer';
 
@@ -170,9 +172,30 @@ export function PreviewPanel({
     });
   };
 
+  const downloadApprovedCopy = () => {
+    void requestApprovedCopy(document.id).then((result) => {
+      if (!result.ok) {
+        toast.error(result.detail ?? translate(`error.${result.code}`));
+        return;
+      }
+      if (result.value.url === null) {
+        toast.error(translate('preview.approvedCopyUnavailable'));
+        return;
+      }
+      // The stream answers with `Content-Disposition: attachment`, so following the link saves
+      // the file and leaves this page where it is.
+      window.location.assign(result.value.url);
+    });
+  };
+
   const matches = countMatches(text, query);
   const offerPrint =
     canPrint && manifest.confidentiality.printAllowed && manifest.state === 'READY';
+  const offerApprovedCopy =
+    canDownload &&
+    manifest.confidentiality.downloadAllowed &&
+    manifest.controlledCopy === true &&
+    manifest.state === 'READY';
 
   return (
     /*
@@ -294,6 +317,12 @@ export function PreviewPanel({
                 {translate('preview.print')}
               </Button>
             ) : null}
+            {offerApprovedCopy ? (
+              <Button size="sm" variant="outline" onClick={downloadApprovedCopy}>
+                {translate('preview.approvedCopy')}
+              </Button>
+            ) : null}
+            {canDownload ? <NumberFieldsButton variant="ghost" /> : null}
             <Button size="sm" variant="outline" onClick={toggleFullscreen}>
               {translate(fullscreen ? 'preview.exitFullscreen' : 'preview.fullscreen')}
             </Button>

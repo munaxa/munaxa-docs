@@ -7,6 +7,7 @@ import {
   asId,
   detectLanguage,
   normalizeArabic,
+  printedNumberCandidates,
 } from '@edms/domain';
 
 import { ValidationError } from '../../core/errors/application-errors';
@@ -84,8 +85,16 @@ export class PostgresSearchAdapter implements PlacedSearchPort {
     const sort: SearchSortKey = query.sort === 'RELEVANCE' && !hasText ? 'RECENT' : query.sort;
 
     const where = this.whereClauses(subject, query.filters);
+    // A number read off paper: `QMS-0042-R2` is the footer's rendering of document `QMS-0042`,
+    // revision R2, and the words index never saw that joined token. Matching the candidates
+    // against the exact number column lets whoever holds a printed copy type what they read.
+    const printed = hasText ? printedNumberCandidates(text) : [];
+    const numberMatch =
+      printed.length === 0
+        ? Prisma.sql`FALSE`
+        : Prisma.sql`upper("number_exact") IN (${Prisma.join(printed)})`;
     const textPredicate = hasText
-      ? Prisma.sql`"tsv" @@ (websearch_to_tsquery('simple', ${normalized}) || websearch_to_tsquery(${cfg}::regconfig, ${normalized}))`
+      ? Prisma.sql`("tsv" @@ (websearch_to_tsquery('simple', ${normalized}) || websearch_to_tsquery(${cfg}::regconfig, ${normalized})) OR ${numberMatch})`
       : Prisma.sql`TRUE`;
     const predicate = Prisma.join([...where, textPredicate], ' AND ');
 

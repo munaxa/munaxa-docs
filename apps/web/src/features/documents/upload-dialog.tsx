@@ -19,6 +19,7 @@ import {
   optionalText,
   text,
 } from '../admin-shared';
+import { NumberFieldsButton } from '../preview/number-fields';
 import { createDocument } from './actions';
 import { MetadataFields, type MetadataFieldDefinition, readMetadata } from './metadata-fields';
 import { type StoredFile, type UploadProgress, localRejectionFor, uploadFile } from './upload';
@@ -276,6 +277,12 @@ export function UploadDialog({
                 hint: translate('documents.upload.hint'),
               }}
             />
+
+            {origin === 'SCAN' ? null : (
+              <div>
+                <NumberFieldsButton variant="ghost" />
+              </div>
+            )}
 
             {files.length > 0 && (
               <ul className="flex flex-col gap-3">
