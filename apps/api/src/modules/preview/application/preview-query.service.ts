@@ -16,6 +16,7 @@ import { CLOCK_PORT, type ClockPort } from '../../../ports/clock.port';
 import { STORAGE_PORT, type StoragePort } from '../../../ports/storage.port';
 import { STORAGE_SERVICE, type StorageService } from '../../storage/application/ports';
 import { LOW_OCR_CONFIDENCE_THRESHOLD } from '../domain/ocr-quality';
+import { isStampableOoxml } from '../domain/ooxml-footer';
 import { stampViewer } from '../domain/watermark-text';
 import {
   PREVIEW_STREAM_PATH,
@@ -136,6 +137,11 @@ export class PreviewQueryService {
    * leaves, which storage's own presigned URLs cannot do. The TTL is the deployment's signed-URL
    * TTL — one policy for how long an issued link lives, wherever it points.
    */
+  /** Whether this format can carry the controlled-copy footer inside the file itself. */
+  carriesInFileFooter(mimeType: string): boolean {
+    return isStampableOoxml(mimeType);
+  }
+
   /**
    * A revision's own uploaded file as a stream target — the approved copy of an editable Word,
    * Excel or PowerPoint file, which is served as that file with the footer written inside it.

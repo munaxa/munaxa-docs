@@ -24,7 +24,6 @@ import { ForbiddenError, NotFoundError } from '../../../core/errors/application-
 import { requireContext } from '../../../core/tenancy/tenant-context';
 import { USER_DIRECTORY, type UserDirectory } from '../../identity/application/ports';
 import { PreviewQueryService } from '../../preview/application/preview-query.service';
-import { isStampableOoxml } from '../../preview/domain/ooxml-footer';
 import { DocumentAudit } from '../domain/audit-actions';
 import type { ConfidentialityView } from './configuration.port';
 import { DOCUMENT_CONFIGURATION, type DocumentConfiguration } from './configuration.port';
@@ -144,7 +143,7 @@ export class DocumentPreviewService {
     if (footer === null) {
       return notReady('UNSUPPORTED', 'Only an approved, numbered document has an approved copy.');
     }
-    if (editableCopy(resolved)) {
+    if (this.editableCopy(resolved)) {
       const variables = await this.writer.read(() => this.variablesFor(documentId, resolved));
       return this.issue(
         documentId,
@@ -159,6 +158,15 @@ export class DocumentPreviewService {
       );
     }
     return this.issue(documentId, resolved.revision.id, resolved.level, 'copy', footer);
+  }
+
+  /**
+   * Whether the approved copy is the editable file itself: a Word, Excel or PowerPoint file, at
+   * a level that does not demand a watermark (a mark lives only in a PDF, so such a level gets
+   * the stamped PDF instead).
+   */
+  private editableCopy(resolved: Resolved): boolean {
+    return this.preview.carriesInFileFooter(resolved.source.mimeType) && !resolved.level.watermark;
   }
 
   /** What `{{Number}}`, `{{Revision}}`, `{{ApprovedDate}}` and `{{Title}}` become. */
@@ -218,7 +226,7 @@ export class DocumentPreviewService {
       // The footer lives inside the PDF rendition, or inside an editable Office file itself.
       controlledCopy:
         footer !== null &&
-        (facts.mode === 'PDF' || (facts.state === 'READY' && editableCopy(resolved))),
+        (facts.mode === 'PDF' || (facts.state === 'READY' && this.editableCopy(resolved))),
     };
   }
 
@@ -478,15 +486,6 @@ interface Resolved {
   readonly documentNumber: string | null;
   readonly title: string;
   readonly level: ConfidentialityView;
-}
-
-/**
- * Whether the approved copy is the editable file itself: a Word, Excel or PowerPoint file, at a
- * level that does not demand a watermark (a mark lives only in a PDF, so such a level gets the
- * stamped PDF instead).
- */
-function editableCopy(resolved: Resolved): boolean {
-  return isStampableOoxml(resolved.source.mimeType) && !resolved.level.watermark;
 }
 
 /** The revision as `{{Revision}}` prints it: the first revision reads R0, like the footer. */
