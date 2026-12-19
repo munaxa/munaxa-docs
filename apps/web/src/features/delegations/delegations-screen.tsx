@@ -29,6 +29,7 @@ import {
   requestDelegation,
   revokeDelegation,
 } from './actions';
+import { useDates } from '../../lib/dates';
 
 /**
  * Delegations — `16-frontend-architecture.md` §2's `inbox/` route tree named "approval tasks,
@@ -70,6 +71,7 @@ export function DelegationsScreen({
   readonly permissions: readonly string[];
 }): ReactNode {
   const translate = useTranslate();
+  const dates = useDates();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -237,13 +239,9 @@ export function DelegationsScreen({
                   <div className="flex gap-2">
                     <dt>{translate('delegations.period')}</dt>
                     <dd>
-                      <time dateTime={delegation.startsAt}>
-                        {new Date(delegation.startsAt).toLocaleDateString()}
-                      </time>
+                      <time dateTime={delegation.startsAt}>{dates.date(delegation.startsAt)}</time>
                       {' – '}
-                      <time dateTime={delegation.endsAt}>
-                        {new Date(delegation.endsAt).toLocaleDateString()}
-                      </time>
+                      <time dateTime={delegation.endsAt}>{dates.date(delegation.endsAt)}</time>
                     </dd>
                   </div>
                   <div className="flex gap-2">

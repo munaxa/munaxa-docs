@@ -10,6 +10,7 @@ import { ALL_SIGNATURE_PURPOSES, ErrorCode, type SignaturePurposeKey } from '@ed
 import { useTranslate } from '../../app/providers';
 import type { ActionResult } from '../../lib/admin/action-result';
 import { previewStatement, signRevision } from './actions';
+import { useDates } from '../../lib/dates';
 
 /** The real translator's type, so a helper cannot be handed a looser one. */
 type Translate = ReturnType<typeof useTranslate>;
@@ -81,7 +82,12 @@ function fieldValue(data: FormData, name: string): string {
  */
 
 export type CeremonyStage =
-  'loadingStatement' | 'statementReady' | 'confirming' | 'signing' | 'success' | 'error';
+  | 'loadingStatement'
+  | 'statementReady'
+  | 'confirming'
+  | 'signing'
+  | 'success'
+  | 'error';
 
 /**
  * Which of the three steps the signer is on.
@@ -408,6 +414,7 @@ function StatementStage({
   readonly onComment: (value: string) => void;
 }): ReactNode {
   const translate = useTranslate();
+  const dates = useDates();
 
   return (
     <>
@@ -473,7 +480,7 @@ function StatementStage({
             </pre>
             <p className="text-sm opacity-70">
               {translate('signatures.ceremony.preparedAt', {
-                date: new Date(preview.preparedAt).toLocaleString(),
+                date: dates.dateTime(preview.preparedAt),
               })}
             </p>
           </>

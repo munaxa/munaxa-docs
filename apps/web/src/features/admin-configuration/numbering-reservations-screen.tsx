@@ -23,6 +23,7 @@ import { ALL_NUMBER_RESERVATION_STATES, type NumberReservationStateKey } from '@
 import { useTranslate } from '../../app/providers';
 import { FormDialog, NumberField, TextField, integer, optionalText } from '../admin-shared';
 import { holdNumberBlock, voidHeldNumber } from './actions';
+import { useDates } from '../../lib/dates';
 
 const STATE_TONES: Record<NumberReservationStateKey, 'muted' | 'warning' | 'danger' | 'success'> = {
   RESERVED: 'warning',
@@ -66,6 +67,7 @@ export function NumberingReservationsScreen({
   readonly state: NumberReservationStateKey | '';
 }): ReactNode {
   const translate = useTranslate();
+  const dates = useDates();
   const router = useRouter();
   const toast = useToast();
   const [holding, setHolding] = useState(false);
@@ -141,9 +143,7 @@ export function NumberingReservationsScreen({
                 <Badge tone="muted">
                   {translate(`admin.numbering.reservations.origin.${row.origin}`)}
                 </Badge>
-                <span className="text-sm opacity-70">
-                  {new Date(row.reservedAt).toLocaleDateString()}
-                </span>
+                <span className="text-sm opacity-70">{dates.date(row.reservedAt)}</span>
                 {row.voidReason !== null && (
                   <span className="text-sm opacity-70">{row.voidReason}</span>
                 )}

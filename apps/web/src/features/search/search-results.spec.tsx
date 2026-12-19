@@ -9,6 +9,7 @@ import {
   searchResults,
 } from '../../test/fixtures';
 import { SearchScreen } from './search-screen';
+import { formatDate } from '../../lib/dates';
 
 /**
  * The Search result row and the screen's section grammar — Phase 7.7B.
@@ -92,7 +93,7 @@ describe('search result row', () => {
     renderSearch();
 
     expect(screen.getByText('SOP-0001')).toBeTruthy();
-    expect(screen.getByText(new Date(searchHit().updatedAt).toLocaleDateString())).toBeTruthy();
+    expect(screen.getByText(formatDate(searchHit().updatedAt, 'en'))).toBeTruthy();
   });
 
   it('is a link to the document', () => {

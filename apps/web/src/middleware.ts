@@ -3,6 +3,9 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE, TENANT_COOKIE } from './lib/session';
 import { CLIENT_ADDRESS_HEADER, refreshSession } from './lib/session-refresh';
 
+/** Mirrors `REQUEST_PATH_HEADER` in `lib/session-check.ts` (that module is server-only). */
+const REQUEST_PATH_HEADER = 'x-edms-request-path';
+
 /**
  * The edge guard.
  *
@@ -68,7 +71,12 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
     return NextResponse.redirect(login);
   }
 
-  return NextResponse.next();
+  // The page asked for, so a session refused while rendering it is renewed back to it rather than
+  // to Home (19 Dec 2026, M-8). Set here, never taken from the browser: any incoming value is
+  // overwritten.
+  const forwarded = new Headers(request.headers);
+  forwarded.set(REQUEST_PATH_HEADER, `${pathname}${request.nextUrl.search}`);
+  return NextResponse.next({ request: { headers: forwarded } });
 }
 
 export const config = {

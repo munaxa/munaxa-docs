@@ -973,7 +973,7 @@ export const en = {
       views: 'Views',
       favorites: 'Favourites',
       recent: 'Recently opened',
-      noLibraries: 'No libraries have been set up yet.',
+      noLibraries: 'There are no libraries you can open yet. An administrator sets them up and gives access.',
       /**
        * What the rail is holding, against what the library has — Slice 7.
        *
@@ -996,6 +996,8 @@ export const en = {
       emptyHint: 'Documents you may see in this folder will show here.',
       emptyHintUpload: 'Choose Upload document to add the first one.',
       includeSubfolders: 'Include subfolders',
+      /** Beside the Published badge while a new revision is on its way — 19 Dec 2026. */
+      changeInProgress: 'New version: {state}',
     },
     /** The library's docked detail panel — Docs v2. */
     glance: {
@@ -1153,6 +1155,9 @@ export const en = {
       blockedByDuplicates: 'Confirm the duplicates above before filing.',
       unscanned:
         'Some of these files have not cleared the malware check yet and cannot be filed until they do.',
+      /** A stored copy kept while the scanner was unavailable — 19 Dec 2026 (M-7). */
+      unchecked:
+        'Some of these files could not be checked for malware because the scanner was unavailable. Remove them and upload them again in a few minutes.',
       rejected: {
         type: 'That file type is not accepted.',
         empty: 'That file is empty.',
@@ -1240,6 +1245,8 @@ export const en = {
     createdLine: 'By {name} on {date}',
     publishedLine: 'Published {date}',
     effectiveLine: 'Effective {from} – {to}',
+    /** No end date: "– —" read as a missing word (19 Dec 2026). */
+    effectiveFromLine: 'Effective from {from}',
     checkIn: {
       description:
         'The new content becomes the next revision, in draft. The published revision stays effective until the new one is approved and published.',
@@ -2036,7 +2043,7 @@ export const en = {
     QUOTA_EXCEEDED: 'Your storage quota is full.',
     RATE_LIMITED: 'Too many requests. Wait a moment and try again.',
     UNSUPPORTED_CONTENT: 'That file type is not accepted.',
-    CONTENT_NOT_SCANNED: 'This file is still being checked for malware.',
+    CONTENT_NOT_SCANNED: 'This file has not cleared the malware check, so it cannot be used yet.',
     TENANT_READ_ONLY: 'Your organisation is currently read-only.',
     SUBSCRIPTION_REQUIRED: "Your organisation's subscription does not allow this right now.",
     MFA_REQUIRED: 'Enter the code from your authenticator app.',

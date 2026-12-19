@@ -260,6 +260,14 @@ export const documentSummarySchema = administered({
    * call per row. The list query already joined the lock for the record page; this carries it.
    */
   liveLock: documentLockSchema.nullable(),
+  /**
+   * The label of the revision in force, when one is published — 19 Dec 2026.
+   *
+   * While a change is under way the document's status is the change's (Draft, In review...), yet
+   * readers still read the published revision. The list says "Published" with the change beside
+   * it, and needs this to know there is a published revision at all.
+   */
+  publishedLabel: z.string().nullable(),
 });
 
 export const documentListQuerySchema = adminListQuerySchema([

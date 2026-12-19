@@ -378,6 +378,10 @@ function toSummary(row: DocumentRow): DocumentSummary {
     isFavorite: row.isFavorite,
     file: toFile(row),
     liveLock: toLock(row),
+    publishedLabel:
+      row.currentRevision !== null && row.currentRevision.status === 'PUBLISHED'
+        ? row.currentRevision.label
+        : null,
   };
 }
 

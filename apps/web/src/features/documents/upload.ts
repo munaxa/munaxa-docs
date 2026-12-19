@@ -20,7 +20,12 @@ import { completeUpload, findDuplicates, requestUploadTarget } from './actions';
  */
 
 export type UploadPhase =
-  'reading' | 'requesting' | 'transferring' | 'completing' | 'stored' | 'failed';
+  | 'reading'
+  | 'requesting'
+  | 'transferring'
+  | 'completing'
+  | 'stored'
+  | 'failed';
 
 export interface UploadProgress {
   readonly phase: UploadPhase;
@@ -145,9 +150,9 @@ export async function uploadFile(
       mimeType: declaredTypeOf(file),
       sizeBytes: file.size,
       checksumSha256: digest ?? '',
-      // The blob exists, so it has been through the gate already; the create will refuse it if the
-      // verdict was not clean, which is the check that matters.
-      scanStatus: 'CLEAN',
+      // The stored copy's own verdict (re-checked by the server when it had none), so a copy kept
+      // while the scanner was off is shown as not filable here rather than refused at create.
+      scanStatus: target.value.alreadyStored.scanStatus,
       deduplicated: true,
       duplicates: await duplicatesOf(target.value.alreadyStored.fileObjectId),
     };

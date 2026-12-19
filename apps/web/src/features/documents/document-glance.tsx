@@ -11,7 +11,8 @@ import { TaskDecision, WorkflowStageStatus, formatFor } from '@edms/domain';
 
 import { useSession, useTranslate } from '../../app/providers';
 import { loadDocumentGlance } from './actions';
-import { DocumentStatusBadge } from './status-badge';
+import { readableAction } from '../../lib/dates';
+import { DocumentStateBadge } from './status-badge';
 
 type Glance = Awaited<ReturnType<typeof loadDocumentGlance>>;
 type Stage = NonNullable<DocumentWorkflow['current']>['stages'][number];
@@ -110,7 +111,7 @@ export function DocumentGlance({
         </span>
         <h2 className="text-[15px] leading-snug font-semibold">{row.title}</h2>
         <div className="flex flex-wrap items-center gap-2">
-          <DocumentStatusBadge status={row.status} />
+          <DocumentStateBadge status={row.status} publishedLabel={row.publishedLabel} />
           {instance !== null && (
             <span className="text-muted-foreground text-xs">
               {translate('documents.glance.revision', { revision: instance.revisionLabel })}
@@ -281,8 +282,7 @@ function StageRow({
 }
 
 /**
- * One event. The action code verbatim, in mono, for the reason the record page's timeline gives:
- * it is the audit catalogue's own vocabulary, and the name an auditor matches an export against.
+ * One event, in words, with the audit code on hover for an auditor matching an export.
  */
 function ActivityRow({
   entry,
@@ -295,7 +295,11 @@ function ActivityRow({
     <li className="flex gap-2.5">
       <span aria-hidden className="bg-primary-200 mt-1.5 size-1.5 shrink-0 rounded-full" />
       <span className="flex min-w-0 flex-col gap-px">
-        <span className="font-mono text-xs break-all">{entry.action}</span>
+        {/* The trail's word made readable, with the code itself kept on hover for an auditor
+            matching an export (19 Dec 2026). */}
+        <span className="text-xs break-all" title={entry.action}>
+          {readableAction(entry.action)}
+        </span>
         <span className="text-muted-foreground text-[11px]">{date(entry.occurredAt)}</span>
       </span>
     </li>

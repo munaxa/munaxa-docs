@@ -3,8 +3,10 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   type AnyId,
   AuditSubjectType,
+  Permission,
   ScopeType,
   type ScopeTypeKey,
+  type UserId,
   asId,
   depthOf,
   isLibraryOwnerScope,
@@ -27,7 +29,11 @@ import {
   NotFoundError,
   ValidationError,
 } from '../../../core/errors/application-errors';
-import { ACL_RESOLVER, type AclResolver } from '../../../core/authorization/acl-resolver.port';
+import {
+  ACL_RESOLVER,
+  type AclResolver,
+  type AuthorizationSubject,
+} from '../../../core/authorization/acl-resolver.port';
 import { OUTBOX_WRITER, type OutboxWriter } from '../../../core/outbox/outbox.port';
 import { requireContext } from '../../../core/tenancy/tenant-context';
 import {
@@ -89,8 +95,40 @@ export class LibraryAdminService {
 
   // --- Libraries -------------------------------------------------------------------------
 
-  listLibraries(request: LibraryListRequest): Promise<Page<LibraryRow>> {
-    return this.writer.read(() => this.libraries.listLibraries(request));
+  /**
+   * The libraries, or with `openable` only those the caller can open — 19 Dec 2026 walkthrough.
+   *
+   * `library:view` is a tenant-wide key, so the list itself names every library. A library closed
+   * on its Access screen refuses everything inside it, and the workspace rail used to show it by
+   * name anyway. With `openable` each row is put to the question opening it asks: `library:view`
+   * on its top folder (`@ScopedTo` on `GET /admin/folders/:id`), which is where the Access screen
+   * writes its grants. A refused one is left out. A tenant has a handful of libraries, so this is a
+   * handful of cached resolutions.
+   */
+  async listLibraries(request: LibraryListRequest): Promise<Page<LibraryRow>> {
+    const { openable, ...rest } = request;
+    const page = await this.writer.read(() => this.libraries.listLibraries(rest));
+    if (openable !== true) {
+      return page;
+    }
+    const context = requireContext();
+    // The same subject `AclGuard` resolves for, so the list and the library's own read agree.
+    const subject: AuthorizationSubject = {
+      userId: context.userId ?? asId<UserId>(''),
+      roleIds: context.roles.map((role) => asId(role)),
+      departmentIds: [],
+      delegationIds: [],
+    };
+    const decisions = await Promise.all(
+      page.data.map((row) =>
+        this.acl.resolve(
+          subject,
+          { type: ScopeType.FOLDER, id: asId(row.rootFolderId) },
+          Permission.LIBRARY_VIEW,
+        ),
+      ),
+    );
+    return { ...page, data: page.data.filter((_, index) => decisions[index]?.allowed === true) };
   }
 
   getLibrary(id: string): Promise<LibraryRow> {

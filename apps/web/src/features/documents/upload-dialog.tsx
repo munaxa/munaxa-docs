@@ -192,6 +192,11 @@ export function UploadDialog({
     (entry) => (entry.stored?.duplicates.length ?? 0) > 0 && !entry.acknowledged,
   );
   const unscanned = ready.filter((entry) => entry.stored?.scanStatus !== 'CLEAN');
+  // Stored while the scanner was off or failing: nothing is checking it now, so "not cleared yet"
+  // would be wrong. Uploading it again re-checks it (19 Dec 2026, M-7).
+  const unchecked = unscanned.some(
+    (entry) => entry.stored?.scanStatus === 'SKIPPED' || entry.stored?.scanStatus === 'FAILED',
+  );
 
   /**
    * Files every stored upload as a document.
@@ -330,7 +335,9 @@ export function UploadDialog({
             {unscanned.length > 0 && (
               // Stored, and not attachable. Saying so here is the difference between a refusal
               // somebody understands and one that looks arbitrary two clicks later.
-              <Alert tone="warning">{translate('documents.upload.unscanned')}</Alert>
+              <Alert tone="warning">
+                {translate(unchecked ? 'documents.upload.unchecked' : 'documents.upload.unscanned')}
+              </Alert>
             )}
             {blocked.length > 0 && (
               <Alert tone="warning">{translate('documents.upload.blockedByDuplicates')}</Alert>

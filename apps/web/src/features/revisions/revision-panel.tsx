@@ -42,6 +42,7 @@ import {
   requestRevisionDownload,
   restoreRevision,
 } from './actions';
+import { useDates } from '../../lib/dates';
 
 /**
  * Revision control on the document screen: who holds the pen, the timeline, and the compare.
@@ -77,6 +78,7 @@ export function RevisionPanel({
   readonly canDownload: boolean;
 }): ReactNode {
   const translate = useTranslate();
+  const dates = useDates();
   const router = useRouter();
   const toast = useToast();
   const session = useSession();
@@ -169,7 +171,7 @@ export function RevisionPanel({
                 : 'revisions.lock.heldByOther',
             {
               name: lock.lockedByName ?? lock.lockedBy,
-              until: new Date(lock.expiresAt).toLocaleString(),
+              until: dates.dateTime(lock.expiresAt),
             },
           )}
         </Alert>
@@ -299,6 +301,7 @@ function RevisionTimeline({
   readonly onRestore: (entry: RevisionHistoryEntry) => void;
 }): ReactNode {
   const translate = useTranslate();
+  const dates = useDates();
   const toast = useToast();
 
   const download = (entry: RevisionHistoryEntry): void => {
@@ -333,17 +336,23 @@ function RevisionTimeline({
           <p className="mt-1 text-sm opacity-70">
             {translate('revisions.createdLine', {
               name: entry.createdByName ?? '—',
-              date: new Date(entry.createdAt).toLocaleString(),
+              date: dates.dateTime(entry.createdAt),
             })}
             {entry.publishedAt !== null &&
               ` · ${translate('revisions.publishedLine', {
-                date: new Date(entry.publishedAt).toLocaleDateString(),
+                date: dates.date(entry.publishedAt),
               })}`}
             {entry.effectiveFrom !== null &&
-              ` · ${translate('revisions.effectiveLine', {
-                from: entry.effectiveFrom,
-                to: entry.effectiveTo ?? '—',
-              })}`}
+              ` · ${
+                entry.effectiveTo === null
+                  ? translate('revisions.effectiveFromLine', {
+                      from: dates.date(entry.effectiveFrom),
+                    })
+                  : translate('revisions.effectiveLine', {
+                      from: dates.date(entry.effectiveFrom),
+                      to: dates.date(entry.effectiveTo),
+                    })
+              }`}
           </p>
           <div className="mt-1 flex flex-wrap gap-2">
             {canDownload && entry.file.reachable && (

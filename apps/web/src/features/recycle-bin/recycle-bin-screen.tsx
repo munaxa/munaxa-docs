@@ -11,6 +11,7 @@ import type { RecycleBinItem } from '@edms/contracts';
 import { useTranslate } from '../../app/providers';
 import { WorkspacePage } from '../../components/workspace-page';
 import { restoreFromBin } from './actions';
+import { useDates } from '../../lib/dates';
 
 /**
  * The recycle bin — `16-frontend-architecture.md` §2's top-level route, built in Phase 10.
@@ -45,6 +46,7 @@ export function RecycleBinScreen({
   readonly total: number;
 }): ReactNode {
   const translate = useTranslate();
+  const dates = useDates();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -140,9 +142,7 @@ export function RecycleBinScreen({
                   <div className="flex gap-2">
                     <dt>{translate('recycleBin.deletedAt')}</dt>
                     <dd>
-                      <time dateTime={item.deletedAt}>
-                        {new Date(item.deletedAt).toLocaleString()}
-                      </time>
+                      <time dateTime={item.deletedAt}>{dates.dateTime(item.deletedAt)}</time>
                     </dd>
                   </div>
                   <div className="flex gap-2">

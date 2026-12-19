@@ -170,3 +170,52 @@ export function DocumentStatusBadge({
     </Badge>
   );
 }
+
+/**
+ * The states that, on a document with a published revision, describe the *next* revision rather
+ * than the one readers have — 19 Dec 2026 walkthrough, M-6.
+ */
+const CHANGE_STATES: ReadonlySet<string> = new Set([
+  DocumentStatus.DRAFT,
+  DocumentStatus.CHECKED_OUT,
+  DocumentStatus.SUBMITTED,
+  DocumentStatus.UNDER_REVIEW,
+  DocumentStatus.CHANGES_REQUESTED,
+  DocumentStatus.REJECTED,
+  DocumentStatus.APPROVED,
+]);
+
+/** Whether the row should read "Published" with the change beside it. Exported for its test. */
+export function isChangeOnPublished(status: string, publishedLabel: string | null): boolean {
+  return publishedLabel !== null && CHANGE_STATES.has(status);
+}
+
+/**
+ * A document's state in a list: what readers have first, then the change under way.
+ *
+ * A published procedure being revised used to show only "Draft" or "In review", which told a
+ * reader the procedure was not in force when it was. Now the row says Published, and a muted line
+ * under it says where the new version stands.
+ */
+export function DocumentStateBadge({
+  status,
+  publishedLabel,
+}: {
+  readonly status: string;
+  readonly publishedLabel: string | null;
+}): ReactNode {
+  const translate = useTranslate();
+  if (!isChangeOnPublished(status, publishedLabel)) {
+    return <DocumentStatusBadge status={status} />;
+  }
+  return (
+    <span className="inline-flex flex-col items-start gap-0.5">
+      <DocumentStatusBadge status={DocumentStatus.PUBLISHED} />
+      <span className="text-muted-foreground text-[11.5px] leading-tight">
+        {translate('documents.list.changeInProgress', {
+          state: translate(`documents.status.${status}` as MessageKey),
+        })}
+      </span>
+    </span>
+  );
+}

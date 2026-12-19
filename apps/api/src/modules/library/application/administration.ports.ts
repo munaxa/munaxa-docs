@@ -58,6 +58,8 @@ export interface LibraryListRequest extends PageRequest {
   readonly deleted: DeletedFilter;
   readonly ownerScopeType?: ScopeTypeKey | undefined;
   readonly ownerScopeId?: string | undefined;
+  /** Only libraries the caller holds `library:view` on, through the ACL — see `listLibraries`. */
+  readonly openable?: boolean | undefined;
 }
 
 export interface FolderListRequest extends PageRequest {

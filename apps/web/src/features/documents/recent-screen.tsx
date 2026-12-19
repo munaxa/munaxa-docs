@@ -10,6 +10,7 @@ import type { RecentDocument } from '@edms/contracts';
 
 import { useTranslate } from '../../app/providers';
 import { WorkspacePage } from '../../components/workspace-page';
+import { useDates } from '../../lib/dates';
 
 /**
  * What this person opened recently.
@@ -24,6 +25,7 @@ import { WorkspacePage } from '../../components/workspace-page';
  */
 export function RecentScreen({ rows }: { readonly rows: readonly RecentDocument[] }): ReactNode {
   const translate = useTranslate();
+  const dates = useDates();
 
   /*
    * The empty state is *inside* the frame — Phase 8.1.
@@ -67,7 +69,7 @@ export function RecentScreen({ rows }: { readonly rows: readonly RecentDocument[
                   first is what a screen reader and a crawler read, the second is what a person does.
                 */}
                   <time className="text-sm opacity-70" dateTime={row.viewedAt}>
-                    {new Date(row.viewedAt).toLocaleString()}
+                    {dates.dateTime(row.viewedAt)}
                   </time>
                 </Card>
               </Link>

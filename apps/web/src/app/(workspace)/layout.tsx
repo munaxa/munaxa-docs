@@ -12,7 +12,7 @@ import { apiFetch } from '../../lib/api-client';
 import { signOut } from '../../lib/auth';
 import { destinationsFor } from '../../lib/navigation';
 import { currentSession } from '../../lib/session';
-import { SESSION_CHECK_TIMEOUT_MS, checkSession, sessionEndedPath } from '../../lib/session-check';
+import { SESSION_CHECK_TIMEOUT_MS, checkSession, sessionEndedHere } from '../../lib/session-check';
 
 /**
  * The authenticated shell.
@@ -44,7 +44,7 @@ export default async function WorkspaceLayout({
   if (check.state === 'REJECTED') {
     // Through the route that can clear the cookie. Straight to `/login` with the cookie in place was
     // one half of D-18's loop.
-    redirect(sessionEndedPath() as Route);
+    redirect((await sessionEndedHere()) as Route);
   }
   if (check.state === 'UNAVAILABLE') {
     // The other half: an API that did not answer is not a signed-out user. The page ends here.

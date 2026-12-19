@@ -23,8 +23,9 @@ import type { MessageKey } from '@edms/i18n';
 import { Bell, CircleX, FileCheck, Lock, PencilLine, Star, TriangleAlert } from '@munaxa/icons';
 
 import { useSession, useTranslate } from '../../app/providers';
-import { DocumentStatusBadge } from '../documents/status-badge';
+import { DocumentStateBadge } from '../documents/status-badge';
 import { BreakdownCard, CountStat, ListCard } from './tiles';
+import { formatDate, readableAction } from '../../lib/dates';
 
 /**
  * The workspace root — 16 §2's `page.tsx`, "dashboard: my tasks, my documents, recent activity".
@@ -272,7 +273,7 @@ export function DashboardScreen({
                   dateTime={entry.occurredAt}
                   className="text-muted-foreground shrink-0 text-xs tabular-nums"
                 >
-                  {new Date(entry.occurredAt).toLocaleDateString(locale)}
+                  {formatDate(entry.occurredAt, locale)}
                 </time>
               </li>
             ))}
@@ -314,7 +315,7 @@ export function DashboardScreen({
                   {delegation.endsAt === null
                     ? translate('dashboard.delegations.indefinite')
                     : translate('dashboard.delegations.until', {
-                        date: new Date(delegation.endsAt).toLocaleDateString(locale),
+                        date: formatDate(delegation.endsAt, locale),
                       })}
                 </span>
               </li>
@@ -498,7 +499,10 @@ function DocumentLines({
               {/* Line one: what it is, and what state it is in. */}
               <Stack direction="horizontal" gap={2} align="center" justify="between">
                 <span className="min-w-0 truncate font-medium">{document.title}</span>
-                <DocumentStatusBadge status={document.status} />
+                <DocumentStateBadge
+                  status={document.status}
+                  publishedLabel={document.publishedLabel}
+                />
               </Stack>
 
               {/* Line two: where it lives, what it is, what it is called, when it moved. */}
@@ -517,7 +521,7 @@ function DocumentLines({
                   <span className="shrink-0 tabular-nums">{document.documentNumber}</span>
                 )}
                 <time dateTime={document.updatedAt} className="shrink-0 tabular-nums">
-                  {new Date(document.updatedAt).toLocaleDateString(locale)}
+                  {formatDate(document.updatedAt, locale)}
                 </time>
               </Stack>
             </Link>
@@ -526,10 +530,4 @@ function DocumentLines({
       })}
     </ul>
   );
-}
-
-/** `LOGIN_SUCCEEDED` -> "Login succeeded": the trail's own word, readable on Home. */
-function readableAction(code: string): string {
-  const words = code.toLowerCase().replaceAll('_', ' ').replaceAll('.', ' ').trim();
-  return words.length === 0 ? code : words.charAt(0).toUpperCase() + words.slice(1);
 }
