@@ -478,7 +478,7 @@ export function LibraryScreen({
               </span>
               <span className="text-muted-foreground truncate text-[11.5px]">{second}</span>
             </div>
-            <LockBadge lock={lockOf(row)} me={me} />
+            <LockBadge lock={lockOf(row)} me={me} status={row.status} />
             {mineToCheckIn(row) && (
               <Button
                 type="button"
@@ -751,7 +751,10 @@ export function LibraryScreen({
 
       {checkingIn === null ? null : (
         <CheckInDialog
-          document={{ id: checkingIn }}
+          document={{
+            id: checkingIn,
+            file: rows.find((row) => row.id === checkingIn)?.file ?? null,
+          }}
           onClose={() => {
             setCheckingIn(null);
           }}
@@ -794,13 +797,22 @@ export function LibraryScreen({
 function LockBadge({
   lock,
   me,
+  status,
 }: {
   readonly lock: DocumentSummary['liveLock'];
   readonly me: string | null;
+  readonly status: DocumentSummary['status'];
 }): ReactNode {
   const translate = useTranslate();
   if (lock === null) {
-    return null;
+    // A checked-in change stays marked while it is being approved, so nobody takes it for a
+    // finished document (owner decision, 19 Dec 2026). The check-out itself has ended; approval
+    // keeps anyone else from changing it.
+    return status === DocumentStatus.SUBMITTED || status === DocumentStatus.UNDER_REVIEW ? (
+      <Badge tone="default" className="shrink-0">
+        {translate('revisions.lock.badgeInApproval')}
+      </Badge>
+    ) : null;
   }
   return (
     <Badge tone="warning" className="shrink-0">

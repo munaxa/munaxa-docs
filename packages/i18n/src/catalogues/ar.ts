@@ -1207,6 +1207,7 @@ export const ar: Catalogue = {
       badgeYou: 'مسحوب لديك',
       badgeOther: 'مسحوب لدى {name}',
       badgeSomeone: 'مسحوب للتعديل',
+      badgeInApproval: 'قيد الاعتماد',
       checkInRow: 'إيداع {title}',
     },
     status: {
@@ -1224,6 +1225,9 @@ export const ar: Catalogue = {
       description:
         'يصبح المحتوى الجديد المراجعة التالية كمسودة. تبقى المراجعة المنشورة سارية حتى تُعتمد الجديدة وتُنشر.',
       prompt: 'أسقط الملف الجديد هنا',
+      descriptionNamed:
+        'اختر «{name}» بعد تحديثه، ويجب أن يحتفظ بالاسم نفسه. يُرسَل للاعتماد فور إيداعه، وتبقى المراجعة المنشورة سارية حتى تُعتمد الجديدة.',
+      wrongName: 'هذا الملف «{chosen}». اختر الملف المحدَّث المسمّى «{expected}».',
       fileMissing: 'ارفع الملف الجديد أولًا.',
       stored: 'تم رفع {name} وهو جاهز للإيداع.',
       changeNote: 'ما الذي تغيّر',

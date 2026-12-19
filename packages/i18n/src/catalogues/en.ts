@@ -1226,6 +1226,7 @@ export const en = {
       badgeYou: 'Checked out by you',
       badgeOther: 'Checked out by {name}',
       badgeSomeone: 'Checked out',
+      badgeInApproval: 'In approval',
       checkInRow: 'Check in {title}',
     },
     status: {
@@ -1243,6 +1244,9 @@ export const en = {
       description:
         'The new content becomes the next revision, in draft. The published revision stays effective until the new one is approved and published.',
       prompt: 'Drop the new file here',
+      descriptionNamed:
+        'Choose your updated “{name}”. It must keep the same name. It goes for approval as soon as you check it in, and the published revision stays effective until the new one is approved.',
+      wrongName: 'This is “{chosen}”. Choose the updated file named “{expected}”.',
       fileMissing: 'Upload the new file first.',
       stored: '{name} is uploaded and ready to check in.',
       changeNote: 'What changed',

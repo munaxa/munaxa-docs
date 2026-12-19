@@ -15,6 +15,7 @@ import type {
 import { SUPPORTED_EXTENSIONS } from '@edms/domain';
 
 import { useSession, useTranslate } from '../../app/providers';
+import { submitForApproval } from '../approvals/actions';
 import type { ActionResult } from '../../lib/admin/action-result';
 import {
   FormDialog,
@@ -190,7 +191,7 @@ export function RevisionPanel({
 
       {checkingIn && (
         <CheckInDialog
-          document={document}
+          document={{ id: document.id, file: document.currentRevision?.file ?? null }}
           onClose={() => setCheckingIn(false)}
           onSaved={() => {
             setCheckingIn(false);
@@ -551,11 +552,15 @@ export function CheckInDialog({
   onClose,
   onSaved,
 }: {
-  readonly document: Pick<Document, 'id'>;
+  readonly document: Pick<Document, 'id'> & {
+    /** The current file: a new version must carry the same name (owner decision, 19 Dec 2026). */
+    readonly file?: { readonly filename: string } | null;
+  };
   readonly onClose: () => void;
   readonly onSaved: () => void;
 }): ReactNode {
   const translate = useTranslate();
+  const expected = document.file?.filename ?? null;
   const [stored, setStored] = useState<StoredFile | null>(null);
   const [progress, setProgress] = useState<UploadProgress | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -563,6 +568,16 @@ export function CheckInDialog({
   const accept = (files: File[]): void => {
     const file = files[0];
     if (file === undefined) {
+      return;
+    }
+    if (
+      expected !== null &&
+      file.name.trim().toLocaleLowerCase('en') !== expected.trim().toLocaleLowerCase('en')
+    ) {
+      // Refused before uploading anything: the server refuses it too, but a wrong file should not
+      // be sent at all.
+      setStored(null);
+      setProblem(translate('revisions.checkIn.wrongName', { expected, chosen: file.name }));
       return;
     }
     const rejection = localRejectionFor(file);
@@ -591,19 +606,33 @@ export function CheckInDialog({
         detail: translate('revisions.checkIn.fileMissing'),
       });
     }
-    return checkInDocument(document.id, {
+    const changeNote = text(data, 'changeNote');
+    const keepCheckedOut = flag(data, 'keepCheckedOut');
+    const checkedIn = await checkInDocument(document.id, {
       fileObjectId: stored.fileObjectId,
       filename: stored.filename,
-      changeNote: text(data, 'changeNote'),
-      keepCheckedOut: flag(data, 'keepCheckedOut'),
+      changeNote,
+      keepCheckedOut,
     });
+    if (!checkedIn.ok || keepCheckedOut) {
+      return checkedIn;
+    }
+    // Checking in finishes the change, so it goes for approval straight away (owner decision,
+    // 19 Dec 2026). A type with no workflow, or a refusal here, leaves the new version as a draft
+    // with its own Submit button, so nothing checked in is lost.
+    await submitForApproval(document.id, { comment: changeNote });
+    return checkedIn;
   };
 
   return (
     <FormDialog
       open
       title={translate('revisions.actions.checkIn')}
-      description={translate('revisions.checkIn.description')}
+      description={
+        expected === null
+          ? translate('revisions.checkIn.description')
+          : translate('revisions.checkIn.descriptionNamed', { name: expected })
+      }
       submitLabel={translate('revisions.actions.checkIn')}
       onClose={onClose}
       onSubmit={submit}
