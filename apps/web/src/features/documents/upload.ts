@@ -20,12 +20,7 @@ import { completeUpload, findDuplicates, requestUploadTarget } from './actions';
  */
 
 export type UploadPhase =
-  | 'reading'
-  | 'requesting'
-  | 'transferring'
-  | 'completing'
-  | 'stored'
-  | 'failed';
+  'reading' | 'requesting' | 'transferring' | 'completing' | 'stored' | 'failed';
 
 export interface UploadProgress {
   readonly phase: UploadPhase;

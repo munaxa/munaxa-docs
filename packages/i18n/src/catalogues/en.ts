@@ -973,7 +973,8 @@ export const en = {
       views: 'Views',
       favorites: 'Favourites',
       recent: 'Recently opened',
-      noLibraries: 'There are no libraries you can open yet. An administrator sets them up and gives access.',
+      noLibraries:
+        'There are no libraries you can open yet. An administrator sets them up and gives access.',
       /**
        * What the rail is holding, against what the library has — Slice 7.
        *

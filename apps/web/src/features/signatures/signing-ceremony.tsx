@@ -82,12 +82,7 @@ function fieldValue(data: FormData, name: string): string {
  */
 
 export type CeremonyStage =
-  | 'loadingStatement'
-  | 'statementReady'
-  | 'confirming'
-  | 'signing'
-  | 'success'
-  | 'error';
+  'loadingStatement' | 'statementReady' | 'confirming' | 'signing' | 'success' | 'error';
 
 /**
  * Which of the three steps the signer is on.
