@@ -165,7 +165,7 @@ export class DefaultStorageService implements StorageService {
               headers: {},
               expiresAt: this.expiry(),
               parts: null,
-              alreadyStored: { fileObjectId: existing.id },
+              alreadyStored: { fileObjectId: existing.id, scanStatus: existing.scanStatus },
             },
             change: this.uploaded(existing.id, AdministrativeOperation.CREATED, {
               filename,

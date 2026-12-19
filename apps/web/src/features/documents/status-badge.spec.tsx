@@ -5,7 +5,12 @@ import { ALL_DOCUMENT_STATUSES, DocumentStatus } from '@edms/domain';
 import { en } from '@edms/i18n';
 
 import { renderWithProviders } from '../../test/a11y';
-import { DocumentStatusBadge, statusPresentation } from './status-badge';
+import {
+  DocumentStateBadge,
+  DocumentStatusBadge,
+  isChangeOnPublished,
+  statusPresentation,
+} from './status-badge';
 
 /**
  * The status system — Phase 7.
@@ -58,5 +63,29 @@ describe('the document status badge', () => {
     // throwing, or guessing a tone, is not.
     const container = renderWithProviders(<DocumentStatusBadge status="SOMETHING_ELSE" />);
     expect(container.textContent).toContain('SOMETHING_ELSE');
+  });
+});
+
+/** 19 Dec 2026 walkthrough, M-6: a revision in progress does not hide the one in force. */
+describe('the document state in a list', () => {
+  it('says Published, with the new version beside it, while a change is under way', () => {
+    renderWithProviders(
+      <DocumentStateBadge status={DocumentStatus.UNDER_REVIEW} publishedLabel="2" />,
+    );
+    expect(screen.getByText(en.documents.status.PUBLISHED)).toBeTruthy();
+    expect(screen.getByText(`New version: ${en.documents.status.UNDER_REVIEW}`)).toBeTruthy();
+  });
+
+  it('keeps the plain status when nothing has been published yet', () => {
+    renderWithProviders(<DocumentStateBadge status={DocumentStatus.DRAFT} publishedLabel={null} />);
+    expect(screen.getByText(en.documents.status.DRAFT)).toBeTruthy();
+    expect(screen.queryByText(en.documents.status.PUBLISHED)).toBeNull();
+  });
+
+  it('only treats states that describe a coming revision as a change', () => {
+    expect(isChangeOnPublished(DocumentStatus.CHECKED_OUT, '1')).toBe(true);
+    expect(isChangeOnPublished(DocumentStatus.PUBLISHED, '1')).toBe(false);
+    expect(isChangeOnPublished(DocumentStatus.ARCHIVED, '1')).toBe(false);
+    expect(isChangeOnPublished(DocumentStatus.DELETED, '1')).toBe(false);
   });
 });

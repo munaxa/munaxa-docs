@@ -11,12 +11,20 @@ import type * as SessionCheck from '../../../../lib/session-check';
  * make it end a session the API still honours.
  */
 
-const { checkSession } = vi.hoisted(() => ({ checkSession: vi.fn() }));
+const { checkSession, refreshSession } = vi.hoisted(() => ({
+  checkSession: vi.fn(),
+  refreshSession: vi.fn(),
+}));
 
 vi.mock('server-only', () => ({}));
 vi.mock('../../../../lib/session-check', async (original) => ({
   ...(await original<typeof SessionCheck>()),
   checkSession,
+}));
+
+vi.mock('../../../../lib/session-refresh', () => ({
+  CLIENT_ADDRESS_HEADER: 'x-edms-client-address',
+  refreshSession,
 }));
 
 const { GET } = await import('./route');
@@ -37,6 +45,9 @@ function expired(response: Response): string[] {
 
 beforeEach(() => {
   checkSession.mockReset();
+  refreshSession.mockReset();
+  // A session that is really over cannot be refreshed either.
+  refreshSession.mockResolvedValue(null);
 });
 
 describe('GET /login/session-ended', () => {
@@ -56,6 +67,27 @@ describe('GET /login/session-ended', () => {
       expect(line).toMatch(/HttpOnly/i);
     }
     expect(response.headers.get('cache-control')).toBe('no-store');
+  });
+
+  it('renews instead of signing out when only the access token was refused (a role changed)', async () => {
+    checkSession.mockResolvedValue({ state: 'REJECTED' });
+    refreshSession.mockResolvedValue({
+      accessToken: 'fresh',
+      accessTokenExpiresAt: '2099-01-01T00:00:00.000Z',
+      refreshToken: 'rotated',
+      refreshTokenExpiresAt: '2099-02-01T00:00:00.000Z',
+    });
+
+    const response = await GET(request('?next=%2Fdocuments', 'stale'));
+
+    expect(refreshSession).toHaveBeenCalledWith(
+      expect.objectContaining({ refreshToken: 'refresh' }),
+    );
+    expect(response.headers.get('location')).toBe('/documents');
+    expect(expired(response)).toEqual([]);
+    const set = response.headers.getSetCookie().join('\n');
+    expect(set).toMatch(/edms_at=fresh/);
+    expect(set).toMatch(/edms_rt=rotated/);
   });
 
   it('clears nothing when the API did not answer', async () => {

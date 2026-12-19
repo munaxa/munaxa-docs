@@ -104,7 +104,8 @@ export default async function DocumentsPage({
    * Without the libraries there is no workspace to draw, and a thrown read is the honest answer —
    * the error boundary rather than a page pretending the tenant has none.
    */
-  const libraries = await adminOptions<Library>('/admin/libraries', 'name');
+  // Only the libraries this person can open: a closed one is not named in the rail (19 Dec 2026).
+  const libraries = await adminOptions<Library>('/admin/libraries', 'name', { openable: 'true' });
 
   /**
    * Back where the reader left off — asked for 26 Nov 2026.

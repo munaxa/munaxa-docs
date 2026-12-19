@@ -26,6 +26,7 @@ import {
 } from './actions';
 import { DecisionDialog } from './decision-dialog';
 import { ReopenDialog } from './reopen-dialog';
+import { useDates } from '../../lib/dates';
 
 /**
  * A document's approval, on the document's own page.
@@ -385,6 +386,7 @@ function InstanceTimeline({
   readonly onDecide: (taskId: string, decision: TaskDecisionKey) => void;
 }): ReactNode {
   const translate = useTranslate();
+  const dates = useDates();
 
   return (
     /*
@@ -408,13 +410,13 @@ function InstanceTimeline({
         </span>
         <span>
           {translate('approvals.startedBy', {
-            date: new Date(instance.startedAt).toLocaleString(),
+            date: dates.dateTime(instance.startedAt),
           })}
         </span>
         {instance.endedAt !== null && (
           <span>
             {translate('approvals.endedAt', {
-              date: new Date(instance.endedAt).toLocaleString(),
+              date: dates.dateTime(instance.endedAt),
             })}
           </span>
         )}
@@ -442,7 +444,7 @@ function InstanceTimeline({
               <span className="opacity-70">
                 {translate('approvals.decidedBy', {
                   name: comment.authorName ?? '',
-                  date: new Date(comment.createdAt).toLocaleString(),
+                  date: dates.dateTime(comment.createdAt),
                 })}
               </span>
               <span>{comment.body}</span>
@@ -478,6 +480,7 @@ function StageRow({
   readonly onDecide: (taskId: string, decision: TaskDecisionKey) => void;
 }): ReactNode {
   const translate = useTranslate();
+  const dates = useDates();
 
   return (
     <div className="flex flex-col gap-2">
@@ -499,7 +502,7 @@ function StageRow({
         )}
         {stage.dueAt !== null && (
           <span className="text-sm opacity-70">
-            {translate('approvals.due', { date: new Date(stage.dueAt).toLocaleDateString() })}
+            {translate('approvals.due', { date: dates.date(stage.dueAt) })}
           </span>
         )}
       </div>
@@ -517,7 +520,7 @@ function StageRow({
               <span className="opacity-70">
                 {translate('approvals.decidedBy', {
                   name: task.decidedByName ?? '',
-                  date: new Date(task.decidedAt).toLocaleString(),
+                  date: dates.dateTime(task.decidedAt),
                 })}
               </span>
             )}

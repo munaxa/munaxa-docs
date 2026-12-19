@@ -72,6 +72,8 @@ export const completeUploadSchema = z.object({
   parts: z.array(uploadPartSchema).max(10_000).default([]),
 });
 
+export const scanStatusSchema = z.enum(['PENDING', 'CLEAN', 'INFECTED', 'FAILED', 'SKIPPED']);
+
 export const uploadTargetSchema = z.object({
   uploadSessionId: uuidSchema,
   /** Empty when `alreadyStored` is set: there is nothing to transfer. */
@@ -84,10 +86,18 @@ export const uploadTargetSchema = z.object({
     .array(z.object({ partNumber: z.number().int().min(1), url: z.string().url() }))
     .nullable(),
   /** The tenant already holds these bytes. Skip the transfer and complete immediately. */
-  alreadyStored: z.object({ fileObjectId: uuidSchema }).nullable(),
+  alreadyStored: z
+    .object({
+      fileObjectId: uuidSchema,
+      /**
+       * The stored copy's malware verdict, after the re-check a re-upload triggers — 19 Dec 2026.
+       * The client used to assume CLEAN, so a copy stored while the scanner was off looked filed
+       * until the create refused it with a message about a check that was not running.
+       */
+      scanStatus: scanStatusSchema,
+    })
+    .nullable(),
 });
-
-export const scanStatusSchema = z.enum(['PENDING', 'CLEAN', 'INFECTED', 'FAILED', 'SKIPPED']);
 
 export const completedUploadSchema = z.object({
   fileObjectId: uuidSchema,

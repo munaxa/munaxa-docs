@@ -47,6 +47,7 @@ import {
   saveQuietHours,
 } from './actions';
 import { labelKeyFor } from './type-labels';
+import { useDates } from '../../lib/dates';
 
 /**
  * The notification centre — 16 §2's `notifications/`, and the screen the brief asks for.
@@ -80,6 +81,7 @@ export function NotificationsScreen({
   readonly quietHours: QuietHours | null;
 }): ReactNode {
   const translate = useTranslate();
+  const dates = useDates();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -232,10 +234,7 @@ export function NotificationsScreen({
                       <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
                         <span>{translate(labelKeyFor(notification.typeKey))}</span>
                         <time dateTime={notification.createdAt}>
-                          {new Date(notification.createdAt).toLocaleString(undefined, {
-                            dateStyle: 'medium',
-                            timeStyle: 'short',
-                          })}
+                          {dates.dateTime(notification.createdAt)}
                         </time>
                       </div>
 

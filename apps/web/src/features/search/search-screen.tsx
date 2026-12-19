@@ -35,6 +35,7 @@ import { WorkspacePage } from '../../components/workspace-page';
 import { DocumentStatusBadge } from '../documents/status-badge';
 import { FormDialog } from '../admin-shared';
 import { continueSearch, createSavedSearch, deleteSavedSearch } from './actions';
+import { useDates } from '../../lib/dates';
 
 /**
  * The search screen: query bar, facet rail, results, keyset "load more", saved searches.
@@ -589,6 +590,7 @@ function ResultCard({
   readonly typeLabels: Readonly<Record<string, string>>;
 }): ReactNode {
   const translate = useTranslate();
+  const dates = useDates();
   const title = hit.highlights.title?.[0];
   const typeLabel = typeLabels[hit.documentTypeId];
 
@@ -638,7 +640,7 @@ function ResultCard({
           )}
           {hit.revisionLabel !== null && <span className="shrink-0">{hit.revisionLabel}</span>}
           <time dateTime={hit.updatedAt} className="shrink-0 tabular-nums">
-            {new Date(hit.updatedAt).toLocaleDateString()}
+            {dates.date(hit.updatedAt)}
           </time>
           {hit.contentPending && <Badge tone="muted">{translate('search.contentPending')}</Badge>}
           {!hit.contentPending && hit.bodySource === null && (

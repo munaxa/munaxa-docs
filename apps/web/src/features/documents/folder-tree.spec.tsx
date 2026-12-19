@@ -130,7 +130,7 @@ describe('the rail', () => {
 
   it('says so when there is no library at all', () => {
     rail({ libraries: [], selectedLibraryId: null });
-    expect(screen.getByText('No libraries have been set up yet.')).toBeTruthy();
+    expect(screen.getByText(/no libraries you can open yet/)).toBeTruthy();
     expect(screen.queryByRole('tree')).toBeNull();
     expect(screen.getByRole('region', { name: 'Views' })).toBeTruthy();
   });

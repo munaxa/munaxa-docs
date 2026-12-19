@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { headers } from 'next/headers';
+
 import type { PermissionKey } from '@edms/domain';
 import { DomainError, ErrorCode } from '@edms/domain';
 
@@ -91,4 +93,22 @@ export function sessionEndedPath(next?: string | null): string {
   return destination === HOME_DESTINATION
     ? '/login/session-ended'
     : `/login/session-ended?next=${encodeURIComponent(destination)}`;
+}
+
+/**
+ * The header the middleware puts the requested path in, so a page that learns its session was
+ * refused can send the person back to *that* page once it is renewed — 19 Dec 2026 (M-8).
+ */
+export const REQUEST_PATH_HEADER = 'x-edms-request-path';
+
+/** `sessionEndedPath` for the page being rendered right now. */
+export async function sessionEndedHere(): Promise<string> {
+  // Outside a request (a unit test, a script) there is no page to return to: Home, as before.
+  let here: string | null = null;
+  try {
+    here = (await headers()).get(REQUEST_PATH_HEADER);
+  } catch {
+    here = null;
+  }
+  return sessionEndedPath(here);
 }

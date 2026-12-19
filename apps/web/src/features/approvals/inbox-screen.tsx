@@ -13,6 +13,7 @@ import { ApprovalTaskState, TaskDecision, type TaskDecisionKey } from '@edms/dom
 import { useTranslate } from '../../app/providers';
 import { askedBecause } from './asked-because';
 import { DecisionDialog } from './decision-dialog';
+import { useDates } from '../../lib/dates';
 
 /**
  * What needs this person's decision.
@@ -38,6 +39,7 @@ export function ApprovalInboxScreen({
   readonly decided: boolean;
 }): ReactNode {
   const translate = useTranslate();
+  const dates = useDates();
   const router = useRouter();
   const [deciding, setDeciding] = useState<{ taskId: string; decision: TaskDecisionKey } | null>(
     null,
@@ -106,7 +108,7 @@ export function ApprovalInboxScreen({
                   {row.dueAt === null
                     ? translate('approvals.noDeadline')
                     : translate('approvals.due', {
-                        date: new Date(row.dueAt).toLocaleDateString(),
+                        date: dates.date(row.dueAt),
                       })}
                 </span>
                 {/* Why this person, and not somebody else. The engine records the resolver that

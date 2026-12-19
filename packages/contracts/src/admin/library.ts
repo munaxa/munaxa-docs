@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { LIBRARY_OWNER_SCOPES, type ScopeTypeKey } from '@edms/domain';
 
 import { uuidSchema } from '../common/identifiers';
-import { adminListQuerySchema } from '../common/query';
+import { adminListQuerySchema, queryFlagSchema } from '../common/query';
 import { administered, codeSchema, descriptionSchema, nameSchema } from './record';
 
 /**
@@ -93,6 +93,12 @@ export const libraryListQuerySchema = adminListQuerySchema([
 ]).extend({
   ownerScopeType: libraryOwnerScopeSchema.optional(),
   ownerScopeId: uuidSchema.optional(),
+  /**
+   * Only the libraries the caller can open — 19 Dec 2026 walkthrough. The workspace rail asks for
+   * this, so a library closed to the reader no longer shows by name and opens onto nothing. The
+   * administration screens leave it off and keep seeing every library.
+   */
+  openable: queryFlagSchema.optional(),
 });
 
 export type CreateLibraryBody = z.infer<typeof createLibrarySchema>;

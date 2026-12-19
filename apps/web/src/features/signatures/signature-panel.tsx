@@ -12,6 +12,7 @@ import { useSession, useTranslate } from '../../app/providers';
 import { FormDialog, TextAreaField, text } from '../admin-shared';
 import { fetchSignatures, verifySignature, withdrawSignature } from './actions';
 import { SigningCeremony } from './signing-ceremony';
+import { useDates } from '../../lib/dates';
 
 /**
  * Who has put their name to this document, and what that is worth — Phase 6.6.
@@ -197,6 +198,7 @@ function SignatureEntry({
   readonly onWithdraw: () => void;
 }): ReactNode {
   const translate = useTranslate();
+  const dates = useDates();
   const [verification, setVerification] = useState<SignatureVerification | null>(null);
   const [checking, setChecking] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -236,7 +238,7 @@ function SignatureEntry({
       </div>
 
       <p className="mt-1 text-sm opacity-70">
-        {new Date(signature.signedAt).toLocaleString()} · {translate('revisions.title')}{' '}
+        {dates.dateTime(signature.signedAt)} · {translate('revisions.title')}{' '}
         {signature.revisionLabel}
       </p>
       {signature.statement !== null && <p className="mt-1 text-sm">{signature.statement}</p>}

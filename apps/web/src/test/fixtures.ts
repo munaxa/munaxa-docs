@@ -52,6 +52,7 @@ export function documentSummary(overrides: Partial<DocumentSummary> = {}): Docum
     isFavorite: false,
     file: null,
     liveLock: null,
+    publishedLabel: null,
     ...overrides,
   };
 }

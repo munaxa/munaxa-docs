@@ -237,7 +237,11 @@ export class ContentNotScannedError extends DomainError {
       ErrorCode.CONTENT_NOT_SCANNED,
       status === 'PENDING'
         ? 'This file is still being checked for malware. Try again shortly.'
-        : 'This file did not pass the malware check and cannot be opened.',
+        : status === 'FAILED' || status === 'SKIPPED'
+          ? // 19 Dec 2026 (M-7): not "still being checked" — nothing is checking it. Uploading the
+            // same file again re-checks it once the scanner is back.
+            'This file has not been checked for malware because the scanner was unavailable. Upload it again in a few minutes to have it checked.'
+          : 'This file did not pass the malware check and cannot be opened.',
       { scanStatus: status },
     );
   }

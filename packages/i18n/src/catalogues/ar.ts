@@ -950,7 +950,7 @@ export const ar: Catalogue = {
       views: 'العروض',
       favorites: 'المفضلة',
       recent: 'فُتحت مؤخرًا',
-      noLibraries: 'لم يتم إعداد أي مكتبة بعد.',
+      noLibraries: 'لا توجد مكتبات يمكنك فتحها بعد. يُنشئها المسؤول ويمنح صلاحية الوصول إليها.',
       /**
        * The noun forms are `documents.count.folders` above, unchanged, inside a frame that needs no
        * verb agreement — so the dual still reads `مجلدين` and still carries no numeral, which is
@@ -977,6 +977,7 @@ export const ar: Catalogue = {
       emptyHint: 'ستظهر هنا الوثائق التي يمكنك رؤيتها في هذا المجلد.',
       emptyHintUpload: 'اختر «رفع وثيقة» لإضافة أول وثيقة.',
       includeSubfolders: 'تضمين المجلدات الفرعية',
+      changeInProgress: 'النسخة الجديدة: {state}',
     },
     glance: {
       label: 'تفاصيل الوثيقة',
@@ -1135,6 +1136,8 @@ export const ar: Catalogue = {
       }),
       blockedByDuplicates: 'أكّد التكرارات أعلاه قبل الحفظ.',
       unscanned: 'بعض هذه الملفات لم تجتز فحص البرمجيات الخبيثة بعد ولا يمكن حفظها حتى تجتازه.',
+      unchecked:
+        'تعذّر فحص بعض هذه الملفات من البرمجيات الخبيثة لأن أداة الفحص لم تكن متاحة. أزلها وارفعها من جديد بعد بضع دقائق.',
       rejected: {
         type: 'هذا النوع من الملفات غير مقبول.',
         empty: 'هذا الملف فارغ.',
@@ -1221,6 +1224,7 @@ export const ar: Catalogue = {
     createdLine: 'بواسطة {name} في {date}',
     publishedLine: 'نُشرت {date}',
     effectiveLine: 'سارية من {from} إلى {to}',
+    effectiveFromLine: 'سارية من {from}',
     checkIn: {
       description:
         'يصبح المحتوى الجديد المراجعة التالية كمسودة. تبقى المراجعة المنشورة سارية حتى تُعتمد الجديدة وتُنشر.',
@@ -1958,7 +1962,7 @@ export const ar: Catalogue = {
     QUOTA_EXCEEDED: 'مساحة التخزين المخصصة لك ممتلئة.',
     RATE_LIMITED: 'عدد كبير من الطلبات. انتظر قليلًا ثم حاول مجددًا.',
     UNSUPPORTED_CONTENT: 'نوع الملف غير مقبول.',
-    CONTENT_NOT_SCANNED: 'ما زال يجري فحص هذا الملف للتأكد من خلوه من البرمجيات الخبيثة.',
+    CONTENT_NOT_SCANNED: 'لم يجتز هذا الملف فحص البرمجيات الخبيثة، لذا لا يمكن استخدامه بعد.',
     TENANT_READ_ONLY: 'مؤسستك في وضع القراءة فقط حاليًا.',
     /**
      * ADR-0026. NOT YET REVIEWED BY A NATIVE SPEAKER: written to match `TENANT_READ_ONLY` above in

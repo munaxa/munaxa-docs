@@ -266,7 +266,10 @@ export interface IssuedUploadTarget {
    * free — the document use case gets the existing blob's identity and can say which documents
    * already reference it.
    */
-  readonly alreadyStored: { readonly fileObjectId: string } | null;
+  readonly alreadyStored: {
+    readonly fileObjectId: string;
+    readonly scanStatus: ScanStatusKey;
+  } | null;
 }
 
 export interface CompletedUpload {

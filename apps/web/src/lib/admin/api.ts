@@ -9,7 +9,7 @@ import type { PermissionKey } from '@edms/domain';
 
 import { apiFetch } from '../api-client';
 import { currentSession } from '../session';
-import { SESSION_CHECK_TIMEOUT_MS, isRejection, sessionEndedPath } from '../session-check';
+import { SESSION_CHECK_TIMEOUT_MS, isRejection, sessionEndedHere } from '../session-check';
 import { type ActionResult, succeeded, toActionResult } from './action-result';
 import { type ListState, listQueryString } from './list-state';
 
@@ -77,7 +77,7 @@ const currentMe = cache(
       return { userId: me.userId ?? null, permissions: me.permissions };
     } catch (error) {
       if (isRejection(error)) {
-        redirect(sessionEndedPath() as Route);
+        redirect((await sessionEndedHere()) as Route);
       }
       // Anything else — the API down, a gateway in the way — is not a permission decision. Reporting
       // no permissions would render every screen as an empty shell, which reads as "you lost access".
@@ -158,7 +158,7 @@ export async function adminRead<TResult>(path: string): Promise<ActionResult<TRe
     );
   } catch (error) {
     if (isRejection(error)) {
-      redirect(sessionEndedPath() as Route);
+      redirect((await sessionEndedHere()) as Route);
     }
     return toActionResult<TResult>(error);
   }
@@ -230,7 +230,7 @@ export async function adminWrite<TResult = void>(
     return succeeded(result);
   } catch (error) {
     if (isRejection(error)) {
-      redirect(sessionEndedPath() as Route);
+      redirect((await sessionEndedHere()) as Route);
     }
     return toActionResult<TResult>(error);
   }

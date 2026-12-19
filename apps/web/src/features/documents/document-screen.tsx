@@ -37,7 +37,7 @@ import {
   optionalText,
   text,
 } from '../admin-shared';
-import { DocumentStatusBadge } from './status-badge';
+import { DocumentStateBadge } from './status-badge';
 import {
   archiveDocument,
   assignDocumentNumber,
@@ -373,7 +373,14 @@ export function DocumentScreen({
       }
       description={
         <span className="flex flex-wrap items-center gap-2">
-          <DocumentStatusBadge status={document.status} />
+          <DocumentStateBadge
+            status={document.status}
+            publishedLabel={
+              document.currentRevision?.status === 'PUBLISHED'
+                ? document.currentRevision.label
+                : null
+            }
+          />
           <Badge tone="muted">{document.documentTypeName}</Badge>
           <Badge tone="muted">{document.confidentialityName}</Badge>
           {document.origin === 'SCAN' && (

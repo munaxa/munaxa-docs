@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { Providers } from '../../app/providers';
 import { administratorDashboard, documentSummary, userDashboard } from '../../test/fixtures';
 import { DashboardScreen } from './dashboard-screen';
+import { formatDate } from '../../lib/dates';
 
 /**
  * The recent-document row — Phase 7.6B.
@@ -54,7 +55,7 @@ describe('dashboard recent documents', () => {
   it('dates the document from updatedAt rather than inventing one', () => {
     renderDashboard();
 
-    const expected = new Date(documentSummary().updatedAt).toLocaleDateString('en');
+    const expected = formatDate(documentSummary().updatedAt, 'en');
     expect(screen.getAllByText(expected).length).toBeGreaterThan(0);
   });
 

@@ -543,7 +543,11 @@ describe('uploading content', () => {
         checksumSha256: digest,
       }),
     );
-    expect(target.alreadyStored).toEqual({ fileObjectId });
+    // With the stored copy's own verdict, so the client never assumes one (19 Dec 2026, M-7).
+    expect(target.alreadyStored?.fileObjectId).toBe(fileObjectId);
+    expect(['PENDING', 'CLEAN', 'INFECTED', 'FAILED', 'SKIPPED']).toContain(
+      target.alreadyStored?.scanStatus,
+    );
     expect(target.url).toBe('');
   });
 });

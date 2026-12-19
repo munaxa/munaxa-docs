@@ -33,7 +33,7 @@ import { FolderTree } from './folder-tree';
 import { FilterChip, type FilterChoice } from './filter-chip';
 import { folderTrail } from './folder-trail';
 import { CheckInDialog } from '../revisions/revision-panel';
-import { DocumentStatusBadge } from './status-badge';
+import { DocumentStateBadge } from './status-badge';
 import { type DocumentTypeChoice, UploadDialog } from './upload-dialog';
 
 /**
@@ -477,31 +477,35 @@ export function LibraryScreen({
                 )}
               </span>
               <span className="text-muted-foreground truncate text-[11.5px]">{second}</span>
+              {/* Under the title rather than beside it: beside it, the badge and the button took
+                  the title's room and a checked-out row read "W…" (19 Dec 2026). */}
+              <span className="flex flex-wrap items-center gap-1.5 empty:hidden">
+                <LockBadge lock={lockOf(row)} me={me} status={row.status} />
+                {mineToCheckIn(row) && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="shrink-0"
+                    aria-label={translate('revisions.lock.checkInRow', { title: row.title })}
+                    // The row's own click shows it in the panel; this button is a different act.
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setCheckingIn(row.id);
+                    }}
+                    onDoubleClick={(event) => {
+                      event.stopPropagation();
+                    }}
+                    onKeyDown={(event) => {
+                      event.stopPropagation();
+                    }}
+                  >
+                    <Upload className="size-3.5" aria-hidden />
+                    {translate('revisions.actions.checkIn')}
+                  </Button>
+                )}
+              </span>
             </div>
-            <LockBadge lock={lockOf(row)} me={me} status={row.status} />
-            {mineToCheckIn(row) && (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="shrink-0"
-                aria-label={translate('revisions.lock.checkInRow', { title: row.title })}
-                // The row's own click shows it in the panel; this button is a different act.
-                onClick={(event) => {
-                  event.stopPropagation();
-                  setCheckingIn(row.id);
-                }}
-                onDoubleClick={(event) => {
-                  event.stopPropagation();
-                }}
-                onKeyDown={(event) => {
-                  event.stopPropagation();
-                }}
-              >
-                <Upload className="size-3.5" aria-hidden />
-                {translate('revisions.actions.checkIn')}
-              </Button>
-            )}
           </div>
         );
       },
@@ -527,7 +531,7 @@ export function LibraryScreen({
       // One status system, shared with search, the record page and the recycle bin — every state its
       // own tone *and* its own mark, because five tones cannot distinguish thirteen states and colour
       // alone would not be readable anyway.
-      cell: (row) => <DocumentStatusBadge status={row.status} />,
+      cell: (row) => <DocumentStateBadge status={row.status} publishedLabel={row.publishedLabel} />,
       sortable: true,
       value: (row) => row.status,
       width: 168,
