@@ -24,6 +24,23 @@ function texts(out: readonly DrawingPrimitive[]) {
 }
 
 describe('flattenDrawing', () => {
+  it('closes an LWPOLYLINE on LibreDWG flag 512, not on bit 1', () => {
+    const square = [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 10 },
+      { x: 0, y: 10 },
+    ];
+    const closed = paths(
+      flattenDrawing(source([{ type: 'LWPOLYLINE', layer: '0', flag: 512, vertices: square }])),
+    );
+    const open = paths(
+      flattenDrawing(source([{ type: 'LWPOLYLINE', layer: '0', flag: 1, vertices: square }])),
+    );
+    expect(closed[0]).toMatchObject({ closed: true });
+    expect(open[0]).toMatchObject({ closed: false });
+  });
+
   it('draws a line as a two-point path', () => {
     const out = flattenDrawing(
       source([{ type: 'LINE', layer: '0', startPoint: { x: 0, y: 0 }, endPoint: { x: 10, y: 5 } }]),

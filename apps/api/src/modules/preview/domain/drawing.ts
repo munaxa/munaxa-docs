@@ -182,7 +182,10 @@ function drawEntity(context: Context, entity: DrawingEntity, m: Matrix, depth: n
           bulge: number((vertex as Record<string, unknown>)['bulge']),
         }))
         .filter((vertex): vertex is { at: DrawingPoint; bulge: number } => vertex.at !== null);
-      const closed = (number(entity['flag']) & 1) === 1;
+      // LibreDWG keeps each entity's own flag bits: on an LWPOLYLINE "closed" is 512 (bit 1 there
+      // only says an extrusion is stored); on an old-style POLYLINE it is bit 1, as in DXF.
+      const closedBit = entity.type === 'LWPOLYLINE' ? 512 : 1;
+      const closed = (number(entity['flag']) & closedBit) === closedBit;
       path(
         context,
         entity.type === 'LWPOLYLINE' ? local : m,
