@@ -493,7 +493,7 @@ $SKPOLY
   9
 $TDCREATE
  40
-2461394.4381712964
+2461394.47943287
   9
 $TDUCREATE
  40
@@ -501,7 +501,7 @@ $TDUCREATE
   9
 $TDUPDATE
  40
-2461394.4381712964
+2461394.47943287
   9
 $TDUUPDATE
  40
@@ -553,7 +553,7 @@ $SPLINESEGS
   9
 $HANDSEED
   5
-B1
+B2
   9
 $SURFTAB1
  70
@@ -933,11 +933,11 @@ $PSTYLEMODE
   9
 $FINGERPRINTGUID
   2
-{562B73C8-980F-4797-8EDF-FEA31877D05F}
+{A2DB4571-B3A3-4236-8741-09DB909C9A46}
   9
 $VERSIONGUID
   2
-{5430E02A-583A-42D2-9042-088009C13C42}
+{80641D8D-AA15-46D5-8876-0AA48C0C34D6}
   9
 $EXTNAMES
 290
@@ -1327,9 +1327,9 @@ ISM
   0
 CLASS
   1
-ACDBPLACEHOLDER
+LAYOUT
   2
-AcDbPlaceHolder
+AcDbLayout
   3
 ObjectDBX Classes
  90
@@ -1343,9 +1343,9 @@ ObjectDBX Classes
   0
 CLASS
   1
-LAYOUT
+ACDBPLACEHOLDER
   2
-AcDbLayout
+AcDbPlaceHolder
   3
 ObjectDBX Classes
  90
@@ -1377,7 +1377,7 @@ AcDbSymbolTable
   0
 VPORT
   5
-AD
+AE
 330
 8
 100
@@ -2257,7 +2257,7 @@ LAYER
 100
 AcDbSymbolTable
  70
-7
+6
   0
 LAYER
   5
@@ -2398,32 +2398,6 @@ MUNAXA-DOCS-VARIABLES
 5
   6
 Continuous
-370
--3
-390
-13
-347
-21
-  0
-LAYER
-  5
-8E
-330
-1
-100
-AcDbSymbolTableRecord
-100
-AcDbLayerTableRecord
-  2
-MUNAXA-DOCS-HINT
- 70
-0
- 62
-8
-  6
-Continuous
-290
-0
 370
 -3
 390
@@ -3175,7 +3149,7 @@ LiberationMono-Italic.ttf
   0
 STYLE
   5
-8F
+8E
 330
 5
 100
@@ -3259,7 +3233,7 @@ ACAD
   0
 APPID
   5
-AE
+AF
 330
 3
 100
@@ -3273,7 +3247,7 @@ HATCHBACKGROUNDCOLOR
   0
 APPID
   5
-AF
+B0
 330
 3
 100
@@ -5385,7 +5359,7 @@ ENTITIES
   0
 LWPOLYLINE
   5
-90
+8F
 330
 17
 100
@@ -5419,7 +5393,7 @@ AcDbPolyline
   0
 LWPOLYLINE
   5
-91
+90
 330
 17
 100
@@ -5451,7 +5425,7 @@ AcDbPolyline
   0
 LINE
   5
-92
+91
 330
 17
 100
@@ -5475,13 +5449,47 @@ AcDbLine
   0
 TEXT
   5
+92
+330
+17
+100
+AcDbEntity
+  8
+MUNAXA-DOCS-VARIABLES
+100
+AcDbText
+ 10
+24.0
+ 20
+16.0
+ 30
+0.0
+ 40
+3.0
+  1
+Doc. No.: {{DocNo}}
+  7
+MUNAXA
+ 11
+24.0
+ 21
+16.0
+ 31
+0.0
+100
+AcDbText
+ 73
+2
+  0
+TEXT
+  5
 93
 330
 17
 100
 AcDbEntity
   8
-MUNAXA-DOCS-HINT
+MUNAXA-DOCS-VARIABLES
 100
 AcDbText
  10
@@ -5493,7 +5501,7 @@ AcDbText
  40
 2.2
   1
-Keep clear: Munaxa Docs prints the document number, revision and page here
+Controlled copy from Munaxa Docs
   7
 MUNAXA
  72
@@ -5509,9 +5517,45 @@ AcDbText
  73
 2
   0
-LWPOLYLINE
+TEXT
   5
 94
+330
+17
+100
+AcDbEntity
+  8
+MUNAXA-DOCS-VARIABLES
+100
+AcDbText
+ 10
+406.0
+ 20
+16.0
+ 30
+0.0
+ 40
+2.5
+  1
+Approved: {{ApprovedDate}}
+  7
+MUNAXA
+ 72
+2
+ 11
+406.0
+ 21
+16.0
+ 31
+0.0
+100
+AcDbText
+ 73
+2
+  0
+LWPOLYLINE
+  5
+95
 330
 17
 100
@@ -5543,30 +5587,6 @@ AcDbPolyline
   0
 LINE
   5
-95
-330
-17
-100
-AcDbEntity
-  8
-TITLE-BLOCK
-100
-AcDbLine
- 10
-230.0
- 20
-32.0
- 30
-0.0
- 11
-410.0
- 21
-32.0
- 31
-0.0
-  0
-LINE
-  5
 96
 330
 17
@@ -5579,13 +5599,13 @@ AcDbLine
  10
 230.0
  20
-42.0
+32.0
  30
 0.0
  11
 410.0
  21
-42.0
+32.0
  31
 0.0
   0
@@ -5603,6 +5623,30 @@ AcDbLine
  10
 230.0
  20
+42.0
+ 30
+0.0
+ 11
+410.0
+ 21
+42.0
+ 31
+0.0
+  0
+LINE
+  5
+98
+330
+17
+100
+AcDbEntity
+  8
+TITLE-BLOCK
+100
+AcDbLine
+ 10
+230.0
+ 20
 52.0
  30
 0.0
@@ -5615,7 +5659,7 @@ AcDbLine
   0
 LINE
   5
-98
+99
 330
 17
 100
@@ -5639,30 +5683,6 @@ AcDbLine
   0
 LINE
   5
-99
-330
-17
-100
-AcDbEntity
-  8
-TITLE-BLOCK
-100
-AcDbLine
- 10
-290.0
- 20
-22.0
- 30
-0.0
- 11
-290.0
- 21
-52.0
- 31
-0.0
-  0
-LINE
-  5
 9A
 330
 17
@@ -5673,6 +5693,30 @@ TITLE-BLOCK
 100
 AcDbLine
  10
+290.0
+ 20
+22.0
+ 30
+0.0
+ 11
+290.0
+ 21
+52.0
+ 31
+0.0
+  0
+LINE
+  5
+9B
+330
+17
+100
+AcDbEntity
+  8
+TITLE-BLOCK
+100
+AcDbLine
+ 10
 350.0
  20
 22.0
@@ -5687,7 +5731,7 @@ AcDbLine
   0
 LINE
   5
-9B
+9C
 330
 17
 100
@@ -5711,7 +5755,7 @@ AcDbLine
   0
 TEXT
   5
-9C
+9D
 330
 17
 100
@@ -5743,7 +5787,7 @@ AcDbText
   0
 TEXT
   5
-9D
+9E
 330
 17
 100
@@ -5775,7 +5819,7 @@ AcDbText
   0
 TEXT
   5
-9E
+9F
 330
 17
 100
@@ -5807,7 +5851,7 @@ AcDbText
   0
 TEXT
   5
-9F
+A0
 330
 17
 100
@@ -5839,7 +5883,7 @@ AcDbText
   0
 TEXT
   5
-A0
+A1
 330
 17
 100
@@ -5871,7 +5915,7 @@ AcDbText
   0
 TEXT
   5
-A1
+A2
 330
 17
 100
@@ -5903,7 +5947,7 @@ AcDbText
   0
 TEXT
   5
-A2
+A3
 330
 17
 100
@@ -5935,7 +5979,7 @@ AcDbText
   0
 TEXT
   5
-A3
+A4
 330
 17
 100
@@ -5967,7 +6011,7 @@ AcDbText
   0
 TEXT
   5
-A4
+A5
 330
 17
 100
@@ -5999,7 +6043,7 @@ AcDbText
   0
 TEXT
   5
-A5
+A6
 330
 17
 100
@@ -6031,7 +6075,7 @@ AcDbText
   0
 TEXT
   5
-A6
+A7
 330
 17
 100
@@ -6063,7 +6107,7 @@ AcDbText
   0
 TEXT
   5
-A7
+A8
 330
 17
 100
@@ -6095,7 +6139,7 @@ AcDbText
   0
 TEXT
   5
-A8
+A9
 330
 17
 100
@@ -6127,7 +6171,7 @@ AcDbText
   0
 TEXT
   5
-A9
+AA
 330
 17
 100
@@ -6159,7 +6203,7 @@ AcDbText
   0
 TEXT
   5
-AA
+AB
 330
 17
 100
@@ -6191,7 +6235,7 @@ AcDbText
   0
 TEXT
   5
-AB
+AC
 330
 17
 100
@@ -6223,7 +6267,7 @@ AcDbText
   0
 TEXT
   5
-AC
+AD
 330
 17
 100
@@ -7343,7 +7387,7 @@ CREATED_BY_EZDXF
   3
 WRITTEN_BY_EZDXF
 350
-B0
+B1
   0
 DICTIONARYVAR
   5
@@ -7355,7 +7399,7 @@ DictionaryVariables
 280
 0
   1
-1.4.5 @ 2026-12-19T10:30:58.399947+00:00
+1.4.5 @ 2026-12-19T11:30:23.625509+00:00
   0
 VISUALSTYLE
   5
@@ -13909,7 +13953,7 @@ strokes_ogs.tif
   0
 DICTIONARYVAR
   5
-B0
+B1
 330
 2D
 100
@@ -13917,7 +13961,7 @@ DictionaryVariables
 280
 0
   1
-1.4.5 @ 2026-12-19T10:30:58.405523+00:00
+1.4.5 @ 2026-12-19T11:30:23.629877+00:00
   0
 ENDSEC
   0

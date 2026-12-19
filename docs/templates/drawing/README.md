@@ -1,7 +1,7 @@
 # Drawing templates for Munaxa Docs
 
-Blank drawing sheets with a border, a title block, and a clear strip along the bottom for the
-Munaxa Docs controlled-copy footer.
+Blank drawing sheets with a border, a title block, and a strip along the bottom for the Munaxa Docs
+controlled-copy footer.
 
 | File | Sheet |
 | --- | --- |
@@ -29,9 +29,11 @@ they are plain text. The same variables work in Word, Excel and PowerPoint files
 
 ## The footer strip
 
-The bottom 12 mm inside the border is left empty. Munaxa Docs draws the controlled-copy footer
-(document number, revision, page) there on the PDF copy it serves. The grey hint in the strip is on
-a non-plotting layer (`MUNAXA-DOCS-HINT`), so it never prints.
+The bottom 12 mm inside the border holds the controlled-copy line, made of fields:
+`Doc. No.: {{DocNo}}`, `Controlled copy from Munaxa Docs` and `Approved: {{ApprovedDate}}`. On the
+approved copy, in the viewer and on Print, Docs fills them, so the drawing prints its number inside
+its own border. Because the drawing carries the fields, Docs adds no second footer below the sheet.
+A drawing that uses no field at all gets the standard footer band below the sheet instead.
 
 ## Regenerating
 

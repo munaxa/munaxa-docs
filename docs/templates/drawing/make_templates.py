@@ -1,12 +1,12 @@
 """Blank drawing templates for Munaxa Docs: a border, a title block that uses the Docs
-variables, and a clear strip along the bottom for the controlled-copy footer.
+fields, and a strip along the bottom holding the controlled-copy footer line.
 
 Run:  python3 make_templates.py  (needs `pip install ezdxf`). Writes DXF R2013 files, which
 AutoCAD, BricsCAD, DraftSight and LibreCAD open directly; in AutoCAD, Save As DWG once.
 
 When Docs serves the approved copy of a drawing, it fills {{DocNo}}, {{Number}},
-{{Revision}}, {{ApprovedDate}} and {{Title}} wherever they are typed, and draws the
-controlled-copy footer in the strip at the bottom.
+{{Revision}}, {{ApprovedDate}} and {{Title}} wherever they are typed, so the title block and the
+footer strip print the number; a drawing that uses the fields gets no extra footer band.
 """
 
 import ezdxf
@@ -24,9 +24,6 @@ def make(name: str, width: float, height: float) -> None:
     doc.layers.add("TITLE-BLOCK", color=7, lineweight=25)
     doc.layers.add("TITLE-TEXT", color=7)
     doc.layers.add("MUNAXA-DOCS-VARIABLES", color=5)
-    # Guidance only: not plotted, so the empty strip prints empty.
-    hint = doc.layers.add("MUNAXA-DOCS-HINT", color=8)
-    hint.dxf.plot = 0
     doc.styles.add("MUNAXA", font="arial.ttf")
     msp = doc.modelspace()
 
@@ -38,14 +35,20 @@ def make(name: str, width: float, height: float) -> None:
         [(left, bottom), (right, bottom), (right, top), (left, top)], close=True, dxfattribs={"layer": "BORDER"}
     )
 
-    # The footer strip: a line above it and nothing in it.
+    # The footer strip: the controlled-copy line, made of fields Docs fills on the approved copy.
     strip_top = bottom + FOOTER_STRIP
     msp.add_line((left, strip_top), (right, strip_top), dxfattribs={"layer": "BORDER"})
-    msp.add_text(
-        "Keep clear: Munaxa Docs prints the document number, revision and page here",
-        height=2.2,
-        dxfattribs={"layer": "MUNAXA-DOCS-HINT", "style": "MUNAXA"},
-    ).set_placement(((left + right) / 2, bottom + FOOTER_STRIP / 2), align=TextEntityAlignment.MIDDLE_CENTER)
+    middle = bottom + FOOTER_STRIP / 2
+    footer = {"layer": "MUNAXA-DOCS-VARIABLES", "style": "MUNAXA"}
+    msp.add_text("Doc. No.: {{DocNo}}", height=3, dxfattribs=footer).set_placement(
+        (left + 4, middle), align=TextEntityAlignment.MIDDLE_LEFT
+    )
+    msp.add_text("Controlled copy from Munaxa Docs", height=2.2, dxfattribs=footer).set_placement(
+        ((left + right) / 2, middle), align=TextEntityAlignment.MIDDLE_CENTER
+    )
+    msp.add_text("Approved: {{ApprovedDate}}", height=2.5, dxfattribs=footer).set_placement(
+        (right - 4, middle), align=TextEntityAlignment.MIDDLE_RIGHT
+    )
 
     # Title block, bottom right, sitting on the footer strip.
     tb_w, tb_h = 180, 56

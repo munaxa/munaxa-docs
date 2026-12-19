@@ -15,6 +15,7 @@ import { PreviewQueryService } from './application/preview-query.service';
 import { PreviewRenderService } from './application/render.service';
 import { ThumbnailService } from './application/thumbnail.service';
 import { LibreOfficeConverter, NoOfficeConverter } from './infrastructure/libreoffice.converter';
+import { DwgRenderer } from './infrastructure/dwg.renderer';
 import { ImageRenderer } from './infrastructure/image.renderer';
 import { OfficeRenderer } from './infrastructure/office.renderer';
 import { PdfRenderer } from './infrastructure/pdf.renderer';
@@ -78,6 +79,7 @@ import { PreviewStreamController } from './presentation/preview-stream.controlle
         registry.register(new OfficeRenderer(converter));
         registry.register(new ImageRenderer());
         registry.register(new TextRenderer());
+        registry.register(new DwgRenderer());
         return registry;
       },
       inject: [OFFICE_CONVERTER],

@@ -121,7 +121,12 @@ Controlled copy from Munaxa Docs
   the day that changes; "Munaxa" stays in Latin letters either way.
 - **Formats.** In the viewer and on print, only a PDF rendition carries it: PDF, PNG and JPEG
   today; Word, Excel and PowerPoint once a deployment configures `OFFICE_DRIVER=LIBREOFFICE`; DWG
-  once a DWG renderer exists (owner's pick, 19 Dec: draw on the PDF copy, free LibreDWG route).
+  through `DwgRenderer` (owner's pick, 19 Dec: draw on the PDF copy, free LibreDWG route).
+- **Fields on drawings.** Text in a DWG that holds a field (`{{DocNo}}`, `{{Revision}}`, …) is not
+  drawn into the cached rendition; `drawing-pdf.ts` records its place, size and alignment in the
+  PDF catalog (`/MunaxaDocsFields`), and the stream fills it at serve time: the approved values on
+  an approved revision, the tokens as typed on a draft. A drawing with fields gets no footer band,
+  the same rule as Office files. The blank templates in `docs/templates/drawing` carry the fields.
 - **Search.** A number typed as printed (`QMS-HR-F-2026-0042-R2`, `… Rev. B`) also matches the exact
   number column (`printedNumberCandidates`), so whoever holds the paper can type what they read.
 - **Inside editable files.** The approved copy of a Word, Excel or PowerPoint file (`.docx`,
@@ -222,11 +227,15 @@ caps) and their pagination from LibreOffice, which is a subprocess per conversio
 the wall clock, throwaway profile, macros never executed, minimal environment — and a
 deployment decision: `OFFICE_DRIVER=NONE` degrades to text-only preview, honestly.
 
-**DWG has no renderer, deliberately.** Every real CAD engine is either proprietary or a native
-toolchain, both exactly what the installer meets badly, for a format whose fidelity errors are
-the kind an engineer acts on. §7's unsupported-format row — no preview, download offered where
-permitted, the UI saying so — is the shipped behaviour, and adding a CAD renderer later is one
-plugin. TIFF is the same decision at smaller stakes: browsers cannot draw it, OCR reads it
+**DWG through LibreDWG, in its own process.** Every complete CAD engine is proprietary or a
+native toolchain, so the renderer takes the free route the owner picked (19 Dec 2026): LibreDWG
+compiled to WebAssembly (`@mlightcad/libredwg-web`, GPL-3.0, no dependencies), run by
+`dwg-reader.process.ts` as a child process with a memory cap, the per-format timeout and an output
+cap, so a hostile file can crash only that process. It returns plain JSON; our own code
+(`domain/drawing.ts`) flattens the model space (blocks, arrays, dimensions, hatches, splines,
+text) and `drawing-pdf.ts` draws one PDF page at true scale where the paper allows. Honest limits:
+model space only, everything in black, no line types, line weights or raster images. GPL-3.0
+means an on-premise installation must offer that package's source with the image. TIFF is the same decision at smaller stakes: browsers cannot draw it, OCR reads it
 directly, so it becomes searchable without becoming a picture.
 
 **Serving is §4 as routes**, with the order owned where the words mean something: permission on

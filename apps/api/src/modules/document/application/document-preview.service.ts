@@ -96,7 +96,7 @@ export class DocumentPreviewService {
       resolved.revision.id,
       resolved.level,
       'view',
-      footerFor(resolved),
+      await this.footerWithFields(documentId, resolved),
     );
   }
 
@@ -116,7 +116,7 @@ export class DocumentPreviewService {
       resolved.revision.id,
       resolved.level,
       'print',
-      footerFor(resolved),
+      await this.footerWithFields(documentId, resolved),
     );
   }
 
@@ -143,8 +143,8 @@ export class DocumentPreviewService {
     if (footer === null) {
       return notReady('UNSUPPORTED', 'Only an approved, numbered document has an approved copy.');
     }
+    const variables = await this.writer.read(() => this.variablesFor(documentId, resolved));
     if (this.editableCopy(resolved)) {
-      const variables = await this.writer.read(() => this.variablesFor(documentId, resolved));
       return this.issue(
         documentId,
         resolved.revision.id,
@@ -157,7 +157,27 @@ export class DocumentPreviewService {
         resolved.source,
       );
     }
-    return this.issue(documentId, resolved.revision.id, resolved.level, 'copy', footer);
+    return this.issue(documentId, resolved.revision.id, resolved.level, 'copy', {
+      ...footer,
+      variables,
+    });
+  }
+
+  /**
+   * The footer with what the document number fields become, for a PDF that may hold them (a DWG
+   * rendition's title block). Null when the revision carries no footer: its fields then print as
+   * typed.
+   */
+  private async footerWithFields(
+    documentId: string,
+    resolved: Resolved,
+  ): Promise<ControlledCopyFooter | null> {
+    const footer = footerFor(resolved);
+    if (footer === null) {
+      return null;
+    }
+    const variables = await this.writer.read(() => this.variablesFor(documentId, resolved));
+    return { ...footer, variables };
   }
 
   /**
