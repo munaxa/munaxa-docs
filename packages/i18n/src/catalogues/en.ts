@@ -1284,6 +1284,30 @@ export const en = {
     printUnavailable: 'There is nothing printable for this document.',
     approvedCopy: 'Download approved copy',
     approvedCopyUnavailable: 'There is no approved copy of this document to download.',
+    numberFields: {
+      open: 'Document number fields',
+      title: 'Document number fields',
+      description:
+        'Put these fields anywhere in your Word, Excel, PowerPoint file or drawing: a footer, a header or your own title block. When the document is approved, Docs fills them in on the approved copy.',
+      copy: 'Copy',
+      copyField: 'Copy {value}',
+      copied: 'Copied {value}',
+      copyFailed: 'Could not copy. Select the field and copy it by hand.',
+      close: 'Close',
+      readyTitle: 'A ready footer line',
+      noFields:
+        'A file with none of these fields gets the standard Munaxa Docs footer instead, so every approved copy carries its number.',
+      field: {
+        DocNo: {
+          name: 'Document number and revision',
+          example: 'For example QMS-HR-F-2026-0042-R2',
+        },
+        Number: { name: 'Document number', example: 'For example QMS-HR-F-2026-0042' },
+        Revision: { name: 'Revision', example: 'For example R2 (the first issue is R0)' },
+        ApprovedDate: { name: 'Approval date', example: 'For example 18/12/2026' },
+        Title: { name: 'Document title', example: 'The title the document has in Docs' },
+      },
+    },
     fullscreen: 'Full screen',
     exitFullscreen: 'Exit full screen',
     lowConfidenceOcr:

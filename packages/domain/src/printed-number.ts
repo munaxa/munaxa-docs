@@ -57,3 +57,23 @@ export function printedNumberCandidates(text: string): readonly string[] {
   }
   return [...candidates];
 }
+
+/**
+ * The fields a company may type into its own Word, Excel, PowerPoint or drawing file, wherever it
+ * wants them; Docs fills them in the approved copy. Listed in Docs so nobody has to remember them,
+ * in the order the list shows them.
+ */
+export const DOCUMENT_NUMBER_FIELDS = [
+  'DocNo',
+  'Number',
+  'Revision',
+  'ApprovedDate',
+  'Title',
+] as const;
+
+export type DocumentNumberField = (typeof DOCUMENT_NUMBER_FIELDS)[number];
+
+/** How a field is typed into a file: `{{DocNo}}`. */
+export function documentNumberFieldToken(field: DocumentNumberField): string {
+  return `{{${field}}}`;
+}

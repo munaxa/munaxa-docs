@@ -15,6 +15,7 @@ import {
   requestPreviewPrint,
 } from './actions';
 import { ImageViewer } from './image-viewer';
+import { NumberFieldsButton } from './number-fields';
 import { PdfViewer } from './pdf-viewer';
 import { TextViewer } from './text-viewer';
 
@@ -321,6 +322,7 @@ export function PreviewPanel({
                 {translate('preview.approvedCopy')}
               </Button>
             ) : null}
+            {canDownload ? <NumberFieldsButton variant="ghost" /> : null}
             <Button size="sm" variant="outline" onClick={toggleFullscreen}>
               {translate(fullscreen ? 'preview.exitFullscreen' : 'preview.fullscreen')}
             </Button>

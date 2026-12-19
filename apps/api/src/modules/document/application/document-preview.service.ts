@@ -493,6 +493,9 @@ function printedRevision(label: string): string {
   return label === 'Original' ? 'R0' : label;
 }
 
+/** The footer's language. */
+const FOOTER_LOCALE = 'en';
+
 /** The revisions a footer may name: the approved ones, current or since replaced. */
 const APPROVED_REVISION_STATES: readonly RevisionStatusKey[] = [
   RevisionStatus.PUBLISHED,
@@ -520,7 +523,10 @@ function footerFor(resolved: {
   }
   return {
     reference: printedDocumentReference(resolved.documentNumber, resolved.revision.label),
-    locale: requireContext().locale,
+    // Always English, whatever the reader's language (owner, 19 Dec 2026): one wording on every
+    // paper copy, so whoever finds it reads the same label. The Arabic layout stays in the
+    // stamping code for the day that changes.
+    locale: FOOTER_LOCALE,
   };
 }
 

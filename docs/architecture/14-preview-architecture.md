@@ -115,9 +115,10 @@ Controlled copy from Munaxa Docs
 - **A band under the page**, not a stamp on it: the page box grows by 34 pt on the reader's bottom
   edge (honouring `/Rotate`), painted white, so the company's own footer is never covered. The
   watermark (if the level asks for one) is drawn first against the original box.
-- **Language** is the reader's locale. IBM Plex Sans Arabic (OFL, `apps/api/assets/fonts`) is
-  embedded subset; fontkit shapes Arabic, and the runs are placed right to left by hand. "Munaxa"
-  stays in Latin letters in Arabic.
+- **Language**: always English, whatever the reader's locale (owner decision, 19 Dec 2026), so every
+  paper copy reads the same. The stamping code keeps an Arabic layout (IBM Plex Sans Arabic, OFL,
+  `apps/api/assets/fonts`, embedded subset and shaped by fontkit, runs placed right to left) for
+  the day that changes; "Munaxa" stays in Latin letters either way.
 - **Formats.** In the viewer and on print, only a PDF rendition carries it: PDF, PNG and JPEG
   today; Word, Excel and PowerPoint once a deployment configures `OFFICE_DRIVER=LIBREOFFICE`; DWG
   once a DWG renderer exists (owner's pick, 19 Dec: draw on the PDF copy, free LibreDWG route).
