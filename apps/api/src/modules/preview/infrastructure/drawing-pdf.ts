@@ -18,10 +18,10 @@ import { fontFiles } from './document-footer';
  * A flattened drawing (`domain/drawing.ts`) as a one-page PDF: the DWG rendition the viewer shows,
  * Print prints and the controlled-copy footer is drawn under.
  *
- * **Scale.** A drawing in millimetres (or without units) that fits an A0 sheet is drawn at true
- * size, 1 unit = 1 mm, so a drawing made on the A3 or A1 template prints as that sheet. Anything
- * else (a site plan in metres, a part in inches, a sheet bigger than A0) is scaled to fit an A1
- * sheet in its own orientation.
+ * **Scale.** A drawing in millimetres that fits an A0 sheet is drawn at true size, 1 unit = 1 mm,
+ * so a drawing made on the A3 or A1 template prints as that sheet. Anything else (a drawing
+ * without units, which is often in metres, a site plan in metres, a part in inches, a sheet
+ * bigger than A0) is scaled to fit an A1 sheet in its own orientation, so its text stays legible.
  *
  * **Document number fields.** Text holding `{{DocNo}}`, `{{Revision}}` … is not drawn here: the
  * rendition is made once, when the drawing is uploaded, and the values exist only once a revision
@@ -71,9 +71,9 @@ function hasField(value: string): boolean {
   );
 }
 
-/** The units of `$INSUNITS` that are millimetres, or close enough to treat as such. */
+/** `$INSUNITS` 4 is millimetres; 0 (no units) is not trusted, since metre plans often carry it. */
 function isMillimetres(units: number): boolean {
-  return units === 0 || units === 4;
+  return units === 4;
 }
 
 export async function drawingToPdf(
