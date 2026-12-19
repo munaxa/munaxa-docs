@@ -166,6 +166,13 @@ jobs:
           name: screenshots
           path: apps/web/src/test/__screenshots__/
           retention-days: 7
+      - name: TEMP print new screenshots
+        if: failure()
+        run: |
+          for f in apps/web/src/test/__screenshots__/*.actual.png; do
+            [ -e "$f" ] || continue
+            echo "@@BEGIN $(basename "$f")"; base64 -w 0 "$f"; echo; echo "@@END"
+          done
 
   integration:
     name: Integration · real PostgreSQL, two tenants
