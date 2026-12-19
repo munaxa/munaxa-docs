@@ -38,6 +38,7 @@ import {
 } from '@edms/domain';
 import type { MessageKey } from '@edms/i18n';
 
+import { type ParticipantChoice, useParticipantChoices } from './participant-choices';
 import { useTranslate } from '../../app/providers';
 import type { Choice } from '../admin-shared';
 
@@ -89,13 +90,26 @@ const PUBLISH_LABELS: Readonly<Record<PublishTimingKey, MessageKey>> = {
   MANUALLY: 'admin.workflows.publishMANUALLY',
 };
 
-/** The body a new definition or a new draft starts from: one stage, approved by the owner's manager. */
+/** A new approver starts as everyone with the built-in Approver role. */
+const DEFAULT_PARTICIPANT = {
+  kind: ParticipantKind.ROLE,
+  roleKey: 'APPROVER',
+  scope: ParticipantScope.TENANT,
+} as const;
+
+/**
+ * The body a new definition or a new draft starts from: one stage, approved by the Approver role.
+ *
+ * It used to be "the author's manager", which nothing in the product lets an administrator set, so a
+ * stage left at the default could never be decided. The built-in Approver role is something a new
+ * customer has from the first day.
+ */
 export const STARTING_DEFINITION: WorkflowDefinitionBody = {
   appliesTo: { documentTypes: [], condition: null },
   stages: [
     {
       name: 'Review',
-      participants: [{ kind: ParticipantKind.MANAGER_OF, of: ManagerOfSubject.AUTHOR }],
+      participants: [DEFAULT_PARTICIPANT],
       completionRule: StageCompletionRule.ALL,
       ordered: false,
       condition: null,
@@ -696,10 +710,7 @@ function ParticipantList({
           size="sm"
           disabled={disabled || participants.length >= 20}
           onClick={() => {
-            onChange([
-              ...participants,
-              { kind: ParticipantKind.MANAGER_OF, of: ManagerOfSubject.AUTHOR },
-            ]);
+            onChange([...participants, DEFAULT_PARTICIPANT]);
           }}
         >
           {translate('admin.workflows.addParticipant')}
@@ -726,6 +737,7 @@ function ParticipantRow({
   onChange: (participant: Participant) => void;
 }): ReactNode {
   const translate = useTranslate();
+  const choices = useParticipantChoices();
 
   return (
     <div className="flex flex-1 flex-wrap items-center gap-2">
@@ -747,13 +759,14 @@ function ParticipantRow({
 
       {participant.kind === ParticipantKind.USER ? (
         <>
-          <Input
-            aria-label={translate('admin.users.one')}
+          <PickOrType
+            label={translate('admin.users.one')}
+            options={choices.people}
             value={participant.userId}
             disabled={disabled}
             className="w-72"
-            onChange={(event) => {
-              onChange({ kind: ParticipantKind.USER, userId: event.currentTarget.value });
+            onChange={(value) => {
+              onChange({ kind: ParticipantKind.USER, userId: value });
             }}
           />
           <p className="text-muted-foreground w-full text-xs">
@@ -764,15 +777,16 @@ function ParticipantRow({
 
       {participant.kind === ParticipantKind.ROLE ? (
         <>
-          <Input
-            aria-label={translate('admin.roles.one')}
+          <PickOrType
+            label={translate('admin.roles.one')}
+            options={choices.roles}
             value={participant.roleKey}
             disabled={disabled}
-            className="w-52"
-            onChange={(event) => {
+            className="w-56"
+            onChange={(value) => {
               onChange({
                 kind: ParticipantKind.ROLE,
-                roleKey: event.currentTarget.value,
+                roleKey: value,
                 scope: participant.scope,
               });
             }}
@@ -801,15 +815,16 @@ function ParticipantRow({
 
       {participant.kind === ParticipantKind.DEPARTMENT ? (
         <>
-          <Input
-            aria-label={translate('admin.departments.one')}
+          <PickOrType
+            label={translate('admin.departments.one')}
+            options={choices.departments}
             value={participant.departmentId}
             disabled={disabled}
             className="w-72"
-            onChange={(event) => {
+            onChange={(value) => {
               onChange({
                 kind: ParticipantKind.DEPARTMENT,
-                departmentId: event.currentTarget.value,
+                departmentId: value,
                 managersOnly: participant.managersOnly,
               });
             }}
@@ -851,13 +866,14 @@ function ParticipantRow({
       ) : null}
 
       {participant.kind === ParticipantKind.GROUP ? (
-        <Input
-          aria-label={translate('admin.workflows.participantGROUP')}
+        <PickOrType
+          label={translate('admin.workflows.participantGROUP')}
+          options={choices.groups}
           value={participant.groupKey}
           disabled={disabled}
-          className="w-52"
-          onChange={(event) => {
-            onChange({ kind: ParticipantKind.GROUP, groupKey: event.currentTarget.value });
+          className="w-56"
+          onChange={(value) => {
+            onChange({ kind: ParticipantKind.GROUP, groupKey: value });
           }}
         />
       ) : null}
@@ -874,6 +890,64 @@ function ParticipantRow({
         />
       ) : null}
     </div>
+  );
+}
+
+/**
+ * A list to pick from when the caller could read one, and the typed field otherwise — 19 Dec 2026
+ * (finding H-1). A value already saved that is not in the list stays selectable and is marked, so
+ * opening an old draft never silently changes an approver.
+ */
+function PickOrType({
+  label,
+  options,
+  value,
+  disabled,
+  className,
+  onChange,
+}: {
+  readonly label: string;
+  readonly options: readonly ParticipantChoice[] | null;
+  readonly value: string;
+  readonly disabled: boolean;
+  readonly className: string;
+  readonly onChange: (value: string) => void;
+}): ReactNode {
+  const translate = useTranslate();
+  if (options === null) {
+    return (
+      <Input
+        aria-label={label}
+        value={value}
+        disabled={disabled}
+        className={className}
+        onChange={(event) => {
+          onChange(event.currentTarget.value);
+        }}
+      />
+    );
+  }
+  const known = value === '' || options.some((option) => option.value === value);
+  return (
+    <Select
+      aria-label={label}
+      value={value}
+      disabled={disabled}
+      className={className}
+      onChange={(event) => {
+        onChange(event.currentTarget.value);
+      }}
+    >
+      <option value="">{translate('admin.workflows.pick')}</option>
+      {known ? null : (
+        <option value={value}>{translate('admin.workflows.notFound', { value })}</option>
+      )}
+      {options.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
+    </Select>
   );
 }
 

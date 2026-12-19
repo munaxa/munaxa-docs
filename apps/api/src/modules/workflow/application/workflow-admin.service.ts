@@ -1,6 +1,13 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 
-import { type AnyId, AuditSubjectType, WorkflowVersionState, asId } from '@edms/domain';
+import {
+  type AnyId,
+  AuditSubjectType,
+  ParticipantKind,
+  type UserId,
+  WorkflowVersionState,
+  asId,
+} from '@edms/domain';
 import { type Page, squish } from '@edms/utils';
 
 import {
@@ -28,6 +35,7 @@ import {
   type WorkflowListRequest,
   type WorkflowVersionRow,
 } from './administration.ports';
+import { WORKFLOW_DIRECTORY, type WorkflowDirectory } from './ports';
 
 /**
  * Administering approval workflows.
@@ -56,6 +64,14 @@ export class WorkflowAdminService {
   constructor(
     @Inject(WORKFLOW_ADMIN_REPOSITORY) private readonly workflows: WorkflowAdminRepository,
     private readonly writer: AdministeredWriter,
+    /**
+     * Who each approver resolves to, asked at publish — 19 Dec 2026 (walkthrough finding H-1).
+     * Optional only so the integration suites that build this service by hand keep compiling;
+     * the module always provides it.
+     */
+    @Optional()
+    @Inject(WORKFLOW_DIRECTORY)
+    private readonly directory?: WorkflowDirectory,
   ) {}
 
   list(request: WorkflowListRequest): Promise<Page<WorkflowDefinitionRow>> {
@@ -239,6 +255,7 @@ export class WorkflowAdminService {
       // rules an approval runs by, and the catalogue it is validated against — the condition fields the
       // evaluator can resolve — can have changed since the draft was written.
       this.refuseUnpublishable(version.definition as DefinitionShape);
+      await this.refuseUnresolvable(version.definition as DefinitionShape);
 
       const at = this.writer.clock.now();
       await this.workflows.publish(versionId, at, current.updatedBy);
@@ -420,6 +437,87 @@ export class WorkflowAdminService {
     );
   }
 
+  /**
+   * Refuses to publish approvers that reach nobody today — 19 Dec 2026 (finding H-1).
+   *
+   * The walkthrough's administrator typed `qa-reviewerz` for `qa-reviewers`; the version saved,
+   * published, and failed only when an author submitted a document — the person least able to fix
+   * it. Every approver that does not depend on the document is resolved here exactly as the engine
+   * will resolve it: a person must be active, a role (organisation-wide), department or approval
+   * group must have at least one active member. Approvers that depend on the document (its owner,
+   * a manager, a person field, a role limited to the document's entity or department) cannot be
+   * checked before there is a document, and are left to submission as before.
+   */
+  private async refuseUnresolvable(definition: DefinitionShape): Promise<void> {
+    if (this.directory === undefined) {
+      return;
+    }
+    const directory = this.directory;
+    const problems: { field: string; message: string }[] = [];
+    for (const stage of definition.stages) {
+      for (const participant of stage.participants) {
+        const found = await this.resolvableNow(directory, participant);
+        if (found === null || found) {
+          continue;
+        }
+        problems.push({
+          field: 'participants',
+          message: `In “${stage.name}”, ${describeParticipant(participant)} reaches nobody: check the name, or add people to it first.`,
+        });
+      }
+    }
+    if (problems.length > 0) {
+      throw new ValidationError(
+        'Some approvers in this workflow do not reach anybody, so it cannot be published.',
+        problems,
+      );
+    }
+  }
+
+  /** True or false for an approver that can be checked now; null for one that needs a document. */
+  private async resolvableNow(
+    directory: WorkflowDirectory,
+    participant: { readonly kind: string; readonly [key: string]: unknown },
+  ): Promise<boolean | null> {
+    const text = (key: string): string => {
+      const value = participant[key];
+      return typeof value === 'string' ? value.trim() : '';
+    };
+    const anyActive = async (ids: readonly UserId[]): Promise<boolean> =>
+      ids.length > 0 && (await directory.activeAmong(ids)).length > 0;
+
+    switch (participant.kind) {
+      case ParticipantKind.USER:
+        return UUID.test(text('userId')) && anyActive([asId<UserId>(text('userId'))]);
+      case ParticipantKind.ROLE:
+        if (participant['scope'] !== 'TENANT') {
+          return null;
+        }
+        return (
+          text('roleKey') !== '' &&
+          anyActive(
+            await directory.holdersOfRole(text('roleKey'), { kind: 'TENANT', nodeId: null }),
+          )
+        );
+      case ParticipantKind.DEPARTMENT:
+        return (
+          UUID.test(text('departmentId')) &&
+          anyActive(
+            await directory.membersOfDepartment(
+              text('departmentId'),
+              participant['managersOnly'] === true,
+            ),
+          )
+        );
+      case ParticipantKind.GROUP:
+        return (
+          text('groupKey') !== '' && anyActive(await directory.membersOfGroup(text('groupKey')))
+        );
+      default:
+        return null;
+    }
+  }
+
   private requireName(raw: string): string {
     const name = squish(raw);
     if (name.length === 0) {
@@ -442,5 +540,30 @@ export class WorkflowAdminService {
       ...(before && { before }),
       ...(after && { after }),
     };
+  }
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** An approver in the words an administrator used for it. */
+function describeParticipant(participant: {
+  readonly kind: string;
+  readonly [key: string]: unknown;
+}): string {
+  const value = (key: string): string => {
+    const raw = participant[key];
+    return typeof raw === 'string' ? raw : '';
+  };
+  switch (participant.kind) {
+    case ParticipantKind.USER:
+      return `the person ${value('userId')}`;
+    case ParticipantKind.ROLE:
+      return `the role “${value('roleKey')}”`;
+    case ParticipantKind.DEPARTMENT:
+      return `the department ${value('departmentId')}`;
+    case ParticipantKind.GROUP:
+      return `the approval group “${value('groupKey')}”`;
+    default:
+      return participant.kind;
   }
 }

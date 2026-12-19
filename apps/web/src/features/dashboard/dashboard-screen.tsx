@@ -169,7 +169,11 @@ export function DashboardScreen({
             icon={CircleX}
             hintKey="dashboard.user.rejectedHint"
             tile={user.rejected}
-            href={mine('REJECTED')}
+            href={
+              userId === null
+                ? undefined
+                : (`/documents?ownerUserId=${userId}&sentBack=true` as Route)
+            }
           />
         </Grid>
 
@@ -253,14 +257,17 @@ export function DashboardScreen({
             {user.activity.map((entry) => (
               <li key={entry.id} className="flex items-baseline justify-between gap-3">
                 {/*
-                  The action code verbatim, exactly as the audit timeline renders it and for the
+                  The action code, spaced into words ("Login succeeded") with the exact code kept
+                  as the tooltip. Originally verbatim, exactly as the audit timeline renders it, for the
                   same reason (see `audit-timeline.tsx`): `DOCUMENT_APPROVED` is 13 §2's own
                   vocabulary — what an auditor filters by and what an evidence export contains — and
                   a translated copy here would give one event two names, one on a screen and one in
                   the bundle. The activity feed is a projection of the trail, so it inherits the
                   trail's vocabulary rather than acquiring a second one.
                 */}
-                <span className="truncate font-mono text-xs">{entry.action}</span>
+                <span className="truncate text-xs" title={entry.action}>
+                  {readableAction(entry.action)}
+                </span>
                 <time
                   dateTime={entry.occurredAt}
                   className="text-muted-foreground shrink-0 text-xs tabular-nums"
@@ -519,4 +526,10 @@ function DocumentLines({
       })}
     </ul>
   );
+}
+
+/** `LOGIN_SUCCEEDED` -> "Login succeeded": the trail's own word, readable on Home. */
+function readableAction(code: string): string {
+  const words = code.toLowerCase().replaceAll('_', ' ').replaceAll('.', ' ').trim();
+  return words.length === 0 ? code : words.charAt(0).toUpperCase() + words.slice(1);
 }

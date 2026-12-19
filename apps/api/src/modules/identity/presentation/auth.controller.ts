@@ -9,6 +9,11 @@ import { correlationIdOf } from '../../../core/http/correlation-id.middleware';
 import { ZodValidationPipe } from '../../../core/http/zod-validation.pipe';
 import { requireContext } from '../../../core/tenancy/tenant-context';
 import {
+  NODE_GRANTABLE_PERMISSIONS,
+  SCOPED_GRANT_READER,
+  type ScopedGrantReader,
+} from '../../../core/authorization/scoped-grant.port';
+import {
   AUTHENTICATION_SERVICE,
   type AuthenticationResult,
   type AuthenticationService,
@@ -44,6 +49,7 @@ export class AuthController {
     @Inject(AUTHENTICATION_SERVICE) private readonly authentication: AuthenticationService,
     @Inject(USER_DIRECTORY) private readonly users: UserDirectory,
     @Inject(UNIT_OF_WORK) private readonly unitOfWork: UnitOfWork,
+    @Inject(SCOPED_GRANT_READER) private readonly grants: ScopedGrantReader,
   ) {}
 
   @Post('login')
@@ -135,13 +141,26 @@ export class AuthController {
             .run(() => this.users.contactFor(asId<UserId>(userId)))
             .catch(() => null);
 
+    /*
+     * Keys a library, folder or document access entry gives this person, beside the ones their
+     * roles hold — 19 Dec 2026. The workspace draws its menus and buttons from this list, so a
+     * Reader who was given "can add documents" in one library would otherwise never see Upload.
+     * Showing a button is a courtesy; every route still answers reach for its own object.
+     */
+    const held = new Set(context.permissions);
+    const missing = [...NODE_GRANTABLE_PERMISSIONS].filter((permission) => !held.has(permission));
+    const fromNodes =
+      userId === null || missing.length === 0
+        ? []
+        : await this.grants.heldOnSomeNode(missing).catch(() => []);
+
     return {
       userId: context.userId,
       displayName: contact?.displayName ?? null,
       email: contact?.email ?? null,
       tenantId: context.tenantId,
       roles: context.roles,
-      permissions: context.permissions,
+      permissions: [...context.permissions, ...fromNodes],
     };
   }
 }

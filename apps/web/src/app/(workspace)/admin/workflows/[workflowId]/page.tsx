@@ -6,6 +6,8 @@ import { DomainError, ErrorCode, Permission } from '@edms/domain';
 
 import { AdminForbidden } from '../../../../../features/admin-shared';
 import { WorkflowVersionsScreen } from '../../../../../features/admin-workflows/versions-screen';
+import { loadParticipantChoices } from '../../../../../features/admin-workflows/load-participant-choices';
+import { ParticipantChoicesProvider } from '../../../../../features/admin-workflows/participant-choices';
 import { adminAccess, adminGet, adminOptions } from '../../../../../lib/admin/api';
 
 /**
@@ -26,22 +28,25 @@ export default async function WorkflowPage({
   }
 
   const { workflowId } = await params;
-  const [workflow, types] = await Promise.all([
+  const [workflow, types, choices] = await Promise.all([
     findWorkflow(workflowId),
     adminOptions<DocumentType>('/admin/document-types', 'name'),
+    loadParticipantChoices(),
   ]);
   if (workflow === null) {
     notFound();
   }
 
   return (
-    <WorkflowVersionsScreen
-      workflow={workflow}
-      documentTypes={types.data.map((type) => ({
-        value: type.code,
-        label: `${type.name} (${type.code})`,
-      }))}
-    />
+    <ParticipantChoicesProvider value={choices}>
+      <WorkflowVersionsScreen
+        workflow={workflow}
+        documentTypes={types.data.map((type) => ({
+          value: type.code,
+          label: `${type.name} (${type.code})`,
+        }))}
+      />
+    </ParticipantChoicesProvider>
   );
 }
 

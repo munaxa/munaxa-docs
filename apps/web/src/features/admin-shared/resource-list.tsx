@@ -82,6 +82,9 @@ export interface ResourceListProps<TRow> {
   /** Opening a row — the folder tree inside a library, the versions of a workflow. */
   readonly onRowActivate?: ((row: TRow) => void) | undefined;
   readonly searchPlaceholderKey?: MessageKey;
+  /** What an empty list says when nothing is searched: Administration's words by default. */
+  readonly emptyTitleKey?: MessageKey;
+  readonly emptyHintKey?: MessageKey;
   readonly rowHeight?: number;
   /**
    * The bulk actions this list offers on a selection — Phase 16, and 16 §5's folder-browser row:
@@ -161,6 +164,8 @@ export function ResourceList<TRow>({
   filters,
   onRowActivate,
   searchPlaceholderKey = 'admin.list.searchPlaceholder',
+  emptyTitleKey = 'admin.list.empty',
+  emptyHintKey = 'admin.list.emptyHint',
   rowHeight,
   bulkActions,
   selection,
@@ -251,7 +256,7 @@ export function ResourceList<TRow>({
     resizeColumn: (label) => translate('admin.grid.resizeColumn', { name: label }),
     rowCount: (count) => translate('admin.grid.rowCount', { count }),
     loading: translate('admin.list.loading'),
-    empty: translate('admin.list.empty'),
+    empty: translate(emptyTitleKey),
     actions: translate('admin.actions.rowActions'),
   };
 
@@ -338,9 +343,9 @@ export function ResourceList<TRow>({
         aria-label={translate('admin.title')}
         emptyState={
           <EmptyState
-            title={translate(state.search === '' ? 'admin.list.empty' : 'admin.list.emptySearch')}
+            title={translate(state.search === '' ? emptyTitleKey : 'admin.list.emptySearch')}
             description={translate(
-              state.search === '' ? 'admin.list.emptyHint' : 'admin.list.emptySearchHint',
+              state.search === '' ? emptyHintKey : 'admin.list.emptySearchHint',
             )}
           />
         }

@@ -106,6 +106,13 @@ export class NotificationEventService {
         return this.documentEvent(eventId, payload, NotificationType.DOCUMENT_REJECTED.key, {
           comment: asString(payload['comment']) ?? '—',
         });
+      case 'document.changes-requested':
+        return this.documentEvent(
+          eventId,
+          payload,
+          NotificationType.DOCUMENT_CHANGES_REQUESTED.key,
+          { comment: asString(payload['comment']) ?? '—' },
+        );
       case 'document.published':
         return this.documentEvent(eventId, payload, NotificationType.DOCUMENT_PUBLISHED.key, {});
       case 'document.checked-out':
@@ -179,6 +186,7 @@ export class NotificationEventService {
       values: {
         documentTitle: document.title,
         documentNumber: document.documentNumber ?? '—',
+        documentName: nameOf(document),
         documentLink: this.documentLink(documentId),
         stageName: asString(payload['stageName']) ?? '—',
         dueAt: asString(payload['dueAt']) ?? '—',
@@ -226,6 +234,7 @@ export class NotificationEventService {
       values: {
         documentTitle: document.title,
         documentNumber: document.documentNumber ?? '—',
+        documentName: nameOf(document),
         documentLink: this.documentLink(documentId),
         stageName: '—',
         dueAt: asString(payload['dueAt']) ?? '—',
@@ -269,6 +278,7 @@ export class NotificationEventService {
       values: {
         documentTitle: document.title,
         documentNumber: document.documentNumber ?? '—',
+        documentName: nameOf(document),
         documentLink: this.documentLink(documentId),
         ...extraValues,
       },
@@ -307,6 +317,7 @@ export class NotificationEventService {
       values: {
         documentTitle: document.title,
         documentNumber: document.documentNumber ?? '—',
+        documentName: nameOf(document),
         documentLink: this.documentLink(documentId),
         expiresAt: asString(payload['expiresAt']) ?? '—',
       },
@@ -579,4 +590,17 @@ function asUserIds(value: unknown): readonly UserId[] {
   return raw
     .filter((entry): entry is string => typeof entry === 'string' && entry.length > 0)
     .map((entry) => asId<UserId>(entry));
+}
+
+/**
+ * How a document is named in a sentence: "Title (NUMBER)", or the title until it has a number.
+ * No dash: a dash in a message is what a missing value used to look like.
+ */
+function nameOf(document: {
+  readonly title: string;
+  readonly documentNumber: string | null;
+}): string {
+  return document.documentNumber === null
+    ? document.title
+    : `${document.title} (${document.documentNumber})`;
 }

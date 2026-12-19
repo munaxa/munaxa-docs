@@ -155,6 +155,7 @@ async function documentPage(documentId: string): Promise<ReactNode> {
         <ApprovalPanel
           workflow={workflow}
           canSubmit={access.permissions.includes(Permission.DOCUMENT_SUBMIT)}
+          canReopen={access.permissions.includes(Permission.DOCUMENT_EDIT)}
           canApprove={access.permissions.includes(Permission.DOCUMENT_APPROVE)}
           canReject={access.permissions.includes(Permission.DOCUMENT_REJECT)}
           canManage={access.permissions.includes(Permission.WORKFLOW_MANAGE)}

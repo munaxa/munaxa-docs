@@ -84,11 +84,28 @@ function toDomainError(payload: unknown, status: number): DomainError {
   const parsed = problemDetailsSchema.safeParse(payload);
   if (parsed.success) {
     const problem: ProblemDetails = parsed.data;
-    return new DomainError(problem.code, problem.detail, { correlationId: problem.correlationId });
+    return new DomainError(problem.code, withFieldSentences(problem), {
+      correlationId: problem.correlationId,
+    });
   }
   // An unparseable body means something between here and the API answered — a proxy, a
   // gateway, a captive portal. Reporting it as INTERNAL is honest; guessing is not.
   return new DomainError(ErrorCode.INTERNAL, 'The server returned an unexpected response.', {
     status,
   });
+}
+
+/**
+ * The generic sentence, plus whatever the server explained field by field — 19 Dec 2026.
+ *
+ * The walkthrough's author was told only "Some of the details are not valid." when the API had
+ * said "These resolved to nobody: GROUP:qa-reviewerz." (finding M-1). Only sentences are added —
+ * a field message with a space in it — so a terse machine token such as `required` is not shown
+ * as if it were an explanation.
+ */
+function withFieldSentences(problem: ProblemDetails): string {
+  const sentences = (problem.errors ?? [])
+    .map((error) => error.message.trim())
+    .filter((message) => message.includes(' '));
+  return sentences.length === 0 ? problem.detail : `${problem.detail} ${sentences.join(' ')}`;
 }

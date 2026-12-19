@@ -6,6 +6,7 @@ import type { Collection } from '@edms/contracts';
 import { ApprovalTaskState, Permission } from '@edms/domain';
 
 import { SessionUnavailable } from '../../components/session-unavailable';
+import { SignedInSession } from '../providers';
 import { WorkspaceShell } from '../../components/workspace-shell';
 import { apiFetch } from '../../lib/api-client';
 import { signOut } from '../../lib/auth';
@@ -62,26 +63,28 @@ export default async function WorkspaceLayout({
   ]);
 
   return (
-    <WorkspaceShell
-      destinations={destinationsFor(me.permissions)}
-      /*
-       * The person, then how to reach them — Phase 7.9.
-       *
-       * This was `displayName={me.userId}` over `description={me.tenantId}`, so the account chip
-       * showed two UUIDs and an avatar initial taken from the first character of one of them.
-       * `/auth/me` now carries the name and the address the `User` record has held since Phase 1,
-       * so the chip shows what a person recognises. The identifier remains the fallback when the
-       * token stands for an API client rather than a human — nothing is derived from the UUID.
-       */
-      displayName={me.displayName ?? me.userId ?? ''}
-      description={me.email ?? me.tenantId}
-      unreadNotifications={unread}
-      pendingApprovals={pending}
-      retentionDue={retentionDue}
-      signOutAction={signOutAction}
-    >
-      {children}
-    </WorkspaceShell>
+    <SignedInSession userId={me.userId ?? null} tenantId={me.tenantId ?? null}>
+      <WorkspaceShell
+        destinations={destinationsFor(me.permissions)}
+        /*
+         * The person, then how to reach them — Phase 7.9.
+         *
+         * This was `displayName={me.userId}` over `description={me.tenantId}`, so the account chip
+         * showed two UUIDs and an avatar initial taken from the first character of one of them.
+         * `/auth/me` now carries the name and the address the `User` record has held since Phase 1,
+         * so the chip shows what a person recognises. The identifier remains the fallback when the
+         * token stands for an API client rather than a human — nothing is derived from the UUID.
+         */
+        displayName={me.displayName ?? me.userId ?? ''}
+        description={me.email ?? me.tenantId}
+        unreadNotifications={unread}
+        pendingApprovals={pending}
+        retentionDue={retentionDue}
+        signOutAction={signOutAction}
+      >
+        {children}
+      </WorkspaceShell>
+    </SignedInSession>
   );
 }
 

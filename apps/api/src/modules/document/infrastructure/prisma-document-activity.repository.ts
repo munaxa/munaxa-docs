@@ -75,7 +75,13 @@ export class PrismaDocumentActivityRepository implements DocumentActivityReposit
   async listRecent(userId: string, request: PageRequest): Promise<Page<RecentRow>> {
     const tx = requireTransaction();
     const tenantId = this.tenantId();
-    const where = { tenantId, userId, document: { deletedAt: null } };
+    // 19 Dec 2026: only documents the caller may still see — a view row outlives a library being
+    // closed to them, and the list names titles and numbers.
+    const where = {
+      tenantId,
+      userId,
+      document: { AND: [{ deletedAt: null }, await this.documents.visibilityWhere()] },
+    };
 
     const [views, total] = await Promise.all([
       tx.documentView.findMany({

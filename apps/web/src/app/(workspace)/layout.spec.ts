@@ -33,6 +33,7 @@ vi.mock('../../components/session-unavailable', () => ({ SessionUnavailable: () 
 const { default: WorkspaceLayout } = await import('./layout');
 const { WorkspaceShell } = await import('../../components/workspace-shell');
 const { SessionUnavailable } = await import('../../components/session-unavailable');
+const { SignedInSession } = await import('../providers');
 
 async function render(): Promise<{ type: unknown; props: Record<string, unknown> }> {
   return (await WorkspaceLayout({ children: null })) as {
@@ -76,8 +77,13 @@ describe('the workspace guard', () => {
     });
 
     const element = await render();
-    expect(element.type).toBe(WorkspaceShell);
-    expect(element.props).toMatchObject({
+    // The shell sits inside the signed-in person's session, so pages below can tell who is
+    // looking (the Approve and Check in buttons on a document need it).
+    expect(element.type).toBe(SignedInSession);
+    expect(element.props).toMatchObject({ userId: 'u-1', tenantId: 't-1' });
+    const shell = (element.props as { children: { type: unknown; props: unknown } }).children;
+    expect(shell.type).toBe(WorkspaceShell);
+    expect(shell.props).toMatchObject({
       displayName: 'Somebody',
       description: 'somebody@example.test',
     });

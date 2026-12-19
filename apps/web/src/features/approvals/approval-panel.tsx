@@ -25,6 +25,7 @@ import {
   withdrawSubmission,
 } from './actions';
 import { DecisionDialog } from './decision-dialog';
+import { ReopenDialog } from './reopen-dialog';
 
 /**
  * A document's approval, on the document's own page.
@@ -47,8 +48,11 @@ export function ApprovalPanel({
   canApprove,
   canReject,
   canManage,
+  canReopen = false,
 }: {
   readonly workflow: DocumentWorkflow;
+  /** `document:edit` — who may take a sent-back document again (19 Dec 2026, finding C-3). */
+  readonly canReopen?: boolean;
   readonly canSubmit: boolean;
   readonly canApprove: boolean;
   readonly canReject: boolean;
@@ -63,6 +67,7 @@ export function ApprovalPanel({
   const [submitting, setSubmitting] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
   const [commenting, setCommenting] = useState(false);
+  const [reopening, setReopening] = useState(false);
   const [deciding, setDeciding] = useState<{ taskId: string; decision: TaskDecisionKey } | null>(
     null,
   );
@@ -83,6 +88,24 @@ export function ApprovalPanel({
   }
 
   const current = workflow.current;
+  /*
+   * Sent back to the author — 19 Dec 2026 (finding C-3). Until then the document sat in
+   * `CHANGES_REQUESTED` or `REJECTED` with no way out on any screen. The words the approver wrote
+   * are on the attempt that ended it, so they are shown here rather than left in the history list.
+   */
+  const sentBack =
+    (workflow.status === 'CHANGES_REQUESTED' || workflow.status === 'REJECTED') &&
+    workflow.availableTransitions.includes('DRAFT');
+  const refusalComment =
+    workflow.history[0]?.stages
+      .flatMap((stage) => stage.tasks)
+      .find(
+        (task) =>
+          (task.decision === TaskDecision.CHANGES_REQUESTED ||
+            task.decision === TaskDecision.REJECTED) &&
+          task.comment !== null &&
+          task.comment !== '',
+      )?.comment ?? null;
   const canWithdraw =
     current !== null &&
     canSubmit &&
@@ -109,6 +132,17 @@ export function ApprovalPanel({
       }
       actions={
         <>
+          {current === null && sentBack && canReopen && (
+            <Button
+              size="sm"
+              variant="default"
+              onClick={() => {
+                setReopening(true);
+              }}
+            >
+              {translate('approvals.reopen')}
+            </Button>
+          )}
           {current === null && canSubmit && workflow.availableTransitions.includes('SUBMITTED') && (
             <Button
               size="sm"
@@ -156,6 +190,22 @@ export function ApprovalPanel({
       }
     >
       <Stack gap={4}>
+        {current === null && sentBack && (
+          <Alert tone="warning">
+            <span className="block">
+              {translate(
+                workflow.status === 'REJECTED'
+                  ? 'approvals.rejectedNotice'
+                  : 'approvals.changesRequestedNotice',
+              )}
+            </span>
+            {refusalComment !== null && (
+              <span className="mt-1 block">
+                {translate('approvals.theyWrote', { comment: refusalComment })}
+              </span>
+            )}
+          </Alert>
+        )}
         {current === null && workflow.history.length === 0 && (
           // No inner `Card` — Phase 7.2. This was a card inside a card inside the record page's own
           // grid, three nested surfaces to say one sentence.
@@ -228,6 +278,19 @@ export function ApprovalPanel({
         )}
       </Stack>
 
+      {reopening && (
+        <ReopenDialog
+          documentId={workflow.documentId}
+          onClose={() => {
+            setReopening(false);
+          }}
+          onSaved={() => {
+            setReopening(false);
+            toast.success(translate('approvals.reopenDone'));
+            refresh();
+          }}
+        />
+      )}
       <FormDialog
         open={submitting}
         title={translate('approvals.submit')}

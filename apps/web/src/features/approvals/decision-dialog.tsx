@@ -58,7 +58,13 @@ export function DecisionDialog({
       <TextAreaField
         name="comment"
         label={translate('approvals.comment')}
-        hint={translate(needsComment ? 'approvals.commentRequired' : 'approvals.commentOptional')}
+        hint={translate(
+          !needsComment
+            ? 'approvals.commentOptional'
+            : decision === TaskDecision.REJECTED
+              ? 'approvals.commentRequiredReject'
+              : 'approvals.commentRequired',
+        )}
         required={needsComment}
         rows={4}
       />

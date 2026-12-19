@@ -214,6 +214,7 @@ export class RevisionControlService {
         // The holder checks in; anybody else goes through force check-in, with a reason.
         throw new ForbiddenError('check in a document somebody else has checked out');
       }
+      await this.requireSameFileReplaced(document.id, document.currentRevisionId, input);
 
       if (!input.keepCheckedOut) {
         // The document row first, per the fixed lock order.
@@ -281,6 +282,106 @@ export class RevisionControlService {
             checksumSha256: file.checksumSha256,
             changeNote: input.changeNote,
             keptCheckedOut: input.keepCheckedOut,
+            ...(replacedDraftId !== null && { replacedDraftRevisionId: replacedDraftId }),
+          },
+        },
+      };
+    });
+  }
+
+  /**
+   * Gives a document an approver sent back to its author again — 19 Dec 2026 (finding C-3).
+   *
+   * `CHANGES_REQUESTED` and `REJECTED` could only be left by an endpoint nobody had written, so the
+   * walkthrough's author was stuck: no check-out (only from `PUBLISHED`), no submit (only from
+   * `DRAFT`). The lifecycle table always allowed both to return to `DRAFT`; this performs it.
+   *
+   * The returned draft revision is already `DRAFT` again (the refusal moved it back). With a new
+   * file it is discarded — kept in history, its ordinal spent, its blob reference given back exactly
+   * as a cancelled check-out gives one back — and a new draft revision carries the file.
+   */
+  async reopen(input: {
+    documentId: string;
+    file: { fileObjectId: string; filename: string; changeNote: string } | null;
+  }): Promise<DocumentRow> {
+    return this.writer.write<DocumentRow>(async () => {
+      const document = await this.require(input.documentId);
+      this.requireActor();
+      if (
+        document.status !== DocumentStatus.CHANGES_REQUESTED &&
+        document.status !== DocumentStatus.REJECTED
+      ) {
+        throw new InvalidTransitionError(document.status, DocumentStatus.DRAFT);
+      }
+
+      await this.service.applyLifecycleTransition({
+        documentId: input.documentId,
+        to: DocumentStatus.DRAFT,
+        workflowInstanceId: null,
+        reason: 'REOPENED',
+      });
+
+      let replacedDraftId: string | null = null;
+      let revision: { revisionId: string; ordinal: number; label: string } | null = null;
+      if (input.file !== null) {
+        await this.requireSameFileReplaced(
+          document.id,
+          document.latestRevisionId ?? document.currentRevisionId,
+          input.file,
+        );
+        const file = await this.requireAttachable(input.file.fileObjectId);
+        const draftId = document.latestRevisionId;
+        if (draftId !== null && draftId !== document.currentRevisionId) {
+          const draft = await this.revisions.describe(document.id, draftId);
+          if (
+            draft !== null &&
+            draft.status === RevisionStatus.DRAFT &&
+            (await this.revisions.discard({ documentId: document.id, revisionId: draft.id }))
+          ) {
+            await this.content.dereference(draft.fileObjectId);
+            replacedDraftId = draft.id;
+          }
+        }
+        const policy = await this.configuration.documentType(document.documentTypeId);
+        revision = await this.revisions.createNext({
+          documentId: input.documentId,
+          fileObjectId: file.fileObjectId,
+          filename: input.file.filename,
+          changeNote: input.file.changeNote,
+          labelStyle: policy?.revisionLabelStyle ?? '',
+          restoredFromRevisionId: null,
+        });
+        await this.content.reference(file.fileObjectId);
+        await this.documents.attachLatestRevision(
+          asId<DocumentId>(input.documentId),
+          revision.revisionId,
+        );
+        await this.outbox.publish([
+          documentCheckedInEvent(asId<AnyId>(input.documentId), {
+            documentId: input.documentId,
+            newRevisionId: revision.revisionId,
+            ordinal: revision.ordinal,
+          }),
+        ]);
+      }
+
+      return {
+        result: await this.require(input.documentId),
+        change: {
+          action: RevisionControlAudit.REOPENED,
+          subjectType: AuditSubjectType.DOCUMENT,
+          subjectId: asId<AnyId>(input.documentId),
+          operation: AdministrativeOperation.UPDATED,
+          before: { status: document.status },
+          after: {
+            status: DocumentStatus.DRAFT,
+            ...(revision !== null && {
+              newRevisionId: revision.revisionId,
+              ordinal: revision.ordinal,
+              label: revision.label,
+              fileObjectId: input.file?.fileObjectId,
+              changeNote: input.file?.changeNote,
+            }),
             ...(replacedDraftId !== null && { replacedDraftRevisionId: replacedDraftId }),
           },
         },
@@ -777,6 +878,51 @@ export class RevisionControlService {
       ]);
     }
     return live;
+  }
+
+  /**
+   * A new version must be the same file, changed (owner decision, 19 Dec 2026).
+   *
+   * Same name, letter case aside, so a wrong file cannot be checked in by mistake: the name is how
+   * people tell their files apart, and a document's file keeps its name for its whole life. And not
+   * the same content: identical bytes are the same file object (content is stored once per
+   * checksum), so a "new" version that is the old one is refused rather than sent for approval.
+   * Size is not compared; two different files can have the same size.
+   */
+  private async requireSameFileReplaced(
+    documentId: string,
+    againstRevisionId: string | null,
+    incoming: { readonly fileObjectId: string; readonly filename: string },
+  ): Promise<void> {
+    if (againstRevisionId === null) {
+      return;
+    }
+    const previous = await this.revisions.describe(documentId, againstRevisionId);
+    if (previous === null) {
+      return;
+    }
+    if (
+      incoming.filename.trim().toLocaleLowerCase('en') !==
+      previous.filename.trim().toLocaleLowerCase('en')
+    ) {
+      throw new ValidationError(
+        `The new version must have the same file name as the current one: “${previous.filename}”.`,
+        [
+          {
+            field: 'filename',
+            message: `Choose the file named “${previous.filename}”, not “${incoming.filename}”.`,
+          },
+        ],
+      );
+    }
+    if (incoming.fileObjectId === previous.fileObjectId) {
+      throw new ValidationError('This file is identical to the current version.', [
+        {
+          field: 'fileObjectId',
+          message: 'This is the file you already have: save your changes, then choose it again.',
+        },
+      ]);
+    }
   }
 
   private async requireAttachable(fileObjectId: string): Promise<AttachableFileFacts> {

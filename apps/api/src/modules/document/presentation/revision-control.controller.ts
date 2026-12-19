@@ -7,11 +7,13 @@ import {
   type Document,
   type ForceCheckInBody,
   type PublishDocumentBody,
+  type ReopenDocumentBody,
   type RestoreRevisionBody,
   checkInDocumentSchema,
   checkInManySchema,
   forceCheckInSchema,
   publishDocumentSchema,
+  reopenDocumentSchema,
   restoreRevisionSchema,
 } from '@edms/contracts';
 import { Permission, ScopeType } from '@edms/domain';
@@ -78,6 +80,34 @@ export class RevisionControlController {
         filename: body.filename,
         changeNote: body.changeNote,
         keepCheckedOut: body.keepCheckedOut,
+      }),
+    );
+  }
+
+  /**
+   * Back to the author after Request changes or Reject — 19 Dec 2026 (finding C-3).
+   *
+   * `document:edit` on the document, the key a correction needs anyway. A new file is optional and
+   * goes through the same clean-content checks as a check-in.
+   */
+  @Post(':id/reopen')
+  @RequirePermission(Permission.DOCUMENT_EDIT)
+  @ScopedTo('id', ScopeType.DOCUMENT)
+  async reopen(
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(reopenDocumentSchema)) body: ReopenDocumentBody,
+  ): Promise<Document> {
+    return this.toResponse(
+      await this.control.reopen({
+        documentId: id,
+        file:
+          body.fileObjectId !== undefined && body.filename !== undefined
+            ? {
+                fileObjectId: body.fileObjectId,
+                filename: body.filename,
+                changeNote: body.changeNote ?? 'Changes after review',
+              }
+            : null,
       }),
     );
   }

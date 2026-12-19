@@ -478,7 +478,7 @@ export function LibraryScreen({
               </span>
               <span className="text-muted-foreground truncate text-[11.5px]">{second}</span>
             </div>
-            <LockBadge lock={lockOf(row)} me={me} />
+            <LockBadge lock={lockOf(row)} me={me} status={row.status} />
             {mineToCheckIn(row) && (
               <Button
                 type="button"
@@ -618,6 +618,12 @@ export function LibraryScreen({
                 getRowName={(row) => row.title}
                 isDeleted={(row) => row.deletedAt !== null}
                 searchPlaceholderKey="documents.list.searchPlaceholder"
+                emptyTitleKey="documents.list.empty"
+                emptyHintKey={
+                  canCreate && selectedFolderId !== null
+                    ? 'documents.list.emptyHintUpload'
+                    : 'documents.list.emptyHint'
+                }
                 // Two lines in the title cell need the room for two lines. Uniform, because the grid
                 // windows on it.
                 rowHeight={56}
@@ -745,7 +751,10 @@ export function LibraryScreen({
 
       {checkingIn === null ? null : (
         <CheckInDialog
-          document={{ id: checkingIn }}
+          document={{
+            id: checkingIn,
+            file: rows.find((row) => row.id === checkingIn)?.file ?? null,
+          }}
           onClose={() => {
             setCheckingIn(null);
           }}
@@ -788,13 +797,22 @@ export function LibraryScreen({
 function LockBadge({
   lock,
   me,
+  status,
 }: {
   readonly lock: DocumentSummary['liveLock'];
   readonly me: string | null;
+  readonly status: DocumentSummary['status'];
 }): ReactNode {
   const translate = useTranslate();
   if (lock === null) {
-    return null;
+    // A checked-in change stays marked while it is being approved, so nobody takes it for a
+    // finished document (owner decision, 19 Dec 2026). The check-out itself has ended; approval
+    // keeps anyone else from changing it.
+    return status === DocumentStatus.SUBMITTED || status === DocumentStatus.UNDER_REVIEW ? (
+      <Badge tone="default" className="shrink-0">
+        {translate('revisions.lock.badgeInApproval')}
+      </Badge>
+    ) : null;
   }
   return (
     <Badge tone="warning" className="shrink-0">

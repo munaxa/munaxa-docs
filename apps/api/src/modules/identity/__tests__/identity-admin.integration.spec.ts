@@ -555,7 +555,7 @@ describe('the seeded roles', () => {
     expect(updated.permissions).toContain(Permission.DOCUMENT_PUBLISH);
   });
 
-  it('seeds a library manager with nothing tenant-wide, which is the matrix working', async () => {
+  it('seeds a library manager with reading tenant-wide and nothing more', async () => {
     const list = await asAdmin(() =>
       roles.list({ page: 1, pageSize: 50, sortDirection: 'asc', deleted: 'live' }),
     );
@@ -574,11 +574,21 @@ describe('the seeded roles', () => {
     // are held as keys because `RbacGuard` gates the decision route on them, and they reach only a
     // task assigned or delegated to the holder, which `WorkflowEngine.decide` enforces. No `S` cell
     // is seeded.
+    //
+    // The reading keys are the exception (19 Dec 2026, owner decision after the new-customer
+    // walkthrough): without them the built-in working roles could open nothing until somebody
+    // wrote ACLs. A library that must be private is closed on its Access screen, which stops
+    // these tenant-wide grants at the library. `document:delete` and every manage key stay out.
     expect([...(manager?.permissions ?? [])].sort()).toEqual(
       [
         Permission.DOCUMENT_APPROVE,
         Permission.DOCUMENT_REJECT,
         Permission.NOTIFICATION_MANAGE,
+        Permission.DOCUMENT_VIEW,
+        Permission.DOCUMENT_DOWNLOAD,
+        Permission.DOCUMENT_PRINT,
+        Permission.DOCUMENT_HISTORY_VIEW,
+        Permission.LIBRARY_VIEW,
       ].sort(),
     );
   });

@@ -53,7 +53,10 @@ export function AdminForbidden(): ReactNode {
   const translate = useTranslate();
   return (
     <Page gap={6}>
-      <ErrorState title={translate('auth.forbidden')} description={translate('admin.subtitle')} />
+      <ErrorState
+        title={translate('auth.forbidden')}
+        description={translate('auth.forbiddenHint')}
+      />
     </Page>
   );
 }

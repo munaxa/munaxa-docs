@@ -413,6 +413,13 @@ export interface WorkflowDocumentGate {
      */
     readonly decisionComment?: string | null;
   }): Promise<void>;
+  /**
+   * Publishes the approved revision now — 19 Dec 2026 (finding H-2): the engine never read
+   * `onComplete.publish`, so an approved document stayed `APPROVED` until somebody found the
+   * Publish button. Answers whether it was published; a document that cannot be published yet
+   * (no number) stays approved for a person to finish. Optional so test doubles need not.
+   */
+  publishApproved?(documentId: DocumentId): Promise<boolean>;
 }
 
 export interface DocumentApprovalContext {
