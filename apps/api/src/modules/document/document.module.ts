@@ -183,6 +183,10 @@ import { DocumentReportSource } from './infrastructure/report-source.adapter';
     DOCUMENT_DISPOSITION,
     DOCUMENT_EXPIRY,
     DASHBOARD_DOCUMENT_METRICS,
+    // 19 Dec 2026: Workflow publishes an approved document by itself when its definition says
+    // `onComplete.publish: IMMEDIATELY` (walkthrough finding H-2), through the same use case the
+    // Publish button calls.
+    RevisionControlService,
   ],
 })
 export class DocumentModule implements OnModuleInit {

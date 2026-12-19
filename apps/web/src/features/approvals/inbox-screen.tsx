@@ -11,6 +11,7 @@ import type { ApprovalInboxItem } from '@edms/contracts';
 import { ApprovalTaskState, TaskDecision, type TaskDecisionKey } from '@edms/domain';
 
 import { useTranslate } from '../../app/providers';
+import { askedBecause } from './asked-because';
 import { DecisionDialog } from './decision-dialog';
 
 /**
@@ -110,7 +111,11 @@ export function ApprovalInboxScreen({
                 </span>
                 {/* Why this person, and not somebody else. The engine records the resolver that
                     produced them, and it is the only answer to "why am I being asked". */}
-                <span>{translate('approvals.resolvedBy', { reason: row.resolvedBy })}</span>
+                <span>
+                  {translate('approvals.resolvedBy', {
+                    reason: askedBecause(row.resolvedBy, translate),
+                  })}
+                </span>
               </div>
 
               {row.decision !== null && (

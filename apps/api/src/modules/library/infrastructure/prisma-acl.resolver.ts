@@ -19,6 +19,7 @@ import type {
   VisibilityFilter,
   VisibilityRegion,
 } from '../../../core/authorization/acl-resolver.port';
+import type { ScopedGrantReader } from '../../../core/authorization/scoped-grant.port';
 import { APP_CONFIG, type AppConfig } from '../../../core/config';
 import { UNIT_OF_WORK, type UnitOfWork, requireTransaction } from '../../../core/prisma';
 import { requireContext } from '../../../core/tenancy/tenant-context';
@@ -107,7 +108,7 @@ import {
  * a `404` would tell somebody holding `document:print` that a document they can see does not exist.
  */
 @Injectable()
-export class PrismaAclResolver implements AclResolver {
+export class PrismaAclResolver implements AclResolver, ScopedGrantReader {
   constructor(
     @Inject(UNIT_OF_WORK) private readonly unitOfWork: UnitOfWork,
     @Inject(ACL_REPOSITORY) private readonly entries: AclRepository,
@@ -140,6 +141,48 @@ export class PrismaAclResolver implements AclResolver {
     });
     await this.writeCache(cacheKey, decision);
     return decision;
+  }
+
+  /**
+   * `RbacGuard`'s second question: which of these keys does an `ALLOW` entry give the caller on any
+   * node at all. Not reach — the guard lets the request on to `AclGuard` and the use case, which
+   * answer for the object itself. Same subjects as `resolve` (the person, their roles, their
+   * departments and the departments above them), so a grant the walk would honour is found here.
+   *
+   * Uncached on purpose: it runs only for a caller whose roles lack the key, it is one indexed
+   * read, and an access edit must take effect on the very next request.
+   */
+  async heldOnSomeNode(permissions: readonly PermissionKey[]): Promise<readonly PermissionKey[]> {
+    const context = requireContext();
+    if (permissions.length === 0 || context.userId === null) {
+      return [];
+    }
+    const subject: AuthorizationSubject = {
+      userId: asId(context.userId),
+      roleIds: context.roles.map((role) => asId<AnyId>(role)),
+      departmentIds: [],
+      delegationIds: [],
+    };
+    return this.unitOfWork.run(async () => {
+      const roleIds = await this.roleIdsOf(subject);
+      const departmentIds = await this.departmentsOf(subject);
+      const subjectIds = callerSubjectIds({
+        userId: String(subject.userId),
+        roleIds: roleIds.map(String),
+        departmentIds: departmentIds.map(String),
+      });
+      const rows = await requireTransaction().aclEntry.findMany({
+        where: {
+          tenantId: context.tenantId,
+          subjectId: { in: [...subjectIds] },
+          permission: { in: [...permissions] },
+          effect: 'ALLOW',
+        },
+        select: { permission: true },
+        distinct: ['permission'],
+      });
+      return rows.map((row) => row.permission as PermissionKey);
+    });
   }
 
   async capabilitiesFor(

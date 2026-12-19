@@ -277,6 +277,11 @@ export const documentListQuerySchema = adminListQuerySchema([
   categoryId: uuidSchema.optional(),
   confidentialityId: uuidSchema.optional(),
   status: documentStatusSchema.optional(),
+  /**
+   * Rejected or returned for changes: the two ways a document comes back to its author. The Home
+   * tile counts both, and this is the list it opens.
+   */
+  sentBack: queryFlagSchema.optional(),
   ownerUserId: uuidSchema.optional(),
   favorite: queryFlagSchema.optional(),
   /**

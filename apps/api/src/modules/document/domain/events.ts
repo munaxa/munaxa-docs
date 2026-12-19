@@ -97,6 +97,27 @@ export const documentRejectedEvent = defineEvent<typeof DOCUMENT_REJECTED, Docum
   DOCUMENT_AGGREGATE,
 );
 
+/**
+ * An approver asked the author for changes, or a rejection sent the draft back — 19 Dec 2026.
+ *
+ * Until then nothing told the author: Workflow raised `workflow.cancelled`, which no notification
+ * handles, and the document sat in `CHANGES_REQUESTED` with nobody knowing (walkthrough finding
+ * C-3). The document's own fact, published beside the transition like `document.rejected`.
+ */
+export const DOCUMENT_CHANGES_REQUESTED = 'document.changes-requested' as const;
+
+export interface DocumentChangesRequestedPayload {
+  readonly documentId: string;
+  readonly revisionId: string;
+  readonly decidedBy: string | null;
+  readonly comment: string;
+}
+
+export const documentChangesRequestedEvent = defineEvent<
+  typeof DOCUMENT_CHANGES_REQUESTED,
+  DocumentChangesRequestedPayload
+>(DOCUMENT_CHANGES_REQUESTED, 1, DOCUMENT_AGGREGATE);
+
 /** Exclusively locked for the next revision. */
 export const DOCUMENT_CHECKED_OUT = 'document.checked-out' as const;
 
@@ -257,6 +278,7 @@ export const DOCUMENT_EVENT_TYPES: readonly string[] = Object.freeze([
   DOCUMENT_APPROVED,
   DOCUMENT_PUBLISHED,
   DOCUMENT_REJECTED,
+  DOCUMENT_CHANGES_REQUESTED,
   DOCUMENT_CHECKED_OUT,
   DOCUMENT_CHECKED_IN,
   DOCUMENT_MOVED,

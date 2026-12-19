@@ -1,9 +1,10 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 
 import { type DocumentId, type DocumentStatusKey, type RevisionId, asId } from '@edms/domain';
 
 import { DOCUMENT_SERVICE } from '../../document/application/ports';
 import type { DefaultDocumentService } from '../../document/application/document.service';
+import { RevisionControlService } from '../../document/application/revision-control.service';
 import type { DocumentApprovalContext, WorkflowDocumentGate } from '../application/ports';
 
 /**
@@ -22,7 +23,30 @@ import type { DocumentApprovalContext, WorkflowDocumentGate } from '../applicati
  */
 @Injectable()
 export class DocumentContextAdapter implements WorkflowDocumentGate {
-  constructor(@Inject(DOCUMENT_SERVICE) private readonly documents: DefaultDocumentService) {}
+  constructor(
+    @Inject(DOCUMENT_SERVICE) private readonly documents: DefaultDocumentService,
+    // Optional only so the integration compositions that build this adapter by hand keep
+    // compiling; the module always provides it.
+    @Optional() private readonly revisions?: RevisionControlService,
+  ) {}
+
+  /**
+   * The Publish button's own use case, inside the approval's transaction. Only attempted when the
+   * document is approved and numbered: `publish` refuses an unnumbered document with a read, before
+   * it writes anything, and checking first keeps that refusal from ever reaching the transaction.
+   */
+  async publishApproved(documentId: DocumentId): Promise<boolean> {
+    const facts = await this.documents.get(documentId);
+    if (
+      this.revisions === undefined ||
+      facts.status !== 'APPROVED' ||
+      facts.documentNumber === null
+    ) {
+      return false;
+    }
+    await this.revisions.publish(documentId, {});
+    return true;
+  }
 
   async contextFor(documentId: DocumentId): Promise<DocumentApprovalContext | null> {
     const facts = await this.documents.approvalContext(documentId);

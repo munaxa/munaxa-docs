@@ -275,7 +275,7 @@ async function checkIn(
       revision.control.checkIn({
         documentId,
         fileObjectId,
-        filename: 'procedure-r1.pdf',
+        filename: 'procedure.pdf',
         changeNote: 'Revised for clarity.',
         keepCheckedOut: options.keepCheckedOut ?? false,
       }),
@@ -716,19 +716,19 @@ describe('the check-out lock', () => {
         {
           documentId: first,
           fileObjectId: fileA,
-          filename: 'a.pdf',
+          filename: 'procedure.pdf',
           changeNote: 'Batch revision A.',
         },
         {
           documentId: second,
           fileObjectId: fileB,
-          filename: 'b.pdf',
+          filename: 'procedure.pdf',
           changeNote: 'Batch revision B.',
         },
         {
           documentId: notCheckedOut,
           fileObjectId: fileC,
-          filename: 'c.pdf',
+          filename: 'procedure.pdf',
           changeNote: 'Never checked out.',
         },
       ]),
@@ -1392,7 +1392,7 @@ describe('two cancels of one check-out', () => {
       revision.control.checkIn({
         documentId,
         fileObjectId,
-        filename: 'revised.pdf',
+        filename: 'procedure.pdf',
         changeNote: 'second draft',
         keepCheckedOut: false,
       }),
@@ -1545,7 +1545,7 @@ describe('two callers ending one working draft', () => {
         revision.control.checkIn({
           documentId: keeper,
           fileObjectId: sharedFile,
-          filename: 'keeper.pdf',
+          filename: 'procedure.pdf',
           changeNote: 'The bytes both documents share.',
           keepCheckedOut: false,
         }),
@@ -1562,7 +1562,7 @@ describe('two callers ending one working draft', () => {
         revision.control.checkIn({
           documentId,
           fileObjectId: sameBytes,
-          filename: 'draft.pdf',
+          filename: 'procedure.pdf',
           changeNote: 'A working draft on the shared bytes.',
           keepCheckedOut: true,
         }),
@@ -1603,7 +1603,7 @@ describe('two callers ending one working draft', () => {
         stalling.control.checkIn({
           documentId,
           fileObjectId: replacement,
-          filename: 'replacement.pdf',
+          filename: 'procedure.pdf',
           changeNote: 'A second check-in, arriving at the same moment.',
           keepCheckedOut: true,
         }),

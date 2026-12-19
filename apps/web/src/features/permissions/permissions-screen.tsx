@@ -28,7 +28,7 @@ import { WorkspacePage } from '../../components/workspace-page';
 import { useTranslate } from '../../app/providers';
 import { replaceScopeAcl, searchAclSubjects, setFolderInheritance } from './actions';
 
-interface Named {
+export interface Named {
   readonly id: string;
   readonly name: string;
 }
@@ -525,7 +525,7 @@ function reasonKey(reason: string): 'permissions.reason.ALLOW' {
  * answer them in order — without this, the slower "am" could arrive last and repopulate the list
  * with the wrong thing under the right query.
  */
-function SubjectPicker({
+export function SubjectPicker({
   className,
   label,
   subjectType,

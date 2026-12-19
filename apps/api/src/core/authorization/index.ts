@@ -5,3 +5,4 @@ export * from './permission.decorator';
 export * from './policy.port';
 export * from './rbac.guard';
 export * from './route-permission.registry';
+export * from './scoped-grant.port';

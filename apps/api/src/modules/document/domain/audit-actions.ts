@@ -121,6 +121,8 @@ export const RevisionControlAudit = {
   SUPERSEDED: 'SUPERSEDED',
   /** A new revision was created carrying an older revision's content. */
   RESTORED_FROM: 'RESTORED_FROM',
+  /** A document an approver sent back was reopened for its author — 19 Dec 2026. */
+  REOPENED: 'REOPENED',
 } as const;
 
 export type RevisionControlAuditAction =

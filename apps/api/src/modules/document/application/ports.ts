@@ -164,6 +164,8 @@ export interface DocumentListRequest extends PageRequest {
    * would tell somebody they still hold a claim the product has already let go of.
    */
   readonly lockedByMe?: boolean | undefined;
+  /** Rejected or returned for changes. */
+  readonly sentBack?: boolean | undefined;
 }
 
 export interface NewDocument {

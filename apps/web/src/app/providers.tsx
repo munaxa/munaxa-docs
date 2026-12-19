@@ -45,6 +45,32 @@ export function useTranslate(): Translator {
   return translatorFor(useSession().locale);
 }
 
+/**
+ * Who is signed in, for the authenticated part of the product.
+ *
+ * The root layout renders before anybody is known and passes `userId: null`. Nothing replaced it,
+ * so every component asking `useSession().userId` was told nobody was signed in: the lock holder
+ * was never offered Check in on the document page, and an approver was never offered their own
+ * task there (walkthrough 19 Dec 2026, H-4). The workspace layout knows the person — it has just
+ * asked the API — and wraps its tree in this, keeping the locale the root resolved.
+ */
+export function SignedInSession({
+  userId,
+  tenantId,
+  children,
+}: {
+  userId: string | null;
+  tenantId: string | null;
+  children: ReactNode;
+}): ReactNode {
+  const { locale } = useSession();
+  return (
+    <SessionContext.Provider value={{ userId, tenantId, locale }}>
+      {children}
+    </SessionContext.Provider>
+  );
+}
+
 export function Providers({
   session,
   children,

@@ -221,7 +221,7 @@ export function RetentionScreen({
           <TextField
             name="code"
             label={translate('admin.fields.code')}
-            hint={translate('admin.fields.codeHint')}
+            hint={translate('admin.fields.codeHintPlain')}
             defaultValue={editing?.code}
             maxLength={16}
             required

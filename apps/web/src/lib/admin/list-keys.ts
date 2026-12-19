@@ -123,4 +123,5 @@ export const DOCUMENT_FILTER_KEYS = [
    */
   'ownerUserId',
   'lockedByMe',
+  'sentBack',
 ] as const;

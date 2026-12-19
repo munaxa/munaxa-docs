@@ -61,6 +61,7 @@ import {
   documentMovedEvent,
   documentReinstatedEvent,
   documentRejectedEvent,
+  documentChangesRequestedEvent,
   documentRestoredEvent,
 } from '../domain/events';
 import {
@@ -1156,6 +1157,21 @@ export class DefaultDocumentService {
           // missing value.
           documentNumber: current.documentNumber ?? '',
           workflowInstanceId: input.workflowInstanceId ?? '',
+        }),
+      ]);
+      return;
+    }
+    if (to === DocumentStatus.CHANGES_REQUESTED) {
+      // 19 Dec 2026 (finding C-3): the author was never told. The engine's own
+      // `workflow.cancelled` reaches no inbox, and an approver's request for changes is the one
+      // outcome that needs the author to act.
+      const context = requireContext();
+      await this.outbox.publish([
+        documentChangesRequestedEvent(asId<AnyId>(current.id), {
+          documentId: current.id,
+          revisionId: current.latestRevisionId ?? '',
+          decidedBy: context.userId ?? null,
+          comment: input.decisionComment ?? '',
         }),
       ]);
       return;

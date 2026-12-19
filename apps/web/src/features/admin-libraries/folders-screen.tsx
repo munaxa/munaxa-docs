@@ -1,5 +1,7 @@
 'use client';
 
+import type { Route } from 'next';
+import { useRouter } from 'next/navigation';
 import { type ReactNode, useState } from 'react';
 
 import { Badge } from '@munaxa/ui';
@@ -54,6 +56,7 @@ export function FoldersScreen({
   folders: readonly { readonly value: string; readonly label: string }[];
 }): ReactNode {
   const translate = useTranslate();
+  const router = useRouter();
   const column = useAdminColumns<Folder>();
   const { refresh } = useListNavigation(state);
   const [editing, setEditing] = useState<Folder | null | undefined>(undefined);
@@ -80,8 +83,16 @@ export function FoldersScreen({
         onDelete={(row) => deleteFolder(row.id, row.version)}
         onRestore={(row) => restoreFolder(row.id, row.version)}
         deleteBlocked={(row) => (row.isRoot ? translate('admin.folders.rootImmutable') : null)}
-        extraActions={(row) =>
-          row.isRoot
+        extraActions={(row) => [
+          // Who can use this folder — 19 Dec 2026 (walkthrough finding C-1).
+          {
+            id: 'access',
+            label: translate('access.action'),
+            onSelect: () => {
+              router.push(`/admin/libraries/${library.id}/folders/${row.id}/access` as Route);
+            },
+          },
+          ...(row.isRoot
             ? [
                 {
                   id: 'move',
@@ -100,8 +111,8 @@ export function FoldersScreen({
                     setMoving(row);
                   },
                 },
-              ]
-        }
+              ]),
+        ]}
         columns={[
           {
             id: 'name',

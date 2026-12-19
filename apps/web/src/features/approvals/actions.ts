@@ -6,6 +6,7 @@ import {
   addWorkflowCommentSchema,
   decideTaskSchema,
   pauseWorkflowSchema,
+  reopenDocumentSchema,
   submitDocumentSchema,
   withdrawSubmissionSchema,
 } from '@edms/contracts';
@@ -39,6 +40,13 @@ export async function submitForApproval(
 ): Promise<ActionResult<DocumentWorkflow>> {
   return validated(submitDocumentSchema, input, (body) =>
     adminWrite<DocumentWorkflow>({ path: `/documents/${documentId}/submit`, method: 'POST', body }),
+  );
+}
+
+/** Back to the author after Request changes or Reject, with a new file or without — 19 Dec 2026. */
+export async function reopenDocument(documentId: string, input: unknown): Promise<ActionResult> {
+  return validated(reopenDocumentSchema, input, (body) =>
+    adminWrite({ path: `/documents/${documentId}/reopen`, method: 'POST', body }),
   );
 }
 

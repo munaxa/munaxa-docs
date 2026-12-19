@@ -4,7 +4,10 @@ import { describe, expect, it } from 'vitest';
 
 import { Permission, type PermissionKey } from '@edms/domain';
 
-import { REQUIRED_PERMISSIONS } from '../../../core/authorization/permission.decorator';
+import {
+  ANY_OF_PERMISSIONS,
+  REQUIRED_PERMISSIONS,
+} from '../../../core/authorization/permission.decorator';
 import { ConfigurationController, SettingsAdminController } from './administration.controller';
 import { ConfigurationReadController } from './configuration-read.controller';
 
@@ -37,11 +40,26 @@ function declaredOn(target: object, method: string): readonly PermissionKey[] {
     Reflect.getMetadata(REQUIRED_PERMISSIONS, target.constructor)) as readonly PermissionKey[];
 }
 
-describe('the operational read routes require configuration:view and nothing else', () => {
+/** The any-of declaration, which the read controller uses at class level. */
+function anyOfOn(target: object, method: string): readonly PermissionKey[] {
+  const handler = (target as Record<string, unknown>)[method];
+  return (Reflect.getMetadata(ANY_OF_PERMISSIONS, handler as object) ??
+    Reflect.getMetadata(ANY_OF_PERMISSIONS, target.constructor) ??
+    []) as readonly PermissionKey[];
+}
+
+describe('the operational read routes need configuration:view, or the work that uses it', () => {
   const read = ConfigurationReadController.prototype;
 
   it.each(['documentTypes', 'categories', 'confidentialityLevels'])('gates %s', (method) => {
-    expect(declaredOn(read, method)).toEqual([Permission.CONFIGURATION_VIEW]);
+    // Any one of these. An author holds document:create without configuration:view, and the
+    // Documents page needs the types to offer Upload: requiring configuration:view alone crashed
+    // that page for every author (walkthrough 19 Dec, C-2).
+    expect(anyOfOn(read, method)).toEqual([
+      Permission.CONFIGURATION_VIEW,
+      Permission.DOCUMENT_CREATE,
+      Permission.DOCUMENT_EDIT,
+    ]);
   });
 
   it('demands no management grant', () => {
@@ -51,7 +69,7 @@ describe('the operational read routes require configuration:view and nothing els
     // administrator and quietly restore the error boundary this phase removed.
     for (const method of ['documentTypes', 'categories', 'confidentialityLevels']) {
       expect(
-        declaredOn(read, method),
+        [...(declaredOn(read, method) ?? []), ...anyOfOn(read, method)],
         `${method} must not demand a management grant`,
       ).not.toContain(Permission.SETTINGS_MANAGE);
     }
