@@ -592,12 +592,15 @@ function asUserIds(value: unknown): readonly UserId[] {
     .map((entry) => asId<UserId>(entry));
 }
 
-/** How a document is named in a sentence: its number and title, or the title until it has one. */
+/**
+ * How a document is named in a sentence: "Title (NUMBER)", or the title until it has a number.
+ * No dash: a dash in a message is what a missing value used to look like.
+ */
 function nameOf(document: {
   readonly title: string;
   readonly documentNumber: string | null;
 }): string {
   return document.documentNumber === null
     ? document.title
-    : `${document.documentNumber} — ${document.title}`;
+    : `${document.title} (${document.documentNumber})`;
 }

@@ -62,7 +62,7 @@ const BOTH: readonly NotificationChannelKey[] = Object.freeze([EMAIL, IN_APP]);
 const DOCUMENT_VARIABLES: readonly string[] = Object.freeze([
   'documentTitle',
   'documentNumber',
-  // "NUMBER — Title", or the title alone before a number is given, so an unnumbered draft never
+  // "Title (NUMBER)", or the title alone before a number is given, so an unnumbered draft never
   // reads "— — Title".
   'documentName',
   'documentLink',
