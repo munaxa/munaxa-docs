@@ -1,5 +1,6 @@
 'use client';
 
+import type { Route } from 'next';
 import { useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
 
@@ -26,6 +27,7 @@ const plainClick = (event: MouseEvent): boolean =>
 const hardLink = (link: HTMLAnchorElement): boolean =>
   link.target !== '' || link.hasAttribute('download') || link.dataset['hardLink'] !== undefined;
 
+// This website checks addresses against its pages (typed routes); a same-page address is one.
 const soft = (event: MouseEvent): URL | undefined => {
   if (!plainClick(event)) return undefined;
   const link = (event.target as Element | null)?.closest('a') ?? null;
@@ -61,13 +63,13 @@ export const SoftLinks = (): ReactNode => {
       const to = soft(event);
       if (to === undefined) return;
       event.preventDefault();
-      router.push(`${to.pathname}${to.search}${to.hash}`, { scroll: false });
+      router.push(`${to.pathname}${to.search}${to.hash}` as Route, { scroll: false });
     };
     const onSubmit = (event: SubmitEvent): void => {
       const to = softForm(event);
       if (to === undefined) return;
       event.preventDefault();
-      router.push(`${to.pathname}${to.search}${to.hash}`, { scroll: false });
+      router.push(`${to.pathname}${to.search}${to.hash}` as Route, { scroll: false });
     };
     document.addEventListener('click', onClick);
     document.addEventListener('submit', onSubmit);
