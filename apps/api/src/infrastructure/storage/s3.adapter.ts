@@ -3,15 +3,17 @@ import { createHash } from 'node:crypto';
 import type { StorageDriverKey } from '@edms/domain';
 
 import { StorageUnavailableError } from '../../core/errors/application-errors';
-import type {
-  BlobMetadata,
-  DownloadOptions,
-  SignedUrl,
-  StorageKey,
-  StoragePort,
-  UploadPart,
-  UploadTarget,
-  UploadTargetInput,
+import {
+  type BlobMetadata,
+  type DownloadOptions,
+  isErasablePrefix,
+  type PrefixEraser,
+  type SignedUrl,
+  type StorageKey,
+  type StoragePort,
+  type UploadPart,
+  type UploadTarget,
+  type UploadTargetInput,
 } from '../../ports/storage.port';
 import type { SigningCredentialProvider } from './ecs-task-credentials';
 import {
@@ -73,7 +75,7 @@ export const MULTIPART_THRESHOLD_BYTES = 64 * 1024 * 1024;
 /** S3's own floor for every part but the last; a smaller part size is refused by the service. */
 export const MULTIPART_PART_SIZE_BYTES = 16 * 1024 * 1024;
 
-export class S3StorageAdapter implements StoragePort {
+export class S3StorageAdapter implements StoragePort, PrefixEraser {
   readonly driver: StorageDriverKey;
 
   private readonly fetch: typeof globalThis.fetch;
@@ -373,6 +375,61 @@ export class S3StorageAdapter implements StoragePort {
     } while (token !== undefined);
 
     return keys.sort();
+  }
+
+  /**
+   * Every version of every object under a tenant's prefix, and every delete marker, erased one by
+   * one (`PrefixEraser`). A store that keeps no versions (R2) is listed and erased plainly.
+   */
+  async erasePrefix(prefix: string): Promise<number> {
+    if (!isErasablePrefix(prefix)) {
+      throw new StorageUnavailableError('Only a tenant prefix can be erased.');
+    }
+    let erased = 0;
+    let keyMarker: string | undefined;
+    let versionMarker: string | undefined;
+    do {
+      const response = await this.sendToBucket({
+        versions: '',
+        prefix,
+        ...(keyMarker === undefined ? {} : { 'key-marker': keyMarker }),
+        ...(versionMarker === undefined ? {} : { 'version-id-marker': versionMarker }),
+      });
+      if (response.status === 501 || response.status === 400) {
+        return erased + (await this.erasePlainly(prefix));
+      }
+      this.refuseFailure(response, 'list the versions of');
+      const xml = await response.text();
+      for (const match of xml.matchAll(/<(Version|DeleteMarker)>([\s\S]*?)<\/\1>/g)) {
+        const body = match[2] ?? '';
+        const key = elementText(body, 'Key');
+        const versionId = elementText(body, 'VersionId');
+        if (key === null || versionId === null) continue;
+        const decoded = decodeXmlText(key);
+        // The listing answered for this prefix; anything else is never erased.
+        if (!decoded.startsWith(prefix)) continue;
+        const deleted = await this.send(
+          'DELETE',
+          decoded,
+          {},
+          { versionId: decodeXmlText(versionId) },
+        );
+        if (deleted.status !== 404) this.refuseFailure(deleted, 'erase');
+        erased += 1;
+      }
+      const truncated = elementText(xml, 'IsTruncated') === 'true';
+      keyMarker = truncated ? (elementText(xml, 'NextKeyMarker') ?? undefined) : undefined;
+      versionMarker = truncated
+        ? (elementText(xml, 'NextVersionIdMarker') ?? undefined)
+        : undefined;
+    } while (keyMarker !== undefined);
+    return erased;
+  }
+
+  private async erasePlainly(prefix: string): Promise<number> {
+    const keys = (await this.list(prefix)).filter((key) => key.startsWith(prefix));
+    for (const key of keys) await this.delete(key);
+    return keys.length;
   }
 
   async copy(from: StorageKey, to: StorageKey): Promise<void> {

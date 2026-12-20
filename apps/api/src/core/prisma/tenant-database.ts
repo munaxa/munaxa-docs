@@ -1,4 +1,4 @@
-import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
+import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 
 import { TenantStatus } from '@edms/domain';
@@ -41,8 +41,11 @@ import type { TenantPlacement } from '../tenancy/tenant-placement';
  * must not open four hundred pools to become ready, and a tenant whose database is temporarily
  * unreachable must not stop the process from serving everybody else.
  */
+/** How often an idle pool of a tenant this process no longer serves is let go of. */
+export const REAP_INTERVAL_MS = 30_000;
+
 @Injectable()
-export class TenantDatabase implements OnModuleDestroy {
+export class TenantDatabase implements OnModuleInit, OnModuleDestroy {
   /**
    * Insertion order is recency order: a hit deletes and re-sets, so the first key is always the least
    * recently used. A `Map` rather than a dependency, because that is the whole of the LRU policy.
@@ -61,8 +64,44 @@ export class TenantDatabase implements OnModuleDestroy {
     @Inject(TENANT_REGISTRY) private readonly registry: TenantRegistry,
   ) {}
 
+  private reaper: ReturnType<typeof setInterval> | null = null;
+
+  /**
+   * A pool is otherwise only closed by eviction or shutdown, so a tenant the directory closed (its
+   * data is being deleted, 20 Dec 2026) would keep idle connections to a database that is about to
+   * be dropped. Every half minute the pools of tenants no longer served are let go of.
+   */
+  onModuleInit(): void {
+    this.reaper = setInterval(() => {
+      void this.reap();
+    }, REAP_INTERVAL_MS);
+    this.reaper.unref();
+  }
+
   async onModuleDestroy(): Promise<void> {
+    if (this.reaper !== null) clearInterval(this.reaper);
+    this.reaper = null;
     await this.disconnectAll();
+  }
+
+  /** Disconnects every cached pool whose tenant is gone from the registry or CLOSED. */
+  async reap(): Promise<number> {
+    let reaped = 0;
+    for (const tenantId of [...this.clients.keys()]) {
+      let placement: TenantPlacement | null;
+      try {
+        placement = await this.registry.byId(tenantId);
+      } catch {
+        continue;
+      }
+      if (placement !== null && placement.status !== TenantStatus.CLOSED) continue;
+      await this.disconnect(tenantId);
+      reaped += 1;
+      this.logger.info('Released the database of a tenant no longer served', {
+        liveClients: this.clients.size,
+      });
+    }
+    return reaped;
   }
 
   /**

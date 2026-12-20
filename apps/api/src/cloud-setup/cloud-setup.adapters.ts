@@ -17,11 +17,21 @@ import type {
   MigratorPort,
 } from './docs-cloud-setup';
 import { isRequest } from './docs-cloud-setup';
+import type {
+  DeletionControlPort,
+  DeletionDatabasePort,
+  DeletionDirectoryPort,
+  DeletionReport,
+  DeletionRequest,
+  DeletionTenant,
+  Drop,
+} from './docs-cloud-deletion';
+import { isDeletionRequest } from './docs-cloud-deletion';
 
 const TIMEOUT_MS = 8_000;
 
 /** Munaxa Control's onboarding list for Docs, with the deployment's existing credential. */
-export class HttpControl implements ControlPort {
+export class HttpControl implements ControlPort, DeletionControlPort {
   constructor(
     private readonly url: string,
     private readonly token: string,
@@ -39,22 +49,43 @@ export class HttpControl implements ControlPort {
     return Array.isArray(body.items) ? body.items.filter(isRequest) : [];
   }
 
-  async report(id: string, report: CloudSetupReport): Promise<boolean> {
+  report(id: string, report: CloudSetupReport): Promise<boolean> {
+    return this.post(`/api/v1/products/docs/onboardings/${encodeURIComponent(id)}`, report);
+  }
+
+  /** The customers whose data Control says to delete now (90 days after cancelling). */
+  async pendingDeletions(): Promise<readonly DeletionRequest[]> {
     try {
-      const response = await this.fetchImpl(
-        `${this.url}/api/v1/products/docs/onboardings/${encodeURIComponent(id)}`,
-        {
-          method: 'POST',
-          headers: {
-            authorization: `Bearer ${this.token}`,
-            'content-type': 'application/json',
-            accept: 'application/json',
-          },
-          body: JSON.stringify(report),
-          redirect: 'error',
-          signal: AbortSignal.timeout(TIMEOUT_MS),
+      const response = await this.fetchImpl(`${this.url}/api/v1/products/docs/deletions`, {
+        headers: { authorization: `Bearer ${this.token}`, accept: 'application/json' },
+        redirect: 'error',
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      if (!response.ok) return [];
+      const body = (await response.json()) as { items?: unknown };
+      return Array.isArray(body.items) ? body.items.filter(isDeletionRequest) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  reportDeletion(id: string, report: DeletionReport): Promise<boolean> {
+    return this.post(`/api/v1/products/docs/deletions/${encodeURIComponent(id)}`, report);
+  }
+
+  private async post(path: string, report: object): Promise<boolean> {
+    try {
+      const response = await this.fetchImpl(`${this.url}${path}`, {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${this.token}`,
+          'content-type': 'application/json',
+          accept: 'application/json',
         },
-      );
+        body: JSON.stringify(report),
+        redirect: 'error',
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
       return response.ok;
     } catch {
       return false;
@@ -145,7 +176,7 @@ export function statementsOf(sql: string): string[] {
 }
 
 /** The cloud tenant directory as its owner: applies its schema and writes rows. */
-export class PostgresDirectoryWriter implements DirectoryWriter {
+export class PostgresDirectoryWriter implements DirectoryWriter, DeletionDirectoryPort {
   private readonly client: PrismaClient;
 
   constructor(url: string) {
@@ -208,6 +239,26 @@ export class PostgresDirectoryWriter implements DirectoryWriter {
     );
   }
 
+  async byId(id: string): Promise<DeletionTenant | null> {
+    return this.find('id = $1::uuid', id);
+  }
+
+  /** CLOSED: no process serves the tenant again, and a retried "New customer" is refused. */
+  async closeTenant(id: string): Promise<void> {
+    await this.client.$executeRawUnsafe(
+      `UPDATE docs_cloud_tenant SET status = 'CLOSED', updated_at = now() WHERE id = $1::uuid`,
+      id,
+    );
+  }
+
+  /** The last of the customer: their name, short name and organisation leave the directory. */
+  async remove(id: string): Promise<void> {
+    await this.client.$executeRawUnsafe(
+      `DELETE FROM docs_cloud_tenant WHERE id = $1::uuid AND status = 'CLOSED'`,
+      id,
+    );
+  }
+
   async close(): Promise<void> {
     await this.client.$disconnect();
   }
@@ -236,7 +287,7 @@ export function databaseNameOf(url: string): string {
  * owns the database it will migrate). `databaseUrlOf` gives the application role's URL from the
  * catalogue's template; the migration template must name the same database.
  */
-export class PostgresDatabases implements DatabasePort {
+export class PostgresDatabases implements DatabasePort, DeletionDatabasePort {
   private readonly client: PrismaClient;
 
   constructor(
@@ -286,9 +337,33 @@ export class PostgresDatabases implements DatabasePort {
     }
   }
 
+  /**
+   * Drops the customer's database, never with FORCE: a process still connected keeps it for now,
+   * and the next pass tries again once every process has let go of the closed tenant.
+   */
+  async drop(tenant: { readonly id: string; readonly slug: string }): Promise<Drop> {
+    if (!(await this.exists(tenant))) return 'absent';
+    const name = this.nameOf(tenant);
+    try {
+      await this.client.$executeRawUnsafe(`DROP DATABASE IF EXISTS "${name}"`);
+      return 'dropped';
+    } catch (error) {
+      if (isObjectInUse(error)) return 'in-use';
+      throw error;
+    }
+  }
+
   async close(): Promise<void> {
     await this.client.$disconnect();
   }
+}
+
+/** PostgreSQL's 55006: "database is being accessed by other users". */
+export function isObjectInUse(error: unknown): boolean {
+  const meta = (error as { meta?: { code?: unknown } } | null)?.meta;
+  if (meta?.code === '55006') return true;
+  const message = error instanceof Error ? error.message : '';
+  return message.includes('55006') || message.includes('is being accessed by other users');
 }
 
 /**

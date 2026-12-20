@@ -75,7 +75,7 @@ function defaultS3Endpoint(region: string): string {
   return `https://s3.${region}.amazonaws.com`;
 }
 
-function storageAdapterFor(config: AppConfig, clock: ClockPort): StoragePort {
+export function storageAdapterFor(config: AppConfig, clock: ClockPort): StoragePort {
   switch (config.storage.driver) {
     case 'LOCAL':
       return new LocalStorageAdapter({

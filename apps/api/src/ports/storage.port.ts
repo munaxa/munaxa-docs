@@ -132,3 +132,23 @@ export interface StoragePort {
    */
   list(prefix: string): Promise<readonly StorageKey[]>;
 }
+
+/**
+ * Erasing everything a tenant stored, for the deletion of a cancelled cloud customer's data (20 Dec
+ * 2026). Not on `StoragePort`: no request path may ever reach it, only `docs-cloud-setup`, which
+ * calls it with the tenant's own prefix. Every version of every object goes, so a versioned bucket
+ * keeps no copy.
+ */
+export interface PrefixEraser {
+  /** Erases every object under `prefix` (which ends with `/`); the number of objects erased. */
+  erasePrefix(prefix: string): Promise<number>;
+}
+
+/** A prefix safe to erase: one tenant's folder, never the bucket's root or a path out of it. */
+export function isErasablePrefix(prefix: string): boolean {
+  return (
+    /^[a-z0-9][a-z0-9/_-]*\/$/.test(prefix) &&
+    !prefix.includes('//') &&
+    !prefix.split('/').some((part) => part === '..' || part === '.')
+  );
+}
