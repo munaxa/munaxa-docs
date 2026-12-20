@@ -115,6 +115,7 @@ export * from './search/search';
 export * from './audit/audit';
 export * from './retention/retention';
 export * from './notifications/notification';
+export * from './notifications/company-mail';
 export * from './dashboard/dashboard';
 export * from './reporting/reporting';
 export * from './integration/integration';

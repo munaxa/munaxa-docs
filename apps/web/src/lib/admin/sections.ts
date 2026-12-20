@@ -222,6 +222,16 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = Object.freeze([
         descriptionKey: 'admin.notificationTemplates.description',
         permission: Permission.SETTINGS_MANAGE,
       },
+      {
+        // 20 Dec 2026, owner decision: which server sends this company's notification emails.
+        // Beside the templates because both decide what people receive; `settings:manage` because
+        // the password it stores can send mail as the company.
+        id: 'company-email',
+        href: '/admin/company-email',
+        titleKey: 'admin.companyEmail.title',
+        descriptionKey: 'admin.companyEmail.description',
+        permission: Permission.SETTINGS_MANAGE,
+      },
       /**
        * Phase 17. Two destinations behind one permission, because they are one administrative
        * surface: whoever may mint a key may mint one bound to an auditor, and whoever may point a

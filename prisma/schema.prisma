@@ -222,6 +222,7 @@ model Tenant {
   roles                    Role[]
   sessions                 SessionFamily[]
   notificationTemplates    NotificationTemplate[]
+  companyMailServer        CompanyMailServer?
   notifications            NotificationMessage[]
   notificationSuppressions NotificationSuppression[]
   notificationBatches      NotificationBatch[]
@@ -780,6 +781,54 @@ model NotificationTemplate {
 
   @@unique([tenantId, typeKey, channel, locale], map: "uq_notification_template")
   @@map("notification_template")
+}
+
+/// The company's own outgoing mail server for its Docs notifications (20 Dec 2026, owner decision).
+///
+/// One row per tenant at most. Absent, or `enabled = false`, means mail goes out from Munaxa's own
+/// sender as it always did. The password (SMTP) or the refresh token (Microsoft 365, Google) is
+/// sealed with AES-256-GCM under `MAIL_SETTINGS_SEALING_KEY`, with the tenant id bound in as
+/// associated data, and is never returned by any API.
+model CompanyMailServer {
+  id                  String    @id @db.Uuid
+  tenantId            String    @unique(map: "uq_company_mail_server_tenant") @map("tenant_id") @db.Uuid
+  enabled             Boolean   @default(false)
+  /// SMTP, MICROSOFT or GOOGLE.
+  method              String
+  host                String?
+  port                Int?
+  /// STARTTLS or TLS. There is deliberately no unencrypted choice.
+  security            String?
+  username            String?
+  secretSealed        String?   @map("secret_sealed")
+  secretSetAt         DateTime? @map("secret_set_at") @db.Timestamptz(6)
+  /// The mailbox a Microsoft or Google sign-in connected, as the provider reported it.
+  connectedAccount    String?   @map("connected_account")
+  fromName            String    @map("from_name")
+  fromAddress         String?   @map("from_address")
+  replyTo             String?   @map("reply_to")
+  fallbackToMunaxa    Boolean   @default(true) @map("fallback_to_munaxa")
+  consecutiveFailures Int       @default(0) @map("consecutive_failures")
+  pausedUntil         DateTime? @map("paused_until") @db.Timestamptz(6)
+  lastSuccessAt       DateTime? @map("last_success_at") @db.Timestamptz(6)
+  lastFailureAt       DateTime? @map("last_failure_at") @db.Timestamptz(6)
+  lastFailureReason   String?   @map("last_failure_reason")
+  lastFallbackAt      DateTime? @map("last_fallback_at") @db.Timestamptz(6)
+  /// A sign-in started and not yet finished: SHA-256 of the state, the sealed PKCE verifier.
+  oauthMethod         String?   @map("oauth_method")
+  oauthStateHash      String?   @map("oauth_state_hash")
+  oauthVerifierSealed String?   @map("oauth_verifier_sealed")
+  oauthStartedBy      String?   @map("oauth_started_by") @db.Uuid
+  oauthExpiresAt      DateTime? @map("oauth_expires_at") @db.Timestamptz(6)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy           String?   @map("created_by") @db.Uuid
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedBy           String?   @map("updated_by") @db.Uuid
+  version             Int       @default(1)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@map("company_mail_server")
 }
 
 /// What one person asked to receive, and how often.

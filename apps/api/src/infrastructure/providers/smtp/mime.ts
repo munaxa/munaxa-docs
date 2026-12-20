@@ -34,6 +34,8 @@ export interface MailAddress {
 export interface MailContent {
   readonly from: MailAddress;
   readonly to: MailAddress;
+  /** Where a reply goes, when that is not the sender (a company's own mail settings). */
+  readonly replyTo?: MailAddress | null;
   readonly subject: string;
   readonly text: string;
   readonly html: string | null;
@@ -116,6 +118,7 @@ export function buildMessage(content: MailContent, boundary = newBoundary()): st
   const headers = [
     `From: ${formatAddress(content.from)}`,
     `To: ${formatAddress(content.to)}`,
+    ...(content.replyTo ? [`Reply-To: ${formatAddress(content.replyTo)}`] : []),
     `Subject: ${headerValue(content.subject)}`,
     `Date: ${rfc5322Date(content.date)}`,
     `Message-ID: <${content.messageId}>`,

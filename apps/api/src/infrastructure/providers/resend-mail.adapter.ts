@@ -80,7 +80,8 @@ export class ResendMailAdapter implements NotificationPort {
           'idempotency-key': message.idempotencyKey,
         },
         body: JSON.stringify({
-          from: `${this.options.fromName} <${this.options.fromAddress}>`,
+          from: `${message.sender?.displayName ?? this.options.fromName} <${this.options.fromAddress}>`,
+          ...(message.sender?.replyTo ? { reply_to: [message.sender.replyTo] } : {}),
           to: [message.recipient.address],
           subject: message.subject,
           text: message.bodyText,

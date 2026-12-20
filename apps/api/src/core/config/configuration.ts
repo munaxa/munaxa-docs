@@ -429,6 +429,23 @@ export const configSchema = z
     MAIL_FROM_ADDRESS: z.string().email().optional(),
     MAIL_FROM_NAME: z.string().min(1).default('Munaxa Docs'),
     /**
+     * A company's own mail server (20 Dec 2026): the key that seals the password or sign-in token
+     * an administrator saves on Settings > Company email. Its own key, as for authenticator secrets,
+     * so rotating one never makes the other unreadable. Without it the feature refuses to save a
+     * secret rather than storing one less safely.
+     */
+    MAIL_SETTINGS_SEALING_KEY: z.string().min(32).optional(),
+    /**
+     * "Sign in with Microsoft" and "Sign in with Google" for that feature. Each is offered only when
+     * both its values are set, so a provider stays switched off until Munaxa's app is registered
+     * (and, for Google, approved). Read-only use: the scopes asked for are sending mail and the
+     * signed-in address, nothing else.
+     */
+    MAIL_OAUTH_MICROSOFT_CLIENT_ID: z.string().min(1).optional(),
+    MAIL_OAUTH_MICROSOFT_CLIENT_SECRET: z.string().min(1).optional(),
+    MAIL_OAUTH_GOOGLE_CLIENT_ID: z.string().min(1).optional(),
+    MAIL_OAUTH_GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+    /**
      * Where a notification's deep links point.
      *
      * 18 §4: "a notification carries a deep link and enough context to act". The link resolves
@@ -920,6 +937,21 @@ export const configSchema = z
       });
     }
 
+    // A provider half-configured is a sign-in button that fails at the last step for every company
+    // that presses it. Both values or neither.
+    for (const [id, secret] of [
+      ['MAIL_OAUTH_MICROSOFT_CLIENT_ID', 'MAIL_OAUTH_MICROSOFT_CLIENT_SECRET'],
+      ['MAIL_OAUTH_GOOGLE_CLIENT_ID', 'MAIL_OAUTH_GOOGLE_CLIENT_SECRET'],
+    ] as const) {
+      if ((config[id] === undefined) !== (config[secret] === undefined)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: [config[id] === undefined ? id : secret],
+          message: `${id} and ${secret} are set together or not at all.`,
+        });
+      }
+    }
+
     // --- SMTP, in every environment ------------------------------------------------------
     //
     // Outside the production block for the same reason storage is: these describe what the
@@ -1181,6 +1213,7 @@ export const configSchema = z
       'AUDIT_CHECKPOINT_SECRET',
       'SIGNATURE_WITNESS_SECRET',
       'MFA_TOTP_SEALING_KEY',
+      'MAIL_SETTINGS_SEALING_KEY',
       'CONTROL_PLANE_TOKEN',
     ] as const) {
       const value = config[key];
@@ -1478,6 +1511,14 @@ export interface AppConfig {
     readonly fromAddress: string | null;
     readonly fromName: string;
     readonly webBaseUrl: string;
+    /** A company's own mail server (Settings > Company email). */
+    readonly company: {
+      readonly sealingKey: string | null;
+      readonly microsoft: { readonly clientId: string; readonly clientSecret: string } | null;
+      readonly google: { readonly clientId: string; readonly clientSecret: string } | null;
+      /** Where Microsoft and Google send the administrator back after signing in. */
+      readonly oauthRedirectUrl: string;
+    };
   };
   readonly search: {
     readonly debounceMs: number;
@@ -1742,6 +1783,26 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
       fromName: raw.MAIL_FROM_NAME,
       // Trailing slashes removed once, here, so every link builder can concatenate.
       webBaseUrl: raw.WEB_BASE_URL.replace(/\/+$/, ''),
+      company: {
+        sealingKey: raw.MAIL_SETTINGS_SEALING_KEY ?? null,
+        microsoft:
+          raw.MAIL_OAUTH_MICROSOFT_CLIENT_ID !== undefined &&
+          raw.MAIL_OAUTH_MICROSOFT_CLIENT_SECRET !== undefined
+            ? {
+                clientId: raw.MAIL_OAUTH_MICROSOFT_CLIENT_ID,
+                clientSecret: raw.MAIL_OAUTH_MICROSOFT_CLIENT_SECRET,
+              }
+            : null,
+        google:
+          raw.MAIL_OAUTH_GOOGLE_CLIENT_ID !== undefined &&
+          raw.MAIL_OAUTH_GOOGLE_CLIENT_SECRET !== undefined
+            ? {
+                clientId: raw.MAIL_OAUTH_GOOGLE_CLIENT_ID,
+                clientSecret: raw.MAIL_OAUTH_GOOGLE_CLIENT_SECRET,
+              }
+            : null,
+        oauthRedirectUrl: `${raw.WEB_BASE_URL.replace(/\/+$/, '')}/admin/company-email/connected`,
+      },
     },
     search: {
       debounceMs: raw.SEARCH_DEBOUNCE_MS,

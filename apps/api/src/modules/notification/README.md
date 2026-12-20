@@ -153,6 +153,29 @@ each other for its jobs — the constraint Phase 11 hit and recorded. `Notificat
 therefore the single subscriber on `notifications.deliver` and answers for all five of its
 schedules: the delivery pass, the three digest collections, and the coalescing-window release.
 
+## Company email (20 Dec 2026)
+
+A company administrator (`settings:manage`) can send this company's notification emails from its
+own server instead of Munaxa's: **Settings > Company email**, `admin/company-email`. Three methods:
+SMTP with a username and password (587 STARTTLS or 465 TLS only), and a Microsoft 365 or Google
+mailbox the administrator signs in to (OAuth 2 with PKCE; Graph `sendMail` / Gmail `send`). Microsoft
+is ending basic SMTP sign-in for Exchange Online from end of 2026, which is why sign-in exists.
+
+- `CompanyMailService.deliver` sits in front of `NotificationPort` inside `DeliveryService`: no
+  configuration or switched off means Munaxa's sender, unchanged.
+- The password or refresh token is sealed (AES-256-GCM, key from `MAIL_SETTINGS_SEALING_KEY`, the
+  tenant id as associated data) and never returned; the view says only whether one is saved. A
+  stored password is reused only for the same host, port and username, so changing the host cannot
+  send the old password somewhere new.
+- Every DNS answer for an SMTP host must be a public address and the socket goes to the address
+  that was checked (no DNS rebinding); certificates are always verified.
+- A save signs in to the server first; nothing is stored if that fails. Three server failures in a
+  row pause the server for 15 minutes and tell the administrators once
+  (`security.company-mail-failing`). While it fails, mail goes from Munaxa with the company's sender
+  name and reply-to, unless the administrator turned that fallback off. A recipient the server
+  refuses is a bounce, like any other.
+- Google stays off until Google verifies the app (`gmail.send` is a sensitive scope).
+
 ## Still to build
 
 Push (18 §3 marks it "Future — no code is written in anticipation") and SMS, both of which the port,

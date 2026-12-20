@@ -18,7 +18,10 @@ import type { TenantDatabase } from '../core/prisma/tenant-database';
 
 import type { ClockPort } from '../ports/clock.port';
 import type { DeliveryReceipt, NotificationPort } from '../ports/notification.port';
+import { CompanyMailService } from '../modules/notification/application/company-mail.service';
 import { DeliveryService } from '../modules/notification/application/delivery.service';
+import { PrismaCompanyMailServerRepository } from '../modules/notification/infrastructure/prisma-company-mail.repository';
+import { FakeCompanyMailTransport } from './fake-company-mail-transport';
 import { DigestService } from '../modules/notification/application/digest.service';
 import { NotificationAdminService } from '../modules/notification/application/notification-admin.service';
 import { NotificationEventService } from '../modules/notification/application/notification-event.service';
@@ -1915,7 +1918,12 @@ function settingsReaderFor(overrides: Readonly<Record<string, unknown>>) {
 /** Records what it was asked to send, and answers however the suite needs. */
 export class RecordingTransport implements NotificationPort {
   readonly channel: NotificationChannelKey = 'EMAIL';
-  readonly sent: { address: string; subject: string; bodyHtml: string | null }[] = [];
+  readonly sent: {
+    address: string;
+    subject: string;
+    bodyHtml: string | null;
+    sender?: { displayName: string; replyTo: string | null };
+  }[] = [];
   receipt: DeliveryReceipt = {
     accepted: true,
     providerMessageId: 'provider-1',
@@ -1927,11 +1935,13 @@ export class RecordingTransport implements NotificationPort {
     recipient: { address: string };
     subject: string;
     bodyHtml: string | null;
+    sender?: { displayName: string; replyTo: string | null };
   }): Promise<DeliveryReceipt> {
     this.sent.push({
       address: message.recipient.address,
       subject: message.subject,
       bodyHtml: message.bodyHtml,
+      ...(message.sender === undefined ? {} : { sender: message.sender }),
     });
     return Promise.resolve(this.receipt);
   }
@@ -1948,6 +1958,10 @@ export interface NotificationStack {
   readonly suppressions: PrismaNotificationSuppressionRepository;
   readonly batches: PrismaNotificationBatchRepository;
   readonly transport: RecordingTransport;
+  /** Settings > Company email (20 Dec 2026): the service, its table and a scripted transport. */
+  readonly companyMail: CompanyMailService;
+  readonly companyMailServers: PrismaCompanyMailServerRepository;
+  readonly companyMailTransport: FakeCompanyMailTransport;
   /** Phase 6.4's delivery-failure counter, so a suite can assert what an operator would see. */
   readonly metrics: RecordingMetrics;
   /**
@@ -2025,6 +2039,36 @@ export function realNotifications(options: {
   );
   const transport = new RecordingTransport();
   const metrics = new RecordingMetrics();
+  const companyConfig = {
+    ...options.config,
+    mail: {
+      ...options.config.mail,
+      fromAddress: options.config.mail?.fromAddress ?? 'docs@mail.example.test',
+      fromName: options.config.mail?.fromName ?? 'Munaxa Docs',
+      company: options.config.mail?.company ?? {
+        sealingKey: 'company-mail-sealing-key-for-tests-only-0123456789',
+        microsoft: null,
+        google: null,
+        oauthRedirectUrl: 'http://localhost:3000/admin/company-email/connected',
+      },
+    },
+  } as AppConfig;
+  const companyMailServers = new PrismaCompanyMailServerRepository(
+    companyConfig,
+    new RecordStamps(options.clock),
+  );
+  const companyMailTransport = new FakeCompanyMailTransport();
+  const companyMail = new CompanyMailService(
+    companyMailServers,
+    companyMailTransport,
+    notifications,
+    directory,
+    options.clock,
+    options.unitOfWork,
+    companyConfig,
+    logger,
+    writer,
+  );
   const delivery = new DeliveryService(
     messages,
     suppressions,
@@ -2037,6 +2081,7 @@ export function realNotifications(options: {
     logger,
     metrics,
     writer,
+    companyMail,
   );
   const digests = new DigestService(
     messages,
@@ -2083,6 +2128,9 @@ export function realNotifications(options: {
     suppressions,
     batches,
     transport,
+    companyMail,
+    companyMailServers,
+    companyMailTransport,
     metrics,
     visibility,
     aclResolver,

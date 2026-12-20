@@ -52,6 +52,13 @@ export interface SmtpOptions {
    * choosing it is an act somebody performs and an operator can find, rather than a default.
    */
   readonly rejectUnauthorized: boolean;
+  /**
+   * The address to open the socket to, when it was resolved and checked beforehand (a company's
+   * own server, 20 Dec 2026). The name in `host` still goes in SNI and the certificate check, so the
+   * connection goes where the check looked and TLS still verifies the name: the same pinning the
+   * webhook adapter does, and what closes a DNS rebind between the check and the connect.
+   */
+  readonly connectAddress?: string;
 }
 
 export interface SmtpReply {
@@ -71,6 +78,8 @@ export class SmtpError extends Error {
     message: string,
     readonly permanent: boolean,
     readonly code: number | null = null,
+    /** The command the server refused, e.g. `RCPT TO`; null for a transport failure. */
+    readonly step: string | null = null,
   ) {
     super(message);
     this.name = 'SmtpError';
@@ -122,6 +131,27 @@ export class SmtpSession {
 
       await this.command('QUIT').catch(() => undefined);
       return accepted;
+    } finally {
+      this.close();
+    }
+  }
+
+  /**
+   * Connects, secures, signs in and says goodbye, sending nothing — "can Docs use this server?".
+   *
+   * The check a company administrator's Save and "Send test email" start from: a wrong password or
+   * a server that does not offer encryption is found here, before any notification depends on it.
+   */
+  async verify(): Promise<void> {
+    await this.open();
+    try {
+      await this.expect(await this.readReply(), 2, 'greeting');
+      await this.greet();
+      if (this.options.security === 'STARTTLS') {
+        await this.upgrade();
+      }
+      await this.authenticate();
+      await this.command('QUIT').catch(() => undefined);
     } finally {
       this.close();
     }
@@ -237,7 +267,7 @@ export class SmtpSession {
         socket.destroy();
         reject(new SmtpError('The mail server did not answer in time.', false));
       });
-      socket.connect(this.options.port, this.options.host, () => {
+      socket.connect(this.options.port, this.options.connectAddress ?? this.options.host, () => {
         socket.removeListener('error', reject);
         resolve(socket);
       });
@@ -248,7 +278,7 @@ export class SmtpSession {
     return new Promise<TLSSocket>((resolve, reject) => {
       const socket = tlsConnect(
         {
-          host: this.options.host,
+          host: this.options.connectAddress ?? this.options.host,
           port: this.options.port,
           // SNI, explicitly. Without it a shared relay answers with the wrong certificate and the
           // validation below fails for a reason that looks like a misconfiguration.
@@ -373,6 +403,7 @@ export class SmtpSession {
         // suppressed address and a person who stops being told about their approvals.
         Math.floor(reply.code / 100) === 5,
         reply.code,
+        step,
       ),
     );
   }

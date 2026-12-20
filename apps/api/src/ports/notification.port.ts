@@ -25,6 +25,16 @@ export interface NotificationMessage {
   readonly bodyHtml: string | null;
   /** Never carries document content or personal data beyond what the recipient may already see. */
   readonly metadata: Readonly<Record<string, string>>;
+  /**
+   * The company's own sender name and reply-to address, when its mail goes out through Munaxa's
+   * sender because its own server could not take it (Settings > Company email, 20 Dec 2026).
+   *
+   * Only the *name* and the reply address change. The sending address stays the deployment's own,
+   * because a company address sent through Munaxa's servers would fail that company's SPF and
+   * DMARC and land in spam. Both values are validated when the administrator saves them: no line
+   * breaks, no angle brackets, no quotes.
+   */
+  readonly sender?: { readonly displayName: string; readonly replyTo: string | null };
 }
 
 export interface DeliveryReceipt {

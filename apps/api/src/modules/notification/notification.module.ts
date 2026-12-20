@@ -3,11 +3,13 @@ import { Module } from '@nestjs/common';
 import { DocumentModule } from '../document/document.module';
 import { IdentityModule } from '../identity/identity.module';
 import { LibraryModule } from '../library/library.module';
+import { CompanyMailService } from './application/company-mail.service';
 import { DeliveryService } from './application/delivery.service';
 import { DigestService } from './application/digest.service';
 import { NotificationAdminService } from './application/notification-admin.service';
 import { NotificationEventService } from './application/notification-event.service';
 import {
+  COMPANY_MAIL_SERVER_REPOSITORY,
   NOTIFICATION_BATCH_REPOSITORY,
   NOTIFICATION_MESSAGE_REPOSITORY,
   NOTIFICATION_PREFERENCE_REPOSITORY,
@@ -18,6 +20,7 @@ import {
 import { DefaultNotificationService } from './application/notification.service';
 import { RecipientVisibilityService } from './application/recipient-visibility.service';
 import { NotificationLaneConsumer } from './infrastructure/notification-lane.consumer';
+import { PrismaCompanyMailServerRepository } from './infrastructure/prisma-company-mail.repository';
 import {
   PrismaNotificationBatchRepository,
   PrismaNotificationMessageRepository,
@@ -25,6 +28,7 @@ import {
   PrismaNotificationSuppressionRepository,
   PrismaNotificationTemplateRepository,
 } from './infrastructure/prisma-notification.repositories';
+import { CompanyMailController } from './presentation/company-mail.controller';
 import { NotificationAdminController } from './presentation/notification-admin.controller';
 import { NotificationController } from './presentation/notification.controller';
 
@@ -66,7 +70,7 @@ import { DASHBOARD_NOTIFICATION_METRICS } from '../dashboard/application/ports';
  */
 @Module({
   imports: [IdentityModule, DocumentModule, LibraryModule],
-  controllers: [NotificationController, NotificationAdminController],
+  controllers: [NotificationController, NotificationAdminController, CompanyMailController],
   providers: [
     // Phase 13: the unread badge Phase 12 built `/notifications/unread-count` for.
     { provide: DASHBOARD_NOTIFICATION_METRICS, useClass: NotificationDashboardMetrics },
@@ -82,6 +86,8 @@ import { DASHBOARD_NOTIFICATION_METRICS } from '../dashboard/application/ports';
       useClass: PrismaNotificationSuppressionRepository,
     },
     { provide: NOTIFICATION_BATCH_REPOSITORY, useClass: PrismaNotificationBatchRepository },
+    { provide: COMPANY_MAIL_SERVER_REPOSITORY, useClass: PrismaCompanyMailServerRepository },
+    CompanyMailService,
     DeliveryService,
     DigestService,
     NotificationAdminService,

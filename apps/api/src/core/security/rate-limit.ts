@@ -43,6 +43,12 @@ export const RATE_LIMIT_RULES: readonly RateLimitRule[] = Object.freeze([
    * credential material ever reaches the key.
    */
   { name: 'document.sign', windowSeconds: 900, limit: 5, by: ['tenant', 'identity'] },
+  /**
+   * Settings > Company email (20 Dec 2026): "Send test email" makes Docs sign in to a server the
+   * administrator typed and send one message, and the sign-in routes talk to Microsoft or Google.
+   * Per company, so a test button cannot be used to send through (or probe) a server in bulk.
+   */
+  { name: 'company-mail', windowSeconds: 60, limit: 10, by: ['tenant'] },
   { name: 'default', windowSeconds: 60, limit: 300, by: ['identity'] },
 ]);
 
@@ -85,6 +91,18 @@ export const ROUTE_RULES: readonly RouteRule[] = Object.freeze([
     pattern: /^\/documents\/[^/]+\/signatures$/,
     rule: 'document.sign',
     credentialSensitive: true,
+  },
+  {
+    method: 'POST',
+    pattern: /^\/admin\/company-email\/(test|sign-in|sign-in\/complete)$/,
+    rule: 'company-mail',
+    credentialSensitive: false,
+  },
+  {
+    method: 'PUT',
+    pattern: /^\/admin\/company-email$/,
+    rule: 'company-mail',
+    credentialSensitive: false,
   },
   { method: 'GET', pattern: /^\/search$/, rule: 'search', credentialSensitive: false },
   { method: 'POST', pattern: /^\/uploads$/, rule: 'upload.presign', credentialSensitive: false },
