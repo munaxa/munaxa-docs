@@ -23,7 +23,16 @@ const REQUEST: DeletionRequest = { id: '0a6f4c5e-1b2c-4d3e-8f90-123456789abc', t
 class World {
   now = 0;
   rows = new Map<string, DeletionTenant>([
-    [TENANT, { id: TENANT, slug: 'acme', status: 'ACTIVE', databaseClaimed: true }],
+    [
+      TENANT,
+      {
+        id: TENANT,
+        slug: 'acme',
+        status: 'ACTIVE',
+        databaseClaimed: true,
+        organisation: 'acme-org',
+      },
+    ],
   ]);
   databases = new Set(['acme']);
   objects = 3;
@@ -32,6 +41,8 @@ class World {
   pending: DeletionRequest[] = [REQUEST];
   reports: [string, DeletionReport][] = [];
   steps: string[] = [];
+  identity: { status: number; error?: string } | null = { status: 200 };
+  closes: [string, string][] = [];
 
   ports(): CloudDeletionPorts {
     return {
@@ -74,6 +85,15 @@ class World {
           return Promise.resolve(erased);
         },
       },
+      identity: {
+        closeOrganisation: (organisation, deletion) => {
+          this.closes.push([organisation, deletion]);
+          if (this.identity?.status === 200) this.steps.push('identity');
+          return Promise.resolve(
+            this.identity === null ? null : { error: undefined, ...this.identity },
+          );
+        },
+      },
       catalogued: (id) => id === CATALOGUED,
       reserved: (slug) => slug === 'postgres',
       releaseAfterMs: 180_000,
@@ -98,7 +118,8 @@ describe('DocsCloudDeletion', () => {
     expect(world.databases.has('acme')).toBe(false);
     expect(world.rows.has(TENANT)).toBe(false);
     // Erased on every pass, and once more after the drop.
-    expect(world.steps).toEqual(['close', 'erase', 'erase', 'drop', 'erase', 'remove']);
+    expect(world.steps).toEqual(['close', 'erase', 'erase', 'drop', 'erase', 'identity', 'remove']);
+    expect(world.closes).toEqual([['acme-org', REQUEST.id]]);
     expect(world.reports).toEqual([[REQUEST.id, { outcome: 'done' }]]);
   });
 
@@ -128,6 +149,7 @@ describe('DocsCloudDeletion', () => {
       slug: 'postgres',
       status: 'ACTIVE',
       databaseClaimed: true,
+      organisation: 'acme-org',
     });
     await new DocsCloudDeletion(world.ports()).tick();
     expect(world.reports).toEqual([[REQUEST.id, { outcome: 'failed', reason: 'RESERVED_TENANT' }]]);
@@ -136,7 +158,13 @@ describe('DocsCloudDeletion', () => {
 
   it('never drops a database an ACTIVE row did not claim', async () => {
     const world = new World();
-    world.rows.set(TENANT, { id: TENANT, slug: 'acme', status: 'ACTIVE', databaseClaimed: false });
+    world.rows.set(TENANT, {
+      id: TENANT,
+      slug: 'acme',
+      status: 'ACTIVE',
+      databaseClaimed: false,
+      organisation: 'acme-org',
+    });
     await new DocsCloudDeletion(world.ports()).tick();
     expect(world.reports).toEqual([
       [REQUEST.id, { outcome: 'failed', reason: 'DATABASE_NOT_CLAIMED' }],
@@ -151,6 +179,7 @@ describe('DocsCloudDeletion', () => {
       slug: 'acme',
       status: 'PROVISIONING',
       databaseClaimed: false,
+      organisation: 'acme-org',
     });
     const deletion = new DocsCloudDeletion(world.ports());
     await deletion.tick();
@@ -188,6 +217,50 @@ describe('DocsCloudDeletion', () => {
     ]);
     expect(world.rows.has(TENANT)).toBe(true);
     expect(world.databases.has('acme')).toBe(true);
+  });
+});
+
+describe("the customer's sign-in organisation", () => {
+  const ready = async (world: World): Promise<DocsCloudDeletion> => {
+    const deletion = new DocsCloudDeletion(world.ports());
+    await deletion.tick();
+    world.now = 180_000;
+    return deletion;
+  };
+
+  it('keeps the row, and its organisation key, while Identity cannot answer', async () => {
+    const world = new World();
+    world.identity = null;
+    const deletion = await ready(world);
+    for (let pass = 0; pass < DELETION_ATTEMPTS + 2; pass += 1) await deletion.tick();
+    expect(world.reports).toEqual([
+      [REQUEST.id, { outcome: 'failed', reason: 'IDENTITY_UNAVAILABLE' }],
+    ]);
+    expect(world.rows.has(TENANT)).toBe(true);
+
+    world.identity = { status: 200 };
+    await deletion.tick();
+    expect(world.reports.at(-1)).toEqual([REQUEST.id, { outcome: 'done' }]);
+    expect(world.rows.has(TENANT)).toBe(false);
+  });
+
+  it("goes on when the organisation is not Docs' to remove", async () => {
+    const world = new World();
+    world.identity = { status: 403, error: 'organisation_not_served' };
+    await (await ready(world)).tick();
+    expect(world.reports).toEqual([[REQUEST.id, { outcome: 'done' }]]);
+  });
+
+  it('reports a refusal once and keeps the row', async () => {
+    const world = new World();
+    world.identity = { status: 403, error: 'organisations_not_allowed' };
+    const deletion = await ready(world);
+    await deletion.tick();
+    await deletion.tick();
+    expect(world.reports).toEqual([
+      [REQUEST.id, { outcome: 'failed', reason: 'IDENTITY_REFUSED' }],
+    ]);
+    expect(world.rows.has(TENANT)).toBe(true);
   });
 });
 

@@ -12,8 +12,11 @@
  *      no copy is kept by the bucket's version history;
  *   3. the tenant's own database is dropped (its search index lives in it, ADR-0015); a database
  *      still in use is tried again on the next pass, never forced;
- *   4. the directory row is removed: no name, short name or organisation of theirs is kept;
- *   5. Control is told it is done.
+ *   4. Identity removes the customer's sign-in organisation, through the client that made it
+ *      (`POST /api/auth/oidc/organisations/close`): erased when Docs made it, only let go of when
+ *      the customer's organisation is shared with other products;
+ *   5. the directory row is removed: no name, short name or organisation of theirs is kept;
+ *   6. Control is told it is done.
  *
  * Every step is safe to repeat, and a tenant whose row is already gone counts as deleted. A tenant
  * the catalogue names (an operator's own, not made by Control) is never touched. Backups of the
@@ -39,6 +42,18 @@ export interface DeletionTenant {
   readonly status: 'PROVISIONING' | 'ACTIVE' | 'CLOSED';
   /** This row created its database (review M-1); one it did not create is never dropped. */
   readonly databaseClaimed: boolean;
+  /** The customer's Identity organisation key. */
+  readonly organisation: string;
+}
+
+export interface DeletionIdentityAnswer {
+  readonly status: number;
+  readonly error: string | undefined;
+}
+
+export interface DeletionIdentityPort {
+  /** `null`: Identity could not be reached. */
+  closeOrganisation(organisation: string, deletion: string): Promise<DeletionIdentityAnswer | null>;
 }
 
 export interface DeletionDirectoryPort {
@@ -62,6 +77,7 @@ export interface CloudDeletionPorts {
   readonly directory: DeletionDirectoryPort;
   readonly databases: DeletionDatabasePort;
   readonly storage: DeletionStoragePort;
+  readonly identity: DeletionIdentityPort;
   /** A tenant id the catalogue names: never this task's to delete. */
   readonly catalogued: (tenantId: string) => boolean;
   /** A short name whose database is the cluster's, the directory's or a catalogue tenant's. */
@@ -160,12 +176,35 @@ export class DocsCloudDeletion {
       }
       // Anything written while the database was being let go of is erased again.
       await this.ports.storage.eraseTenant(tenant);
+      // The row is the only record of the customer's organisation: it goes after Identity answered.
+      const signIn = await this.closeOrganisation(request, row);
+      if (signIn !== 'closed') return signIn;
       await this.ports.directory.remove(row.id);
       return this.finished(request.id);
     } catch (error) {
       this.ports.log('warn', `Docs data deletion step failed: ${(error as Error).name}`);
       return this.again(request.id, 'DELETION_UNAVAILABLE');
     }
+  }
+
+  /**
+   * `closed` once Identity removed the organisation or let go of it, or answered that another
+   * client serves it (not Docs' to remove: the customer's data still goes).
+   */
+  private async closeOrganisation(
+    request: DeletionRequest,
+    row: DeletionTenant,
+  ): Promise<Outcome | 'closed'> {
+    const answer = await this.ports.identity.closeOrganisation(row.organisation, request.id);
+    if (answer?.status === 200) return 'closed';
+    if (answer?.status === 403 && answer.error === 'organisation_not_served') {
+      this.ports.log('warn', `Docs customer ${row.id}: its organisation is not Docs' to remove`);
+      return 'closed';
+    }
+    if (answer?.status === 400 || answer?.status === 403) {
+      return this.refuse(request.id, 'IDENTITY_REFUSED');
+    }
+    return this.again(request.id, 'IDENTITY_UNAVAILABLE');
   }
 
   private finished(id: string): DeletionReport {

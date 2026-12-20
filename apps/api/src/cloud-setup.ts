@@ -241,6 +241,7 @@ async function main(): Promise<void> {
   const catalogued = new Set(catalogue.tenants.map((entry) => entry.id));
   const deletion = new DocsCloudDeletion({
     control: new HttpControl(control.url, control.token),
+    identity: new HttpIdentity(issuer, cloud.clientId, cloud.clientSecret),
     directory,
     databases,
     storage: {

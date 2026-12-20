@@ -21,6 +21,7 @@ import type {
   DeletionControlPort,
   DeletionDatabasePort,
   DeletionDirectoryPort,
+  DeletionIdentityPort,
   DeletionReport,
   DeletionRequest,
   DeletionTenant,
@@ -94,7 +95,7 @@ export class HttpControl implements ControlPort, DeletionControlPort {
 }
 
 /** Identity, through Docs' cloud client (organisation `*`), authenticated with its secret. */
-export class HttpIdentity implements IdentityPort {
+export class HttpIdentity implements IdentityPort, DeletionIdentityPort {
   private readonly base: string;
   private readonly authorization: string;
 
@@ -123,6 +124,11 @@ export class HttpIdentity implements IdentityPort {
 
   invite(organisation: string, email: string): Promise<IdentityAnswer | null> {
     return this.call('/api/auth/oidc/accounts', { organisation, email });
+  }
+
+  /** Removes the sign-in organisation this client made, once the customer's data is deleted. */
+  closeOrganisation(organisation: string, deletion: string): Promise<IdentityAnswer | null> {
+    return this.call('/api/auth/oidc/organisations/close', { organisation, deletion });
   }
 
   private async call(path: string, body: Record<string, unknown>): Promise<IdentityAnswer | null> {
@@ -240,7 +246,12 @@ export class PostgresDirectoryWriter implements DirectoryWriter, DeletionDirecto
   }
 
   async byId(id: string): Promise<DeletionTenant | null> {
-    return this.find('id = $1::uuid', id);
+    const rows = await this.client.$queryRawUnsafe<DeletionTenant[]>(
+      `SELECT id::text AS id, slug, status, database_claimed AS "databaseClaimed", organisation
+         FROM docs_cloud_tenant WHERE id = $1::uuid LIMIT 1`,
+      id,
+    );
+    return rows[0] ?? null;
   }
 
   /** CLOSED: no process serves the tenant again, and a retried "New customer" is refused. */
