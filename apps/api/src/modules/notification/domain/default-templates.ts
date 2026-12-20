@@ -588,6 +588,33 @@ export const DEFAULT_TEMPLATES: TemplateTable = Object.freeze({
     },
   },
 
+  [NotificationType.SECURITY_COMPANY_MAIL_FAILING.key]: {
+    en: {
+      [EMAIL]: body("Your company's mail server stopped sending Munaxa Docs email", [
+        'Hello {{displayName}},',
+        "Docs could not send through your company's own mail server three times in a row, most recently at {{occurredAt}}. The server said: {{failureReason}}",
+        "Docs tries your server again every 15 minutes. Until it works, emails go out from Munaxa's address if you chose that fallback; otherwise they wait.",
+        'Open Settings > Company email to check the server, the password or the sign-in, then press Send test email.',
+      ]),
+      [IN_APP]: inApp(
+        "Your company's mail server stopped sending",
+        'Three sends failed in a row ({{failureReason}}). Docs tries again every 15 minutes.',
+      ),
+    },
+    ar: {
+      [EMAIL]: body('توقف خادم البريد الخاص بشركتك عن إرسال رسائل Munaxa Docs', [
+        'مرحبًا {{displayName}}،',
+        'لم يتمكن Docs من الإرسال عبر خادم البريد الخاص بشركتك ثلاث مرات متتالية، آخرها في {{occurredAt}}. رد الخادم: {{failureReason}}',
+        'يحاول Docs الإرسال عبر خادمك مرة أخرى كل 15 دقيقة. وحتى يعمل، تُرسل الرسائل من عنوان Munaxa إذا اخترت ذلك، وإلا فإنها تنتظر.',
+        'افتح الإعدادات > بريد الشركة وتحقق من الخادم أو كلمة المرور أو تسجيل الدخول، ثم اضغط إرسال رسالة تجريبية.',
+      ]),
+      [IN_APP]: inApp(
+        'توقف خادم البريد الخاص بشركتك عن الإرسال',
+        'فشل الإرسال ثلاث مرات متتالية ({{failureReason}}). يحاول Docs مرة أخرى كل 15 دقيقة.',
+      ),
+    },
+  },
+
   [NotificationType.AUDIT_CHAIN_BROKEN.key]: {
     en: {
       [EMAIL]: body('Urgent: the audit chain failed verification', [

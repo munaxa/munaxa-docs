@@ -323,6 +323,23 @@ export const NotificationType = {
     variables: ['maskedAddress', 'bounceCount', 'occurredAt'],
   }),
   /**
+   * The company's own mail server stopped sending (Settings > Company email, 20 Dec 2026).
+   *
+   * Sent once when three sends in a row have failed and Docs pauses that server for fifteen
+   * minutes, to everybody holding `settings:manage`. Mandatory for the same reason a suppression
+   * is: if nobody hears about it, every person in the company quietly stops getting email (or gets
+   * it from Munaxa's address instead, which they may not expect). Both channels, because the email
+   * copy may itself be held up by the server that failed; the in-app copy never is.
+   */
+  SECURITY_COMPANY_MAIL_FAILING: define({
+    key: 'security.company-mail-failing',
+    defaultChannels: BOTH,
+    mandatory: true,
+    digestible: false,
+    urgency: NotificationUrgency.HIGH,
+    variables: ['failureReason', 'occurredAt'],
+  }),
+  /**
    * Phase 9's "the chain-broken alert is not delivered" row, discharged.
    *
    * Its recipient is an operator rather than an ordinary tenant user, and the delivery path is

@@ -25,6 +25,7 @@ import { NOTIFICATION_PORT, type NotificationPort } from '../../../ports/notific
 import { CLOCK_PORT, type ClockPort } from '../../../ports/clock.port';
 import { USER_DIRECTORY, type UserDirectory } from '../../identity/application/ports';
 import { NotificationAudit } from '../domain/audit-actions';
+import { CompanyMailService } from './company-mail.service';
 import { NotificationType } from '../domain/notification-types';
 import {
   NOTIFICATION_MESSAGE_REPOSITORY,
@@ -119,6 +120,7 @@ export class DeliveryService {
     @Inject(LOGGER) private readonly logger: Logger,
     @Inject(METRICS) private readonly metrics: Metrics,
     private readonly writer: AdministeredWriter,
+    private readonly companyMail: CompanyMailService,
   ) {}
 
   /**
@@ -176,14 +178,20 @@ export class DeliveryService {
   private async deliverOne(message: NotificationMessageRecord): Promise<boolean> {
     let receipt;
     try {
-      receipt = await this.transport.send({
+      const outgoing = {
         idempotencyKey: `${message.id}`,
         recipient: { address: message.address, displayName: null, locale: message.locale },
         subject: message.subject,
         bodyText: message.bodyText,
         bodyHtml: message.bodyHtml,
         metadata: { typeKey: message.typeKey },
-      });
+      };
+      // Email goes through the company's own mail server when it has one switched on (Settings >
+      // Company email), and through this deployment's sender otherwise or as the fallback.
+      receipt =
+        message.channel === NotificationChannel.EMAIL
+          ? await this.companyMail.deliver(outgoing, this.transport)
+          : await this.transport.send(outgoing);
     } catch (error) {
       // A provider that throws is indistinguishable from one that returns a failure, and both
       // are retryable until the attempt cap. An unconfigured driver lands here.

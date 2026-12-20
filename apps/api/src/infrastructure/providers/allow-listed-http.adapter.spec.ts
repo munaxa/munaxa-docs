@@ -13,6 +13,7 @@ import type { Logger } from '../../core/observability/logger';
 import {
   AllowListedHttpAdapter,
   DEFAULT_USER_AGENT,
+  isPublicAddress,
   pinnedRequest,
   type OutboundTransport,
   type PinnedRequest,
@@ -434,5 +435,48 @@ describe('AllowListedHttpAdapter — the outbound checks still decide', () => {
     expect(await lookup.lookup('019489f0-0000-7000-8000-000000000001')).toMatchObject({
       kind: 'UNAVAILABLE',
     });
+  });
+});
+
+describe('isPublicAddress — judged by bytes, not spelling (20 Dec 2026 review L-1)', () => {
+  it.each([
+    '::ffff:7f00:1',
+    '::ffff:127.0.0.1',
+    '::ffff:a9fe:a9fe',
+    '::ffff:a00:5',
+    '::127.0.0.1',
+    '::a00:5',
+    '64:ff9b::a00:5',
+    '64:ff9b::7f00:1',
+    '64:ff9b:1::1',
+    '2002:7f00:1::1',
+    '2002:a9fe:a9fe::1',
+    'fec0::1',
+    'fe80::1',
+    'fd00::1',
+    'ff02::1',
+    '::',
+    '::1',
+    '0:0:0:0:0:ffff:7f00:1',
+    '2001:db8::1',
+    '192.0.0.1',
+    '198.18.0.1',
+    '198.19.255.255',
+    '169.254.169.254',
+    '10.0.0.5',
+  ])('refuses %s', (address) => {
+    expect(isPublicAddress(address)).toBe(false);
+  });
+
+  it.each([
+    '203.0.113.7',
+    '8.8.8.8',
+    '::ffff:8.8.8.8',
+    '::ffff:808:808',
+    '64:ff9b::808:808',
+    '2001:4860:4860::8888',
+    '2a00:1450:4001::1',
+  ])('allows %s', (address) => {
+    expect(isPublicAddress(address)).toBe(true);
   });
 });

@@ -290,54 +290,136 @@ async function defaultResolve(host: string): Promise<readonly string[]> {
  * the attack.
  */
 export function isPublicAddress(address: string): boolean {
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address);
-  const value = mapped?.[1] ?? address;
-
-  if (isIP(value) === 4) {
-    const octets = value.split('.').map(Number);
-    if (octets.length !== 4 || octets.some((octet) => !Number.isInteger(octet))) {
-      return false;
-    }
-    const a = octets[0] ?? -1;
-    const b = octets[1] ?? -1;
-    if (a === 0 || a === 10 || a === 127) {
-      return false;
-    }
-    if (a === 172 && b >= 16 && b <= 31) {
-      return false;
-    }
-    if (a === 192 && b === 168) {
-      return false;
-    }
-    // Carrier-grade NAT, link-local — `169.254.169.254` is the cloud metadata service and is the
-    // single most valuable target an SSRF has.
-    if (a === 100 && b >= 64 && b <= 127) {
-      return false;
-    }
-    if (a === 169 && b === 254) {
-      return false;
-    }
-    // Multicast, broadcast and the reserved top of the space.
-    if (a >= 224) {
-      return false;
-    }
-    return true;
+  if (isIP(address) === 4) {
+    return isPublicIpv4(address.split('.').map(Number));
   }
-
-  if (isIP(value) === 6) {
-    const lower = value.toLowerCase();
-    if (lower === '::' || lower === '::1') {
-      return false;
-    }
-    const head = lower.split(':')[0] ?? '';
-    // fc00::/7 unique-local, fe80::/10 link-local, ff00::/8 multicast.
-    if (/^f[cd]/.test(head) || /^fe[89ab]/.test(head) || /^ff/.test(head)) {
-      return false;
-    }
-    return true;
+  if (isIP(address) === 6) {
+    const bytes = ipv6Bytes(address);
+    return bytes !== null && isPublicIpv6(bytes);
   }
-
   return false;
+}
+
+function isPublicIpv4(octets: readonly number[]): boolean {
+  if (
+    octets.length !== 4 ||
+    octets.some((octet) => !Number.isInteger(octet) || octet < 0 || octet > 255)
+  ) {
+    return false;
+  }
+  const a = octets[0] ?? -1;
+  const b = octets[1] ?? -1;
+  const c = octets[2] ?? -1;
+  if (a === 0 || a === 10 || a === 127) {
+    return false;
+  }
+  if (a === 172 && b >= 16 && b <= 31) {
+    return false;
+  }
+  if (a === 192 && b === 168) {
+    return false;
+  }
+  // Carrier-grade NAT, link-local — `169.254.169.254` is the cloud metadata service and is the
+  // single most valuable target an SSRF has.
+  if (a === 100 && b >= 64 && b <= 127) {
+    return false;
+  }
+  if (a === 169 && b === 254) {
+    return false;
+  }
+  // IETF protocol assignments (192.0.0.0/24) and benchmarking (198.18.0.0/15) — 20 Dec 2026 review L-1.
+  if (a === 192 && b === 0 && c === 0) {
+    return false;
+  }
+  if (a === 198 && (b === 18 || b === 19)) {
+    return false;
+  }
+  // Multicast, broadcast and the reserved top of the space.
+  if (a >= 224) {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * An IPv6 address is judged by its bytes, never by its spelling (20 Dec 2026 review L-1): every form
+ * that carries an IPv4 address — mapped `::ffff:0:0/96` in dotted *or* hex form, the deprecated
+ * compatible `::/96`, NAT64 `64:ff9b::/96` and `64:ff9b:1::/48`, 6to4 `2002::/16` — is judged as that
+ * IPv4 address, so `::ffff:7f00:1` is loopback however it is written.
+ */
+function isPublicIpv6(bytes: readonly number[]): boolean {
+  const at = (index: number): number => bytes[index] ?? 0;
+  const zeros = (from: number, to: number): boolean => bytes.slice(from, to).every((b) => b === 0);
+  const embedded = (from: number): number[] => bytes.slice(from, from + 4);
+  // ::ffff:a.b.c.d (mapped) and ::a.b.c.d (compatible; also covers :: and ::1).
+  if (zeros(0, 10) && ((at(10) === 0xff && at(11) === 0xff) || (at(10) === 0 && at(11) === 0))) {
+    return isPublicIpv4(embedded(12));
+  }
+  // 64:ff9b::/96 (NAT64) and 64:ff9b:1::/48 (local-use NAT64).
+  if (at(0) === 0x00 && at(1) === 0x64 && at(2) === 0xff && at(3) === 0x9b) {
+    return zeros(4, 12) ? isPublicIpv4(embedded(12)) : false;
+  }
+  // 2002::/16, 6to4: the IPv4 address is bytes 2..5.
+  if (at(0) === 0x20 && at(1) === 0x02) {
+    return isPublicIpv4(embedded(2));
+  }
+  // fc00::/7 unique-local, fe80::/10 link-local, fec0::/10 site-local, ff00::/8 multicast.
+  if ((at(0) & 0xfe) === 0xfc || (at(0) === 0xfe && (at(1) & 0x80) === 0x80) || at(0) === 0xff) {
+    return false;
+  }
+  // 100::/64 discard-only and 2001:db8::/32 documentation.
+  if (
+    (at(0) === 0x01 && at(1) === 0x00 && zeros(2, 8)) ||
+    (at(0) === 0x20 && at(1) === 0x01 && at(2) === 0x0d && at(3) === 0xb8)
+  ) {
+    return false;
+  }
+  return true;
+}
+
+/** Sixteen bytes, or null. The input has already passed `isIP(...) === 6`. */
+function ipv6Bytes(address: string): number[] | null {
+  let text = address.toLowerCase();
+  const zone = text.indexOf('%');
+  if (zone !== -1) {
+    text = text.slice(0, zone);
+  }
+  let tail: number[] = [];
+  const lastColon = text.lastIndexOf(':');
+  if (text.slice(lastColon + 1).includes('.')) {
+    tail = text
+      .slice(lastColon + 1)
+      .split('.')
+      .map(Number);
+    if (tail.length !== 4 || tail.some((o) => !Number.isInteger(o) || o < 0 || o > 255)) {
+      return null;
+    }
+    text = `${text.slice(0, lastColon + 1)}0:0`;
+  }
+  const halves = text.split('::');
+  if (halves.length > 2) {
+    return null;
+  }
+  const groups = (part: string | undefined): string[] =>
+    part === undefined || part === '' ? [] : part.split(':');
+  const head = groups(halves[0]);
+  const rest = groups(halves[1]);
+  const fill = halves.length === 2 ? 8 - head.length - rest.length : 0;
+  if (fill < 0) {
+    return null;
+  }
+  const all = [...head, ...Array<string>(fill).fill('0'), ...rest];
+  if (all.length !== 8 || all.some((g) => !/^[0-9a-f]{1,4}$/.test(g))) {
+    return null;
+  }
+  const bytes = all.flatMap((g) => {
+    const value = parseInt(g, 16);
+    return [value >> 8, value & 0xff];
+  });
+  if (tail.length === 4) {
+    bytes.splice(12, 4, ...tail);
+  }
+  return bytes;
 }
 
 function errorMessage(error: unknown): string {

@@ -80,7 +80,11 @@ export class ResendMailAdapter implements NotificationPort {
           'idempotency-key': message.idempotencyKey,
         },
         body: JSON.stringify({
-          from: `${this.options.fromName} <${this.options.fromAddress}>`,
+          from: fromHeader(
+            message.sender?.displayName ?? this.options.fromName,
+            this.options.fromAddress,
+          ),
+          ...(message.sender?.replyTo ? { reply_to: [message.sender.replyTo] } : {}),
           to: [message.recipient.address],
           subject: message.subject,
           text: message.bodyText,
@@ -163,4 +167,17 @@ async function readText(response: Response): Promise<string> {
   } catch {
     return '';
   }
+}
+
+/**
+ * `"Display name" <address>`: always quoted and escaped (20 Dec 2026 review L-2). Unquoted, a comma
+ * in a company's name ("Acme, Inc") splits the From into two addresses and the provider refuses the
+ * mail. Line breaks are dropped; the name is a display name, never a header.
+ */
+export function fromHeader(displayName: string, address: string): string {
+  const name = displayName.replace(/[\r\n]+/g, ' ').trim();
+  if (name === '') {
+    return address;
+  }
+  return `"${name.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}" <${address}>`;
 }

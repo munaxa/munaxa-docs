@@ -10,6 +10,7 @@ import { METRICS_REGISTRY, type MetricsRegistry } from '../core/observability/me
 import { ANTIVIRUS_PORT, type AntivirusPort } from '../ports/antivirus.port';
 import { CACHE_PORT } from '../ports/cache.port';
 import { CLOCK_PORT, type ClockPort } from '../ports/clock.port';
+import { COMPANY_MAIL_TRANSPORT } from '../ports/company-mail.port';
 import { NOTIFICATION_PORT, type NotificationPort } from '../ports/notification.port';
 import { OUTBOUND_HTTP_PORT } from '../ports/outbound-http.port';
 import { QUEUE_CONSUMER, QUEUE_PORT, QUEUE_RECOVERY } from '../ports/queue.port';
@@ -23,6 +24,7 @@ import { SystemClockAdapter } from './clock/system-clock.adapter';
 import { NoOpMetricsAdapter } from './observability/no-op-metrics.adapter';
 import { PrometheusMetricsAdapter } from './observability/prometheus-metrics.adapter';
 import { AllowListedHttpAdapter } from './providers/allow-listed-http.adapter';
+import { DefaultCompanyMailTransport } from './providers/company-mail/company-mail.transport';
 import { IcapAntivirusAdapter } from './providers/icap/icap-antivirus.adapter';
 import { ResendMailAdapter } from './providers/resend-mail.adapter';
 import { SmtpMailAdapter } from './providers/smtp/smtp-mail.adapter';
@@ -416,6 +418,14 @@ function requireBucket(config: AppConfig): string {
     // module's plugins, and this file would otherwise have to import them all.
     { provide: OCR_PORT, useFactory: ocrAdapterFor, inject: [APP_CONFIG] },
     { provide: NOTIFICATION_PORT, useFactory: mailAdapterFor, inject: [APP_CONFIG] },
+    // A company's own mail server (Settings > Company email). A factory, because the transport's
+    // last arguments are the network (fetch, DNS, the SMTP session), defaulted so production wiring
+    // names none of them and a test can replace each.
+    {
+      provide: COMPANY_MAIL_TRANSPORT,
+      useFactory: (config: AppConfig) => new DefaultCompanyMailTransport(config),
+      inject: [APP_CONFIG],
+    },
     {
       provide: ANTIVIRUS_PORT,
       useFactory: antivirusAdapterFor,
@@ -448,6 +458,7 @@ function requireBucket(config: AppConfig): string {
     INDEX_PORT,
     OCR_PORT,
     NOTIFICATION_PORT,
+    COMPANY_MAIL_TRANSPORT,
     OUTBOUND_HTTP_PORT,
     ANTIVIRUS_PORT,
   ],

@@ -333,3 +333,89 @@ export interface NotificationService {
   markRead(id: NotificationMessageId, recipientId: UserId): Promise<void>;
   markAllRead(userId: UserId): Promise<number>;
 }
+
+// --- A company's own mail server (Settings > Company email, 20 Dec 2026) ------------------------
+
+export const COMPANY_MAIL_SERVER_REPOSITORY = Symbol('CompanyMailServerRepository');
+
+/**
+ * The tenant's row, with the secret already unsealed.
+ *
+ * `secret` is null when nothing is stored, or when the stored value cannot be opened (the sealing
+ * key was removed or replaced); `secretUnreadable` tells the two apart so the screen can ask for the
+ * password again instead of claiming one is saved.
+ */
+export interface CompanyMailServerRecord {
+  readonly enabled: boolean;
+  readonly method: 'SMTP' | 'MICROSOFT' | 'GOOGLE';
+  readonly host: string | null;
+  readonly port: number | null;
+  readonly security: 'STARTTLS' | 'TLS' | null;
+  readonly username: string | null;
+  readonly secret: string | null;
+  readonly secretUnreadable: boolean;
+  readonly secretSetAt: Date | null;
+  readonly connectedAccount: string | null;
+  readonly fromName: string;
+  readonly fromAddress: string | null;
+  readonly replyTo: string | null;
+  readonly fallbackToMunaxa: boolean;
+  readonly consecutiveFailures: number;
+  readonly pausedUntil: Date | null;
+  readonly lastSuccessAt: Date | null;
+  readonly lastFailureAt: Date | null;
+  readonly lastFailureReason: string | null;
+  readonly lastFallbackAt: Date | null;
+  readonly updatedAt: Date;
+}
+
+/** What an administrator saves. `secret` undefined keeps the stored one; a string replaces it. */
+export interface CompanyMailServerInput {
+  readonly enabled: boolean;
+  readonly method: 'SMTP' | 'MICROSOFT' | 'GOOGLE';
+  readonly host: string | null;
+  readonly port: number | null;
+  readonly security: 'STARTTLS' | 'TLS' | null;
+  readonly username: string | null;
+  readonly secret?: string;
+  readonly fromName: string;
+  readonly fromAddress: string | null;
+  readonly replyTo: string | null;
+  readonly fallbackToMunaxa: boolean;
+}
+
+export interface PendingOAuth {
+  readonly method: 'MICROSOFT' | 'GOOGLE';
+  readonly codeVerifier: string;
+  readonly startedBy: string | null;
+  readonly expiresAt: Date;
+}
+
+export interface CompanyMailServerRepository {
+  /** Whether secrets can be sealed at all on this deployment. */
+  readonly sealingAvailable: boolean;
+  find(): Promise<CompanyMailServerRecord | null>;
+  save(input: CompanyMailServerInput): Promise<void>;
+  /** Replaces only the secret, e.g. a refresh token the provider rotated. */
+  replaceSecret(secret: string): Promise<void>;
+  recordSuccess(at: Date): Promise<void>;
+  /** Returns the new count of failures in a row. */
+  recordFailure(at: Date, reason: string, pauseUntil: Date | null): Promise<number>;
+  recordFallback(at: Date): Promise<void>;
+  startOAuth(
+    method: 'MICROSOFT' | 'GOOGLE',
+    stateHash: string,
+    codeVerifier: string,
+    expiresAt: Date,
+    defaults: { readonly fromName: string },
+  ): Promise<void>;
+  /** Reads and clears the pending sign-in in one step, so a state works once. */
+  takeOAuth(stateHash: string): Promise<PendingOAuth | null>;
+  connectOAuth(
+    method: 'MICROSOFT' | 'GOOGLE',
+    refreshToken: string,
+    account: string,
+  ): Promise<void>;
+  /** Forgets the sign-in or password and switches the company back to Munaxa's sender. */
+  disconnect(): Promise<void>;
+}

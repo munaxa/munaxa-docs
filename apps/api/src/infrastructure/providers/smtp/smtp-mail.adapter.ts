@@ -70,7 +70,13 @@ export class SmtpMailAdapter implements NotificationPort {
 
   async send(message: NotificationMessage): Promise<DeliveryReceipt> {
     const body = buildMessage({
-      from: { address: this.options.fromAddress, displayName: this.options.fromName },
+      from: {
+        address: this.options.fromAddress,
+        displayName: message.sender?.displayName ?? this.options.fromName,
+      },
+      replyTo: message.sender?.replyTo
+        ? { address: message.sender.replyTo, displayName: null }
+        : null,
       to: {
         address: message.recipient.address,
         displayName: message.recipient.displayName,
