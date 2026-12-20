@@ -127,8 +127,12 @@ export class HttpIdentity implements IdentityPort, DeletionIdentityPort {
   }
 
   /** Removes the sign-in organisation this client made, once the customer's data is deleted. */
-  closeOrganisation(organisation: string, deletion: string): Promise<IdentityAnswer | null> {
-    return this.call('/api/auth/oidc/organisations/close', { organisation, deletion });
+  closeOrganisation(
+    organisation: string,
+    deletion: string,
+    approval: string,
+  ): Promise<IdentityAnswer | null> {
+    return this.call('/api/auth/oidc/organisations/close', { organisation, deletion, approval });
   }
 
   private async call(path: string, body: Record<string, unknown>): Promise<IdentityAnswer | null> {

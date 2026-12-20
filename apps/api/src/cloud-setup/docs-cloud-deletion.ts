@@ -26,10 +26,19 @@
 export interface DeletionRequest {
   readonly id: string;
   readonly tenantId: string;
+  /**
+   * Control's signed word that this deletion is due, for Identity (review M-1): without it,
+   * Identity removes no organisation. Absent for a customer Control did not set up.
+   */
+  readonly approval?: string | undefined;
 }
 
+/** What Identity did with the customer's sign-in organisation, as Control records it. */
+export type OrganisationResult = 'erased' | 'closed' | 'left' | 'gone' | 'none' | 'not-ours';
+
 export type DeletionReport =
-  { readonly outcome: 'done' } | { readonly outcome: 'failed'; readonly reason: string };
+  | { readonly outcome: 'done'; readonly organisation?: OrganisationResult }
+  | { readonly outcome: 'failed'; readonly reason: string };
 
 export interface DeletionControlPort {
   pendingDeletions(): Promise<readonly DeletionRequest[]>;
@@ -49,11 +58,16 @@ export interface DeletionTenant {
 export interface DeletionIdentityAnswer {
   readonly status: number;
   readonly error: string | undefined;
+  readonly body?: Readonly<Record<string, unknown>>;
 }
 
 export interface DeletionIdentityPort {
   /** `null`: Identity could not be reached. */
-  closeOrganisation(organisation: string, deletion: string): Promise<DeletionIdentityAnswer | null>;
+  closeOrganisation(
+    organisation: string,
+    deletion: string,
+    approval: string,
+  ): Promise<DeletionIdentityAnswer | null>;
 }
 
 export interface DeletionDirectoryPort {
@@ -99,11 +113,15 @@ export function isDeletionRequest(value: unknown): value is DeletionRequest {
     typeof v?.id === 'string' &&
     UUID.test(v.id) &&
     typeof v.tenantId === 'string' &&
-    UUID.test(v.tenantId)
+    UUID.test(v.tenantId) &&
+    (v.approval === undefined || (typeof v.approval === 'string' && v.approval.length <= 4_096))
   );
 }
 
 type Outcome = DeletionReport | 'later';
+
+const identityResult = (value: unknown): OrganisationResult =>
+  value === 'erased' || value === 'closed' || value === 'left' || value === 'gone' ? value : 'gone';
 
 export class DocsCloudDeletion {
   private running = false;
@@ -178,9 +196,9 @@ export class DocsCloudDeletion {
       await this.ports.storage.eraseTenant(tenant);
       // The row is the only record of the customer's organisation: it goes after Identity answered.
       const signIn = await this.closeOrganisation(request, row);
-      if (signIn !== 'closed') return signIn;
+      if (signIn === 'later' || typeof signIn !== 'string') return signIn;
       await this.ports.directory.remove(row.id);
-      return this.finished(request.id);
+      return this.finished(request.id, signIn);
     } catch (error) {
       this.ports.log('warn', `Docs data deletion step failed: ${(error as Error).name}`);
       return this.again(request.id, 'DELETION_UNAVAILABLE');
@@ -188,18 +206,31 @@ export class DocsCloudDeletion {
   }
 
   /**
-   * `closed` once Identity removed the organisation or let go of it, or answered that another
-   * client serves it (not Docs' to remove: the customer's data still goes).
+   * What Identity did once it removed the organisation, let go of it, or answered that another
+   * client serves it (`not-ours`: the customer's data still goes). Without Control's signed
+   * deletion nothing is asked of Identity (`none`), and Control shows the operator.
    */
   private async closeOrganisation(
     request: DeletionRequest,
     row: DeletionTenant,
-  ): Promise<Outcome | 'closed'> {
-    const answer = await this.ports.identity.closeOrganisation(row.organisation, request.id);
-    if (answer?.status === 200) return 'closed';
+  ): Promise<Outcome | OrganisationResult> {
+    if (request.approval === undefined) {
+      this.ports.log('warn', `Docs customer ${row.id}: no signed deletion, organisation left`);
+      return 'none';
+    }
+    const answer = await this.ports.identity.closeOrganisation(
+      row.organisation,
+      request.id,
+      request.approval,
+    );
+    if (answer?.status === 200) return identityResult(answer.body?.['result']);
     if (answer?.status === 403 && answer.error === 'organisation_not_served') {
       this.ports.log('warn', `Docs customer ${row.id}: its organisation is not Docs' to remove`);
-      return 'closed';
+      return 'not-ours';
+    }
+    // An approval refused (one that ran out between passes) is fetched afresh on the next pass.
+    if (answer?.status === 403 && answer.error === 'approval_refused') {
+      return this.again(request.id, 'IDENTITY_APPROVAL_REFUSED');
     }
     if (answer?.status === 400 || answer?.status === 403) {
       return this.refuse(request.id, 'IDENTITY_REFUSED');
@@ -207,9 +238,9 @@ export class DocsCloudDeletion {
     return this.again(request.id, 'IDENTITY_UNAVAILABLE');
   }
 
-  private finished(id: string): DeletionReport {
+  private finished(id: string, organisation?: OrganisationResult): DeletionReport {
     this.forget(id);
-    return { outcome: 'done' };
+    return organisation === undefined ? { outcome: 'done' } : { outcome: 'done', organisation };
   }
 
   private refuse(id: string, reason: string): Outcome {

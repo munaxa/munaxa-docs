@@ -18,7 +18,12 @@ import {
 
 const TENANT = '019489f0-0000-7000-8000-0000000000a1';
 const CATALOGUED = '019489f0-0000-7000-8000-0000000000c1';
-const REQUEST: DeletionRequest = { id: '0a6f4c5e-1b2c-4d3e-8f90-123456789abc', tenantId: TENANT };
+const REQUEST: DeletionRequest = {
+  id: '0a6f4c5e-1b2c-4d3e-8f90-123456789abc',
+  tenantId: TENANT,
+  approval: 'head.body.signature',
+};
+const DONE = { outcome: 'done', organisation: 'erased' };
 
 class World {
   now = 0;
@@ -41,8 +46,11 @@ class World {
   pending: DeletionRequest[] = [REQUEST];
   reports: [string, DeletionReport][] = [];
   steps: string[] = [];
-  identity: { status: number; error?: string } | null = { status: 200 };
-  closes: [string, string][] = [];
+  identity: { status: number; error?: string; body?: Record<string, unknown> } | null = {
+    status: 200,
+    body: { result: 'erased' },
+  };
+  closes: [string, string, string][] = [];
 
   ports(): CloudDeletionPorts {
     return {
@@ -86,8 +94,8 @@ class World {
         },
       },
       identity: {
-        closeOrganisation: (organisation, deletion) => {
-          this.closes.push([organisation, deletion]);
+        closeOrganisation: (organisation, deletion, approval) => {
+          this.closes.push([organisation, deletion, approval]);
           if (this.identity?.status === 200) this.steps.push('identity');
           return Promise.resolve(
             this.identity === null ? null : { error: undefined, ...this.identity },
@@ -119,8 +127,8 @@ describe('DocsCloudDeletion', () => {
     expect(world.rows.has(TENANT)).toBe(false);
     // Erased on every pass, and once more after the drop.
     expect(world.steps).toEqual(['close', 'erase', 'erase', 'drop', 'erase', 'identity', 'remove']);
-    expect(world.closes).toEqual([['acme-org', REQUEST.id]]);
-    expect(world.reports).toEqual([[REQUEST.id, { outcome: 'done' }]]);
+    expect(world.closes).toEqual([['acme-org', REQUEST.id, REQUEST.approval]]);
+    expect(world.reports).toEqual([[REQUEST.id, DONE]]);
   });
 
   it('reports done for a tenant already gone from the directory', async () => {
@@ -186,7 +194,7 @@ describe('DocsCloudDeletion', () => {
     world.now = 180_000;
     await deletion.tick();
     expect(world.databases.has('acme')).toBe(true);
-    expect(world.reports).toEqual([[REQUEST.id, { outcome: 'done' }]]);
+    expect(world.reports).toEqual([[REQUEST.id, DONE]]);
   });
 
   it('waits while the database is in use, and reports it once after many passes', async () => {
@@ -202,7 +210,7 @@ describe('DocsCloudDeletion', () => {
 
     world.inUse = false;
     await deletion.tick();
-    expect(world.reports.at(-1)).toEqual([REQUEST.id, { outcome: 'done' }]);
+    expect(world.reports.at(-1)).toEqual([REQUEST.id, DONE]);
     expect(world.rows.has(TENANT)).toBe(false);
   });
 
@@ -238,9 +246,9 @@ describe("the customer's sign-in organisation", () => {
     ]);
     expect(world.rows.has(TENANT)).toBe(true);
 
-    world.identity = { status: 200 };
+    world.identity = { status: 200, body: { result: 'left' } };
     await deletion.tick();
-    expect(world.reports.at(-1)).toEqual([REQUEST.id, { outcome: 'done' }]);
+    expect(world.reports.at(-1)).toEqual([REQUEST.id, { outcome: 'done', organisation: 'left' }]);
     expect(world.rows.has(TENANT)).toBe(false);
   });
 
@@ -248,7 +256,27 @@ describe("the customer's sign-in organisation", () => {
     const world = new World();
     world.identity = { status: 403, error: 'organisation_not_served' };
     await (await ready(world)).tick();
-    expect(world.reports).toEqual([[REQUEST.id, { outcome: 'done' }]]);
+    expect(world.reports).toEqual([[REQUEST.id, { outcome: 'done', organisation: 'not-ours' }]]);
+  });
+
+  it("asks nothing of Identity without Control's signed deletion, and says so", async () => {
+    const world = new World();
+    world.pending = [{ id: REQUEST.id, tenantId: TENANT }];
+    await (await ready(world)).tick();
+    expect(world.closes).toEqual([]);
+    expect(world.rows.has(TENANT)).toBe(false);
+    expect(world.reports).toEqual([[REQUEST.id, { outcome: 'done', organisation: 'none' }]]);
+  });
+
+  it('tries a refused approval again with the next one Control signs', async () => {
+    const world = new World();
+    world.identity = { status: 403, error: 'approval_refused' };
+    const deletion = await ready(world);
+    await deletion.tick();
+    expect(world.reports).toEqual([]);
+    world.identity = { status: 200, body: { result: 'closed' } };
+    await deletion.tick();
+    expect(world.reports).toEqual([[REQUEST.id, { outcome: 'done', organisation: 'closed' }]]);
   });
 
   it('reports a refusal once and keeps the row', async () => {
@@ -269,6 +297,8 @@ describe('isDeletionRequest', () => {
     expect(isDeletionRequest(REQUEST)).toBe(true);
     expect(isDeletionRequest({ id: REQUEST.id, tenantId: 'acme' })).toBe(false);
     expect(isDeletionRequest({ id: '1', tenantId: TENANT })).toBe(false);
+    expect(isDeletionRequest({ id: REQUEST.id, tenantId: TENANT })).toBe(true);
+    expect(isDeletionRequest({ ...REQUEST, approval: 42 })).toBe(false);
     expect(isDeletionRequest(null)).toBe(false);
   });
 });
