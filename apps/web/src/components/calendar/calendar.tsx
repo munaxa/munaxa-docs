@@ -48,6 +48,7 @@ interface PickerProps {
   readonly triggerLabel?: string | undefined;
   readonly id?: string | undefined;
   readonly describedBy?: string | undefined;
+  readonly disabled?: boolean | undefined;
 }
 
 const triggerText = (range: boolean, committed: Choice, empty: string): string => {
@@ -115,7 +116,8 @@ const Trigger = (
     aria-describedby={props.describedBy}
     aria-label={props.triggerLabel}
     aria-haspopup="dialog"
-    className="flex h-10 w-full items-center gap-2 rounded-md border border-input bg-background px-3 text-start text-sm tabular-nums shadow-xs hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    disabled={props.disabled}
+    className="flex h-10 w-full items-center gap-2 rounded-md border border-input bg-background px-3 text-start text-sm tabular-nums shadow-xs hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
     onClick={props.onOpen}
   >
     <span aria-hidden="true">📅</span>
@@ -318,29 +320,36 @@ export const DateValue = ({
   value,
   onChange,
   required = false,
+  disabled = false,
   min,
   max,
   id,
   label,
+  className,
 }: {
   readonly value: string;
   readonly onChange: (value: string) => void;
   readonly required?: boolean | undefined;
+  readonly disabled?: boolean | undefined;
   readonly min?: string | undefined;
   readonly max?: string | undefined;
   readonly id?: string | undefined;
   readonly label?: string | undefined;
+  readonly className?: string | undefined;
 }): ReactNode => (
-  <Picker
-    range={false}
-    committed={{ start: valid(value), end: undefined }}
-    min={min}
-    max={max}
-    required={required}
-    id={id}
-    triggerLabel={label}
-    onCommit={(choice) => onChange(choice.start ?? '')}
-  />
+  <span className={className ?? 'block'}>
+    <Picker
+      range={false}
+      committed={{ start: valid(value), end: undefined }}
+      min={min}
+      max={max}
+      required={required}
+      disabled={disabled}
+      id={id}
+      triggerLabel={label}
+      onCommit={(choice) => onChange(choice.start ?? '')}
+    />
+  </span>
 );
 
 /** A period the page holds itself (no form fields): first day, last day, then OK. */
