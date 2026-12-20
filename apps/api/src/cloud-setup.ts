@@ -14,6 +14,7 @@ import {
   PostgresDirectoryWriter,
   ScriptMigrator,
 } from './cloud-setup/cloud-setup.adapters';
+import { DocsCloudDeletion } from './cloud-setup/docs-cloud-deletion';
 import {
   DocsCloudSetup,
   type Provisioning,
@@ -26,11 +27,15 @@ import { TenantDatabase } from './core/prisma/tenant-database';
 import { catalogueFor } from './core/tenancy/config-tenant.registry';
 import { fillTemplate, resolveCatalogue } from './core/tenancy/tenant-placement';
 import { TENANT_REGISTRY, type TenantRegistry } from './core/tenancy/tenant-registry.port';
+import { SystemClockAdapter } from './infrastructure/clock/system-clock.adapter';
+import { storageAdapterFor } from './infrastructure/infrastructure.module';
+import type { PrefixEraser } from './ports/storage.port';
 
 /**
  * `node apps/api/dist/cloud-setup.js`: the `docs-cloud-setup` task (ADR-0027). Long-running, one
  * copy per deployment, never a server: it asks Munaxa Control every 30 seconds which new Docs
- * customers to make, and makes them (`cloud-setup/docs-cloud-setup.ts`).
+ * customers to make, and makes them (`cloud-setup/docs-cloud-setup.ts`); and which cancelled
+ * customers' data is due for deletion, and deletes it (`cloud-setup/docs-cloud-deletion.ts`).
  *
  * It holds what the API must not (ADR-0021 §3): the schema owner's credential, with CREATEDB, and the
  * directory's owner. It is given the API's own configuration besides, because provisioning runs the
@@ -38,6 +43,11 @@ import { TENANT_REGISTRY, type TenantRegistry } from './core/tenancy/tenant-regi
  */
 const EXIT = { CONFIGURATION: 2 } as const;
 const TICK_MS = 30_000;
+/**
+ * A closed tenant's database waits this long: every API and worker process re-reads the directory
+ * within 30 seconds and lets go of its pools within 30 more (`TenantDatabase.reap`).
+ */
+const RELEASE_AFTER_MS = 3 * 60_000;
 
 /**
  * Either the three URLs below, or none of them and the owner's own `DATABASE_MIGRATION_URL` with
@@ -226,6 +236,31 @@ async function main(): Promise<void> {
     },
   });
 
+  const storage = storageAdapterFor(config, new SystemClockAdapter());
+  const eraser = 'erasePrefix' in storage ? (storage as unknown as PrefixEraser) : null;
+  const catalogued = new Set(catalogue.tenants.map((entry) => entry.id));
+  const deletion = new DocsCloudDeletion({
+    control: new HttpControl(control.url, control.token),
+    identity: new HttpIdentity(issuer, cloud.clientId, cloud.clientSecret),
+    directory,
+    databases,
+    storage: {
+      eraseTenant: async (tenant) => {
+        if (eraser === null) throw new Error('This deployment has no storage that can be erased');
+        const [placement] = resolveCatalogue({ ...catalogue, tenants: [tenant] });
+        if (placement === undefined) throw new Error('The catalogue does not place this tenant');
+        return eraser.erasePrefix(`${placement.storage.prefix}/`);
+      },
+    },
+    catalogued: (tenantId) => catalogued.has(tenantId),
+    reserved,
+    releaseAfterMs: RELEASE_AFTER_MS,
+    now: () => Date.now(),
+    log: (level, message) => {
+      (level === 'warn' ? process.stderr : process.stdout).write(`${message}\n`);
+    },
+  });
+
   process.stdout.write('docs-cloud-setup started\n');
   let stopping = false;
   const stop = (): void => {
@@ -235,6 +270,7 @@ async function main(): Promise<void> {
   process.once('SIGINT', stop);
   while (!stopping) {
     await worker.tick();
+    await deletion.tick();
     for (let waited = 0; waited < TICK_MS && !stopping; waited += 1_000) {
       await new Promise((done) => setTimeout(done, 1_000));
     }

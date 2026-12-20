@@ -75,3 +75,27 @@ API restart and a provisioning run with a password typed by an operator (ADR-002
 - Closing a customer is still an operator act: set the row `CLOSED` (it stops being served within
   30 seconds, and within 5 minutes if the directory cannot be read);
   dropping the database is a separate, deliberate step.
+
+## Addendum, 20 December 2026: deleting a cancelled customer's data
+
+Munaxa's terms keep a cancelled customer's data export-only for 90 days, then delete it. Munaxa
+Control keeps the clock and sends the reminder emails; when the date passes it lists the deletion
+for this deployment (`GET /api/v1/products/docs/deletions`), and `docs-cloud-setup` carries it out
+(`apps/api/src/cloud-setup/docs-cloud-deletion.ts`) for a tenant it made itself:
+
+1. the directory row turns `CLOSED`: the registry stops serving the tenant, and every API and
+   worker process lets go of its database pools within a minute (`TenantDatabase.reap`, every
+   30 seconds);
+2. every object under the tenant's storage prefix is erased, **every version** included, since the
+   document bucket is versioned and keeps the newest noncurrent versions without an end date
+   (`PrefixEraser`, only reachable from this task, never from a request);
+3. after three minutes the tenant's database is dropped, without `FORCE`: a database still in use
+   is tried again on the next pass (and reported to Control as `DATABASE_IN_USE` once, after ten);
+   the search index is in that database;
+4. storage is erased once more, the directory row is deleted (no name, short name or organisation
+   is kept), and Control is told `done`.
+
+A tenant the catalogue names, a short name whose database is reserved, or an `ACTIVE` row that never
+claimed its database is refused and never touched. Database backups expire on their own schedule
+(35 days in production), as the terms say. The task's role needs `s3:ListBucketVersions` and
+`s3:DeleteObjectVersion` on the document bucket besides its existing rights.

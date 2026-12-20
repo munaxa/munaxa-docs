@@ -15,15 +15,17 @@ import { dirname, relative, resolve, sep } from 'node:path';
 import type { StorageDriverKey } from '@edms/domain';
 
 import { ForbiddenError, StorageUnavailableError } from '../../core/errors/application-errors';
-import type {
-  BlobMetadata,
-  DownloadOptions,
-  SignedUrl,
-  StorageKey,
-  StoragePort,
-  UploadPart,
-  UploadTarget,
-  UploadTargetInput,
+import {
+  type BlobMetadata,
+  type DownloadOptions,
+  isErasablePrefix,
+  type PrefixEraser,
+  type SignedUrl,
+  type StorageKey,
+  type StoragePort,
+  type UploadPart,
+  type UploadTarget,
+  type UploadTargetInput,
 } from '../../ports/storage.port';
 import { type TransferGrant, encodeTransferToken } from './local-transfer-token';
 
@@ -66,7 +68,7 @@ export interface LocalAdapterOptions {
 
 const PARTIAL_SUFFIX = '.partial';
 
-export class LocalStorageAdapter implements StoragePort {
+export class LocalStorageAdapter implements StoragePort, PrefixEraser {
   readonly driver: StorageDriverKey = 'LOCAL';
 
   private readonly root: string;
@@ -294,6 +296,27 @@ export class LocalStorageAdapter implements StoragePort {
 
   async abandonWrite(key: StorageKey): Promise<void> {
     await rm(this.partialPathFor(key), { force: true });
+  }
+
+  /** The tenant's whole folder, partial writes included (`PrefixEraser`). */
+  async erasePrefix(prefix: string): Promise<number> {
+    if (!isErasablePrefix(prefix)) {
+      throw new StorageUnavailableError('Only a tenant prefix can be erased.');
+    }
+    const folder = this.pathFor(prefix.slice(0, -1));
+    if (folder === this.root || !folder.startsWith(`${this.root}${sep}`)) {
+      throw new ForbiddenError('A storage key resolved outside the storage root.');
+    }
+    let count = 0;
+    try {
+      const entries = await readdir(folder, { recursive: true, withFileTypes: true });
+      count = entries.filter((entry) => entry.isFile()).length;
+      await rm(folder, { recursive: true, force: true });
+    } catch (cause) {
+      if (isMissing(cause)) return 0;
+      throw new StorageUnavailableError('The storage folder could not be erased.', { cause });
+    }
+    return count;
   }
 
   // --- Internals -----------------------------------------------------------------------------

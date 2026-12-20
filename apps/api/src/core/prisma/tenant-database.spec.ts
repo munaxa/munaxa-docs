@@ -120,3 +120,70 @@ describe('a tenant client', () => {
     expect(constructed).toHaveLength(1);
   });
 });
+
+describe('TenantDatabase reaping (data deletion, 20 Dec 2026)', () => {
+  function withRegistry(answer: () => TenantPlacement | null): {
+    databases: TenantDatabase;
+    disconnects: string[];
+  } {
+    const url = 'postgresql://app:secret@db.internal:5432/edms_acme';
+    const config = {
+      database: {
+        url,
+        migrationUrl: null,
+        poolSize: 5,
+        statementTimeoutMs: 15_000,
+        maxTenantClients: 25,
+      },
+    } as unknown as AppConfig;
+    let first = true;
+    const registry: TenantRegistry = {
+      // The first lookup opens the pool; later ones are the reaper's.
+      byId: () => {
+        if (first) {
+          first = false;
+          return Promise.resolve(placement(url));
+        }
+        return Promise.resolve(answer());
+      },
+      bySlug: () => Promise.resolve(null),
+      all: () => Promise.resolve([]),
+    };
+    const logger = { info: vi.fn(), debug: vi.fn(), warn: vi.fn(), error: vi.fn() };
+    const databases = new TenantDatabase(config, logger as unknown as Logger, registry);
+    const disconnects: string[] = [];
+    const original = databases.disconnect.bind(databases);
+    databases.disconnect = async (tenantId: string) => {
+      disconnects.push(tenantId);
+      await original(tenantId);
+    };
+    return { databases, disconnects };
+  }
+
+  it('keeps the pool of a tenant still served', async () => {
+    const url = 'postgresql://app:secret@db.internal:5432/edms_acme';
+    const { databases, disconnects } = withRegistry(() => placement(url));
+    await databases.clientFor(ACME);
+    expect(await databases.reap()).toBe(0);
+    expect(disconnects).toEqual([]);
+  });
+
+  it('lets go of the pool of a tenant the directory closed', async () => {
+    const url = 'postgresql://app:secret@db.internal:5432/edms_acme';
+    const { databases, disconnects } = withRegistry(() => ({
+      ...placement(url),
+      status: TenantStatus.CLOSED,
+    }));
+    await databases.clientFor(ACME);
+    expect(await databases.reap()).toBe(1);
+    expect(disconnects).toEqual([ACME]);
+  });
+
+  it('lets go of the pool of a tenant no longer in the registry, and opens no new one', async () => {
+    const { databases, disconnects } = withRegistry(() => null);
+    await databases.clientFor(ACME);
+    expect(await databases.reap()).toBe(1);
+    expect(disconnects).toEqual([ACME]);
+    await expect(databases.clientFor(ACME)).rejects.toThrow();
+  });
+});
