@@ -141,7 +141,7 @@ export class DefaultCompanyMailTransport implements CompanyMailTransport {
         'Permission to send mail was not granted. Sign in again and accept the "send mail" permission.',
       );
     }
-    const account = accountFromIdToken(stringField(body, 'id_token'));
+    const account = accountFromIdToken(method, stringField(body, 'id_token'));
     if (account === null) {
       throw new Error('The provider did not say which mailbox signed in.');
     }
@@ -254,7 +254,8 @@ export class DefaultCompanyMailTransport implements CompanyMailTransport {
               ? { contentType: 'Text', content: message.bodyText }
               : { contentType: 'HTML', content: message.bodyHtml },
           toRecipients: [{ emailAddress: { address: message.recipient.address } }],
-          from: { emailAddress: { address: server.fromAddress, name: server.fromName } },
+          // No `from`: Graph sends as the signed-in mailbox, whatever the id_token said
+          // (20 Dec 2026 review L-3). Its display name is the mailbox's own.
           ...(server.replyTo === null
             ? {}
             : { replyTo: [{ emailAddress: { address: server.replyTo } }] }),
@@ -467,7 +468,18 @@ function grantedSendScope(method: OAuthMethodKey, scope: string | null): boolean
  * endpoint over TLS in answer to our own client secret, which OpenID Connect Core §3.1.3.7 accepts
  * in place of the signature. It is never taken from the browser.
  */
-export function accountFromIdToken(idToken: string | null): string | null {
+/**
+ * Which mailbox signed in, from the id_token the token endpoint returned over TLS (20 Dec 2026
+ * review L-3: only claims the provider vouches for).
+ *
+ * - Microsoft: `preferred_username`, the account's sign-in name. Not `email`: with the multi-tenant
+ *   endpoint that claim is whatever the customer's directory says and Microsoft does not verify it.
+ * - Google: `email`, only with `email_verified: true`.
+ *
+ * It is shown to the administrator and recorded in the audit trail; it is not what sends. Graph
+ * sends as the signed-in mailbox itself (no `from`), Gmail as the authenticated account.
+ */
+export function accountFromIdToken(method: OAuthMethodKey, idToken: string | null): string | null {
   const payload = idToken?.split('.')[1];
   if (payload === undefined) {
     return null;
@@ -475,7 +487,11 @@ export function accountFromIdToken(idToken: string | null): string | null {
   try {
     const claims = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as unknown;
     const candidate =
-      stringField(claims, 'email') ?? stringField(claims, 'preferred_username') ?? null;
+      method === CompanyMailMethod.MICROSOFT
+        ? stringField(claims, 'preferred_username')
+        : isRecord(claims) && claims['email_verified'] === true
+          ? stringField(claims, 'email')
+          : null;
     return candidate !== null && /^[^\s@<>"]+@[^\s@<>"]+$/.test(candidate)
       ? candidate.toLowerCase()
       : null;
@@ -535,6 +551,10 @@ async function shortText(response: Response): Promise<string> {
   }
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
 function stringField(value: unknown, key: string): string | null {
   if (typeof value === 'object' && value !== null && key in value) {
     const field = (value as Record<string, unknown>)[key];
@@ -556,12 +576,19 @@ function hashOf(value: string): string {
   return createHash('sha256').update(value).digest('hex');
 }
 
-/** A DNS host name: letters, digits, hyphens and dots, or a literal address. No ports, no paths. */
+/**
+ * A DNS host name (letters, digits, hyphens and dots) or a dotted IPv4 address. No ports, no paths,
+ * and no IPv6 literal: a mail server has a name, and an IPv6 literal is where address spellings that
+ * dodge an SSRF check live (20 Dec 2026 review L-1).
+ */
 export function isHostName(host: string): boolean {
   if (host.length === 0 || host.length > 253) {
     return false;
   }
-  if (isIP(host) !== 0) {
+  if (isIP(host) === 6 || host.includes(':')) {
+    return false;
+  }
+  if (isIP(host) === 4) {
     return true;
   }
   return /^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i.test(

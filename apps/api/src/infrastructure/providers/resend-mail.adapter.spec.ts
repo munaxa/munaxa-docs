@@ -138,7 +138,7 @@ describe('sending', () => {
 
     expect(sentHeaders(seen.request)['idempotency-key']).toBe('message-1');
     expect(sentBody(seen.request)).toMatchObject({
-      from: 'Munaxa Docs <docs@example.test>',
+      from: '"Munaxa Docs" <docs@example.test>',
       to: ['ada@example.test'],
       subject: 'Your approval is needed',
       html: '<p>Open it here.</p>',

@@ -220,7 +220,7 @@ describe('company mail transport: Microsoft 365', () => {
             access_token: 'a',
             refresh_token: 'r',
             scope: 'openid email',
-            id_token: idToken({ email: 'notify@company.test' }),
+            id_token: idToken({ preferred_username: 'notify@company.test' }),
           }),
           { status: 200 },
         ),
@@ -264,10 +264,11 @@ describe('company mail transport: Microsoft 365', () => {
     expect(outcome.rotatedSecret).toBe('rotated');
     expect(calls[1]?.url).toBe('https://graph.microsoft.com/v1.0/me/sendMail');
     const sent = JSON.parse(calls[1]?.body ?? '{}') as {
-      message: { from: { emailAddress: { address: string } } };
+      message: Record<string, unknown>;
       saveToSentItems: boolean;
     };
-    expect(sent.message.from.emailAddress.address).toBe('notify@company.test');
+    // Sends as the signed-in mailbox itself, never a `from` taken from the id_token (review L-3).
+    expect(sent.message).not.toHaveProperty('from');
     expect(sent.saveToSentItems).toBe(false);
   });
 
@@ -295,24 +296,44 @@ describe('company mail transport: Microsoft 365', () => {
 });
 
 describe('the signed-in mailbox', () => {
-  it('reads the email claim, lower-cased', () => {
-    expect(accountFromIdToken(idToken({ email: 'Notify@Company.test' }))).toBe(
-      'notify@company.test',
-    );
+  it('Microsoft: reads preferred_username, lower-cased, never the unverified email claim', () => {
+    expect(
+      accountFromIdToken(
+        'MICROSOFT',
+        idToken({ preferred_username: 'Notify@Company.test', email: 'ceo@bank.test' }),
+      ),
+    ).toBe('notify@company.test');
+    expect(accountFromIdToken('MICROSOFT', idToken({ email: 'ceo@bank.test' }))).toBeNull();
   });
 
-  it('falls back to preferred_username', () => {
-    expect(accountFromIdToken(idToken({ preferred_username: 'a@b.test' }))).toBe('a@b.test');
+  it('Google: reads email only when Google verified it', () => {
+    expect(accountFromIdToken('GOOGLE', idToken({ email: 'a@b.test', email_verified: true }))).toBe(
+      'a@b.test',
+    );
+    expect(
+      accountFromIdToken('GOOGLE', idToken({ email: 'a@b.test', email_verified: false })),
+    ).toBeNull();
+    expect(accountFromIdToken('GOOGLE', idToken({ email: 'a@b.test' }))).toBeNull();
   });
 
   it('refuses something that is not an address', () => {
-    expect(accountFromIdToken(idToken({ email: 'x <y@z>' }))).toBeNull();
-    expect(accountFromIdToken('not-a-token')).toBeNull();
+    expect(accountFromIdToken('MICROSOFT', idToken({ preferred_username: 'x <y@z>' }))).toBeNull();
+    expect(accountFromIdToken('MICROSOFT', 'not-a-token')).toBeNull();
   });
 });
 
-function idToken(claims: Record<string, string>): string {
+function idToken(claims: Record<string, unknown>): string {
   const part = (value: unknown): string =>
     Buffer.from(JSON.stringify(value), 'utf8').toString('base64url');
   return `${part({ alg: 'none' })}.${part(claims)}.signature`;
 }
+
+describe('server names (review L-1)', () => {
+  it('refuses IPv6 literals and anything with a colon', () => {
+    expect(isHostName('::ffff:7f00:1')).toBe(false);
+    expect(isHostName('2001:4860::1')).toBe(false);
+    expect(isHostName('smtp.company.test:25')).toBe(false);
+    expect(isHostName('smtp.company.test')).toBe(true);
+    expect(isHostName('203.0.113.7')).toBe(true);
+  });
+});

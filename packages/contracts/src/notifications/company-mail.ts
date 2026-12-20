@@ -17,7 +17,7 @@ const senderName = z
   .trim()
   .min(1)
   .max(80)
-  .regex(/^[^\r\n<>"\\]+$/, 'A sender name cannot contain line breaks, quotes or < >.');
+  .regex(/^[^\r\n<>"\\@]+$/, 'A sender name cannot contain line breaks, quotes, @ or < >.');
 
 /** An address as SMTP carries it: ASCII, no spaces, no angle brackets, no line breaks. */
 export const mailAddressSchema = z
@@ -34,7 +34,7 @@ const hostName = z
   .trim()
   .min(1)
   .max(253)
-  .regex(/^[A-Za-z0-9.:-]+$/, 'Enter only the server name, like smtp.yourcompany.com.')
+  .regex(/^[A-Za-z0-9.-]+$/, 'Enter only the server name, like smtp.yourcompany.com.')
   .transform((value) => value.toLowerCase());
 
 export const companyMailMethodSchema = z.enum(['SMTP', 'MICROSOFT', 'GOOGLE']);
