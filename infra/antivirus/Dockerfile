@@ -23,9 +23,12 @@ COPY clamd.conf /etc/munaxa-antivirus/clamd.conf
 COPY c-icap.conf /etc/munaxa-antivirus/c-icap.conf
 COPY entrypoint.sh /usr/local/bin/munaxa-antivirus
 COPY has-signatures.sh /usr/local/bin/has-signatures
-# Inside the container the ICAP port faces the compose network rather than loopback. The runtime
+# Inside the container the ICAP port faces the compose network rather than loopback. The c-icap module
+# paths in c-icap.conf name x86_64; on an ARM build they are rewritten to the build's own architecture. The runtime
 # directories belong to `clamav`, the account the container runs as (below).
 RUN sed -i 's/^Port 127.0.0.1:1344$/Port 0.0.0.0:1344/' /etc/munaxa-antivirus/c-icap.conf \
+ && sed -i "s#/usr/lib/x86_64-linux-gnu/#/usr/lib/$(uname -m)-linux-gnu/#" /etc/munaxa-antivirus/c-icap.conf \
+ && test -d "/usr/lib/$(uname -m)-linux-gnu/c_icap" \
  && chmod 755 /usr/local/bin/munaxa-antivirus /usr/local/bin/has-signatures \
  && mkdir -p /var/run/clamav /var/run/c-icap /var/log/c-icap \
  && chown clamav:clamav /var/run/clamav /var/run/c-icap /var/log/c-icap \

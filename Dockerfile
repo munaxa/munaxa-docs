@@ -160,7 +160,7 @@ RUN mkdir -p /rootfs/etc/apk /rootfs/tmp /rootfs/home/node /rootfs/usr/local/bin
  && chown 1000:1000 /rootfs/home/node \
  && test -z "$(find /rootfs -xdev -type f -perm /6000)" \
  && test ! -e /rootfs/bin/sh && test ! -e /rootfs/bin/busybox && test ! -e /rootfs/sbin/apk \
- && test -e /rootfs/lib/ld-musl-x86_64.so.1 && test -s /rootfs/etc/ssl/certs/ca-certificates.crt \
+ && test -e "/rootfs/lib/ld-musl-$(uname -m).so.1" && test -s /rootfs/etc/ssl/certs/ca-certificates.crt \
  && test -x /rootfs/usr/bin/dumb-init && test -s /rootfs/lib/apk/db/installed \
  && chroot /rootfs /usr/local/bin/node -e 'require("crypto").createHash("sha256"); require("zlib").gzipSync("x")'
 
