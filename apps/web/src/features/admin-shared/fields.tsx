@@ -15,6 +15,7 @@ import {
 } from '@munaxa/ui';
 
 import { useTranslate } from '../../app/providers';
+import { DateField } from '../../components/calendar/calendar';
 
 /**
  * The form controls Administration is built from, each wired to a `<Field>` and a `name`.
@@ -78,18 +79,24 @@ export function TextField({
       {...(required !== undefined && { required })}
       {...(readOnly !== undefined && { readOnly })}
     >
-      <Input
-        id={id}
-        name={name}
-        type={type}
-        defaultValue={defaultValue}
-        required={required}
-        disabled={disabled}
-        readOnly={readOnly}
-        maxLength={maxLength}
-        pattern={pattern}
-        placeholder={placeholder}
-      />
+      {type === 'date' && readOnly !== true && disabled !== true ? (
+        // One pop-up calendar for every date on Munaxa's websites (owner test, 20 Dec 2026): tap
+        // the day, then OK. It still posts `YYYY-MM-DD` under `name`.
+        <DateField id={id} name={name} defaultValue={defaultValue} required={required === true} />
+      ) : (
+        <Input
+          id={id}
+          name={name}
+          type={type}
+          defaultValue={defaultValue}
+          required={required}
+          disabled={disabled}
+          readOnly={readOnly}
+          maxLength={maxLength}
+          pattern={pattern}
+          placeholder={placeholder}
+        />
+      )}
     </Field>
   );
 }

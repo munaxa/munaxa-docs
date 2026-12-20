@@ -34,6 +34,7 @@ import {
   restoreWorkingCalendar,
   updateWorkingCalendar,
 } from './actions';
+import { DateValue } from '@/components/calendar/calendar';
 
 /**
  * Working calendars — the week and the holidays a deadline is counted against.
@@ -282,12 +283,11 @@ function HolidayEditor({
         // never filtered while the form is open — a row's position genuinely is its identity, and a
         // synthesised id would be one more thing to keep in step with the array it describes.
         <div key={`holiday-${String(index)}`} className="flex items-center gap-2">
-          <Input
-            type="date"
+          <DateValue
             value={holiday.day}
-            aria-label={translate('admin.calendars.holidayDate')}
-            onChange={(event) => {
-              update(index, { day: event.currentTarget.value });
+            label={translate('admin.calendars.holidayDate')}
+            onChange={(day) => {
+              update(index, { day });
             }}
           />
           <Input

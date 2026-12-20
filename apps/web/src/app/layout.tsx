@@ -7,6 +7,7 @@ import { TEXT_DIRECTION, en } from '@edms/i18n';
 import { currentLocale } from '../lib/session';
 import { Providers } from './providers';
 import './globals.css';
+import { SoftLinks } from '../components/soft-links';
 
 const brand = productBrands.docs;
 
@@ -100,6 +101,7 @@ export default async function RootLayout({
         <BrandProvider product="docs">
           <Providers session={{ userId: null, tenantId: null, locale }}>{children}</Providers>
         </BrandProvider>
+        <SoftLinks />
       </body>
     </html>
   );

@@ -26,6 +26,7 @@ import type { MessageKey } from '@edms/i18n';
 
 import { useTranslate } from '../../app/providers';
 import { downloadAuditExport, requestAuditExport } from './actions';
+import { DateRangeField } from '@/components/calendar/calendar';
 
 /**
  * The audit search — `13-audit-architecture.md` §6's "filterable by actor, action, target, date,
@@ -153,22 +154,21 @@ export function AuditScreen({
             </FilterField>
 
             {/*
-              Native `type="date"` rather than the platform's `DatePicker`: these two feed a
-              `FormData` read on submit, and the picker is a controlled component whose value
-              lives in React state. Swapping it in means lifting both dates into state and
-              changing how the form is read — a behaviour change on the screen that answers an
-              auditor, for no gain the native control does not already give. Recorded as a
-              deliberate keep in the Phase 5.1 migration matrix.
+              One pop-up calendar for the period (owner test, 20 Dec 2026): first day, last day,
+              OK. The dates still post as `from` and `to` in the same FormData, and OK applies
+              them at once.
             */}
-            <FilterField label={translate('audit.filter.from')}>
-              {(id) => (
-                <Input id={id} type="date" name="from" defaultValue={value('from').slice(0, 10)} />
-              )}
-            </FilterField>
-
-            <FilterField label={translate('audit.filter.to')}>
-              {(id) => (
-                <Input id={id} type="date" name="to" defaultValue={value('to').slice(0, 10)} />
+            <FilterField
+              label={`${translate('audit.filter.from')} – ${translate('audit.filter.to')}`}
+            >
+              {() => (
+                <DateRangeField
+                  fromName="from"
+                  toName="to"
+                  defaultFrom={value('from').slice(0, 10)}
+                  defaultTo={value('to').slice(0, 10)}
+                  submitOnOk
+                />
               )}
             </FilterField>
           </div>
