@@ -107,7 +107,11 @@ export function RetentionScreen({
                 setFilter('trigger', event.currentTarget.value);
               }}
             >
-              <option value="">{translate('admin.list.filterAny')}</option>
+              <option value="">
+                {translate('admin.list.filterAnyOf', {
+                  name: translate('admin.retention.trigger'),
+                })}
+              </option>
               {Object.values(RetentionTrigger).map((trigger) => (
                 <option key={trigger} value={trigger}>
                   {translate(TRIGGER_LABELS[trigger])}
@@ -122,7 +126,11 @@ export function RetentionScreen({
                 setFilter('disposition', event.currentTarget.value);
               }}
             >
-              <option value="">{translate('admin.list.filterAny')}</option>
+              <option value="">
+                {translate('admin.list.filterAnyOf', {
+                  name: translate('admin.retention.disposition'),
+                })}
+              </option>
               {Object.values(Disposition).map((disposition) => (
                 <option key={disposition} value={disposition}>
                   {translate(DISPOSITION_LABELS[disposition])}

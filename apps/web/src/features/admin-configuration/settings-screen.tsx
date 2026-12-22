@@ -28,6 +28,14 @@ const GROUP_LABELS: Readonly<Record<string, MessageKey>> = {
   locale: 'admin.settings.groupLocale',
   security: 'admin.settings.groupSecurity',
   audit: 'admin.settings.groupAudit',
+  retention: 'admin.settings.groupRetention',
+  delegation: 'admin.settings.groupDelegation',
+  documents: 'admin.settings.groupDocuments',
+  notification: 'admin.settings.groupNotification',
+  bulk: 'admin.settings.groupBulk',
+  feature: 'admin.settings.groupFeature',
+  signature: 'admin.settings.groupSignature',
+  webhook: 'admin.settings.groupWebhook',
 };
 
 /**
@@ -255,9 +263,28 @@ function SettingRow({
       ? enabled !== (setting.value === true)
       : draft !== asText(setting.value);
 
+  // A name and a sentence a person reads (22 Dec 2026 redesign), in their language; the technical key
+  // stays visible underneath for whoever configures it from the API. A key the catalogue does not
+  // know yet keeps the server's own words.
+  const id = setting.key.replaceAll('.', '_');
+  const nameKey = `admin.settings.names.${id}.name` as MessageKey;
+  const hintKey = `admin.settings.names.${id}.hint` as MessageKey;
+  const named = translate(nameKey);
+  const known = named !== nameKey;
+
   return (
     <Panel
-      title={setting.key}
+      className="docs-stat"
+      title={
+        <span className="flex flex-col">
+          <span>{known ? named : setting.key}</span>
+          {known ? (
+            <span className="text-muted-foreground font-mono text-xs font-normal">
+              {setting.key}
+            </span>
+          ) : null}
+        </span>
+      }
       actions={
         <span className="flex items-center gap-2">
           <Badge tone={setting.isOverridden ? 'warning' : 'muted'}>
@@ -284,7 +311,9 @@ function SettingRow({
       }
     >
       <div className="flex flex-col gap-2">
-        <p className="text-muted-foreground text-sm">{setting.description}</p>
+        <p className="text-muted-foreground text-sm">
+          {known ? translate(hintKey) : setting.description}
+        </p>
 
         <Field label={translate('admin.settings.value')}>
           {setting.kind === 'boolean' ? (

@@ -115,7 +115,9 @@ export function WorkflowsScreen({
                 setFilter('isActive', event.currentTarget.value);
               }}
             >
-              <option value="">{translate('admin.list.filterAny')}</option>
+              <option value="">
+                {translate('admin.list.filterAnyOf', { name: translate('admin.fields.status') })}
+              </option>
               <option value="true">{translate('admin.fields.active')}</option>
               <option value="false">{translate('admin.fields.inactive')}</option>
             </Select>
@@ -127,7 +129,11 @@ export function WorkflowsScreen({
                 setFilter('state', event.currentTarget.value);
               }}
             >
-              <option value="">{translate('admin.list.filterAny')}</option>
+              <option value="">
+                {translate('admin.list.filterAnyOf', {
+                  name: translate('admin.workflows.versions'),
+                })}
+              </option>
               {Object.values(WorkflowVersionState).map((candidate) => (
                 <option key={candidate} value={candidate}>
                   {translate(VERSION_STATE_LABELS[candidate])}

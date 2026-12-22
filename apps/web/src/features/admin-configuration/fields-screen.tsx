@@ -86,7 +86,11 @@ export function FieldsScreen({
               setFilter('dataType', event.currentTarget.value);
             }}
           >
-            <option value="">{translate('admin.list.filterAny')}</option>
+            <option value="">
+              {translate('admin.list.filterAnyOf', {
+                name: translate('admin.metadataFields.dataType'),
+              })}
+            </option>
             {Object.values(MetadataDataType).map((dataType) => (
               <option key={dataType} value={dataType}>
                 {translate(DATA_TYPE_LABELS[dataType])}

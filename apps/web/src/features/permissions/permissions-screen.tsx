@@ -254,7 +254,11 @@ export function PermissionsScreen({
         <ol className="flex flex-wrap items-center gap-2 text-sm">
           {chain.map((node) => (
             <li key={`${node.type}:${node.id}`} className="flex items-center gap-2">
-              <Badge tone={node.breaksInheritance ? 'warning' : 'default'}>{node.name}</Badge>
+              <Badge tone={node.breaksInheritance ? 'warning' : 'default'}>
+                {node.type === 'TENANT'
+                  ? translate('admin.calendars.wholeOrganisation')
+                  : node.name}
+              </Badge>
               {node.breaksInheritance ? (
                 <span className="text-xs">{translate('permissions.breaksHere')}</span>
               ) : null}

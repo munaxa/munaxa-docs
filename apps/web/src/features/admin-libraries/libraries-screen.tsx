@@ -115,7 +115,11 @@ export function LibrariesScreen({
               setFilter('ownerScopeType', event.currentTarget.value);
             }}
           >
-            <option value="">{translate('admin.list.filterAny')}</option>
+            <option value="">
+              {translate('admin.list.filterAnyOf', {
+                name: translate('admin.libraries.ownerScope'),
+              })}
+            </option>
             {LIBRARY_OWNER_SCOPES.map((candidate) => (
               <option key={candidate} value={candidate}>
                 {translate(OWNER_SCOPE_LABELS[candidate] ?? 'admin.libraries.ownerScope')}

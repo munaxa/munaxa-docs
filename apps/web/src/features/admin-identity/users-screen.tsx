@@ -130,7 +130,9 @@ export function UsersScreen({
                 setFilter('status', event.currentTarget.value);
               }}
             >
-              <option value="">{translate('admin.list.filterAny')}</option>
+              <option value="">
+                {translate('admin.list.filterAnyOf', { name: translate('admin.fields.status') })}
+              </option>
               {Object.values(UserStatus).map((status) => (
                 <option key={status} value={status}>
                   {translate(STATUS_LABELS[status])}
@@ -145,7 +147,9 @@ export function UsersScreen({
                 setFilter('roleId', event.currentTarget.value);
               }}
             >
-              <option value="">{translate('admin.list.filterAny')}</option>
+              <option value="">
+                {translate('admin.list.filterAnyOf', { name: translate('admin.users.roles') })}
+              </option>
               {roles.map((role) => (
                 <option key={role.value} value={role.value}>
                   {role.label}
@@ -160,7 +164,11 @@ export function UsersScreen({
                 setFilter('departmentId', event.currentTarget.value);
               }}
             >
-              <option value="">{translate('admin.list.filterAny')}</option>
+              <option value="">
+                {translate('admin.list.filterAnyOf', {
+                  name: translate('admin.users.departments'),
+                })}
+              </option>
               {departments.map((department) => (
                 <option key={department.value} value={department.value}>
                   {department.label}

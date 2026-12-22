@@ -250,6 +250,7 @@ export const en = {
       // "rows where deleted_at is not null".
       recycleBin: 'Recycle bin',
       filterAny: 'Any',
+      filterAnyOf: '{name}: any',
       /** Why a row's delete action is unavailable, rather than an action that fails when used. */
       inUseByTypes: plural({
         one: 'Used by {count} document type. Change it first.',
@@ -901,6 +902,144 @@ export const en = {
       searchRebuildFailed: 'Failed',
       title: 'Settings',
       description: 'Locale, security and audit policy for this organisation.',
+      names: {
+        locale_default: {
+          name: 'Default language',
+          hint: 'The language used when a request states no preference, and for scheduled work that acts for nobody.',
+        },
+        locale_timezone: {
+          name: 'Time zone',
+          hint: 'The time zone dates are shown in, and the one retention and reporting boundaries are counted in.',
+        },
+        security_password_minimumLength: {
+          name: 'Shortest password',
+          hint: 'The shortest password accepted when one is set or changed.',
+        },
+        security_password_forbidIdentifiers: {
+          name: "Refuse a password with the person's own name",
+          hint: "Refuses a password that contains the account's own email address or name.",
+        },
+        security_session_idleTimeoutMinutes: {
+          name: 'Sign out after inactivity (minutes)',
+          hint: 'How long a session may sit unused before the person must sign in again.',
+        },
+        audit_readEventsAboveRank: {
+          name: 'Record views from this confidentiality rank',
+          hint: 'Documents at or above this confidentiality rank record an event each time they are viewed.',
+        },
+        retention_recycleBinDays: {
+          name: 'Days in the recycle bin',
+          hint: 'How long an unnumbered deleted document stays in the recycle bin before it may be removed for good.',
+        },
+        retention_blobGraceDays: {
+          name: 'Days before unused files are removed',
+          hint: 'How long a file no document uses stays in storage before it is deleted.',
+        },
+        delegation_requireApproval: {
+          name: 'Delegations need approval',
+          hint: "A delegation waits for the person's manager, or a delegation administrator, before it starts.",
+        },
+        delegation_allowChaining: {
+          name: 'Allow passing a delegation on',
+          hint: 'Someone covering under a delegation may pass that cover on, exactly one step further.',
+        },
+        delegation_maximumDays: {
+          name: 'Longest delegation (days)',
+          hint: 'The longest period an ordinary delegation may cover.',
+        },
+        delegation_emergencyMaximumHours: {
+          name: 'Longest emergency delegation (hours)',
+          hint: 'The longest period an emergency delegation may cover, declared without approval.',
+        },
+        documents_checkoutExpiryHours: {
+          name: 'Check-out lasts (hours)',
+          hint: 'How long a check-out lock lasts before it expires.',
+        },
+        notification_brand_name: {
+          name: 'Name in emails',
+          hint: 'The name shown at the top and bottom of notification emails.',
+        },
+        notification_brand_color: {
+          name: 'Email header colour',
+          hint: 'The header colour of notification emails, as #RRGGBB.',
+        },
+        notification_brand_logoUrl: {
+          name: 'Logo in emails',
+          hint: 'A full web address of the logo shown in notification emails, or blank for the name in text.',
+        },
+        notification_digestHour: {
+          name: 'Hour the daily summary is sent',
+          hint: 'The local hour a daily or weekly notification summary is delivered.',
+        },
+        notification_bounceThreshold: {
+          name: 'Failed deliveries before an address is stopped',
+          hint: 'How many permanent delivery failures stop emails to an address.',
+        },
+        notification_coalesceMinutes: {
+          name: 'Minutes to collect bulk notifications',
+          hint: 'How long notifications from one bulk action are collected before one summary is sent.',
+        },
+        bulk_maxObjects: {
+          name: 'Most items in one bulk action',
+          hint: 'The most documents or tasks one bulk action may include.',
+        },
+        bulk_synchronousLimit: {
+          name: 'Bulk actions run at once up to',
+          hint: 'Bulk actions larger than this are queued and run in the background.',
+        },
+        bulk_tenantConcurrency: {
+          name: 'Bulk jobs running at once',
+          hint: 'How many bulk jobs of this organisation may run at the same time.',
+        },
+        feature_bulkOperations: {
+          name: 'Bulk actions',
+          hint: 'Whether documents may be uploaded, edited, approved, restored or exported in bulk.',
+        },
+        feature_bulkApproval: {
+          name: 'Bulk approval',
+          hint: 'Whether approval tasks may be decided several at a time.',
+        },
+        feature_documentTemplates: {
+          name: 'Document templates',
+          hint: 'Whether documents may be created from controlled templates.',
+        },
+        feature_electronicSignatures: {
+          name: 'Electronic signatures',
+          hint: 'Whether a revision may be signed, and signatures checked.',
+        },
+        signature_requireReauthentication: {
+          name: 'Ask for the password when signing',
+          hint: "Whether signing asks for the signer's password again. Required by 21 CFR Part 11 §11.200.",
+        },
+        feature_apiClients: {
+          name: 'API keys',
+          hint: 'Whether other systems may connect with an API key.',
+        },
+        feature_webhooks: {
+          name: 'Webhooks',
+          hint: "Whether events are sent to this organisation's webhook addresses.",
+        },
+        feature_federation: {
+          name: 'Company sign-in',
+          hint: "Whether people may sign in through this organisation's own sign-in provider.",
+        },
+        feature_auditStreaming: {
+          name: 'Audit trail to an outside system',
+          hint: 'Whether the audit trail may be read or pushed to an outside collector.',
+        },
+        webhook_maxAttempts: {
+          name: 'Webhook retries',
+          hint: 'How many times an undelivered webhook is retried before it is set aside.',
+        },
+        webhook_timeoutSeconds: {
+          name: 'Webhook wait (seconds)',
+          hint: 'How long an address has to answer a delivery before the attempt fails.',
+        },
+        audit_streamPageSize: {
+          name: 'Audit events per page',
+          hint: 'How many audit events one page of the outside feed carries.',
+        },
+      },
       value: 'Value',
       defaultValue: 'Default',
       overridden: 'Changed from the default',
@@ -909,6 +1048,14 @@ export const en = {
       groupLocale: 'Language and time',
       groupSecurity: 'Security',
       groupAudit: 'Audit',
+      groupRetention: 'Keeping and removing',
+      groupDelegation: 'Delegations',
+      groupDocuments: 'Documents',
+      groupNotification: 'Notifications',
+      groupBulk: 'Bulk actions',
+      groupFeature: 'Features switched on',
+      groupSignature: 'Signatures',
+      groupWebhook: 'Webhooks',
       fellBack:
         'These settings could not be read and are using their defaults: {keys}. Save them again to fix it.',
       unrecognised: 'These stored settings are no longer used by the product: {keys}.',

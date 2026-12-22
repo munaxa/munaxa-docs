@@ -84,7 +84,9 @@ export function BranchesScreen({
               setFilter('entityId', event.currentTarget.value);
             }}
           >
-            <option value="">{translate('admin.list.filterAny')}</option>
+            <option value="">
+              {translate('admin.list.filterAnyOf', { name: translate('admin.fields.entity') })}
+            </option>
             {entities.map((entity) => (
               <option key={entity.value} value={entity.value}>
                 {entity.label}
