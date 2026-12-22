@@ -1,16 +1,15 @@
 'use client';
 
-import Link from 'next/link';
 import type { Route } from 'next';
 import type { ReactNode } from 'react';
 
-import { Card, CardContent, CardHeader, CardTitle, EmptyState, StatCard } from '@munaxa/ui';
-import type { Icon } from '@munaxa/icons';
+import { Card, CardContent, CardHeader, CardTitle, EmptyState } from '@munaxa/ui';
 
 import type { BreakdownTile, CountTile, TileState } from '@edms/contracts';
 import type { MessageKey } from '@edms/i18n';
 
 import { useTranslate } from '../../app/providers';
+import { DeskStat } from './stat-board';
 
 /**
  * The three ways a tile can render, and why there are three rather than two.
@@ -46,75 +45,35 @@ export function CountStat({
   tile,
   href,
   tone,
-  icon: TileIcon,
-  variant = 'feature',
 }: {
   readonly labelKey: MessageKey;
   readonly hintKey?: MessageKey | undefined;
   readonly tile: CountTile;
   readonly href?: Route | undefined;
   readonly tone?: 'default' | 'warning' | 'danger' | 'muted' | undefined;
-  /**
-   * The mark for what this figure counts — Phase 7.
-   *
-   * `StatCard` has had an `icon` slot since the platform shipped it and this product had never
-   * passed one, so seven tiles arrived as seven identical rectangles of text and a reader had to
-   * read every label to find the one they came for. An icon is what makes a tile recognisable
-   * before it is read — and it is also what stops "Overdue" and "Drafts" being distinguishable only
-   * by colour, which is the accessibility half of the same argument.
-   */
-  readonly icon?: Icon | undefined;
-  /**
-   * Docs v2: `feature` for the tiles that are a claim on the reader's time (the first row), and
-   * `compact` for the ones that describe what they hold. The platform's own variants.
-   */
-  readonly variant?: 'feature' | 'compact';
 }): ReactNode {
   const translate = useTranslate();
   const note = tileNote(tile.state, translate);
 
-  const card = (
-    <StatCard
-      label={translate(labelKey)}
-      // An em dash, never a zero, when there is no answer. A "0" beside "you do not have
-      // permission" is the product asserting a figure it just said it would not give.
-      value={tile.count === null ? '—' : tile.count.toLocaleString()}
-      hint={note ?? (hintKey === undefined ? undefined : translate(hintKey))}
-      tone={tile.count === null ? 'muted' : (tone ?? 'default')}
-      {...(TileIcon !== undefined && { icon: <TileIcon className="size-4" aria-hidden /> })}
-      variant={variant}
-      className="h-full"
-    />
-  );
+  const value = tile.count === null ? '—' : tile.count.toLocaleString();
+  const hint = note ?? (hintKey === undefined ? undefined : translate(hintKey));
 
-  if (href === undefined || tile.count === null) {
-    return card;
-  }
+  /*
+   * The owner's light card — Docs "Reading desk", 22 Dec 2026. The icon and the tone the platform
+   * `StatCard` drew are gone on purpose: the owner asked for one colour and no tiles that look
+   * generated. A late figure keeps its danger colour, because that is a signal, not decoration.
+   */
   return (
-    // `transition-shadow` and a lifted shadow on hover, from the platform's own scale — the one
-    // affordance that says a tile is a link before the pointer reaches it. Nothing moves, because a
-    // grid of seven tiles that all shift on hover is noise rather than feedback.
-    <Link
-      href={href}
-      className="focus-visible:ring-ring rounded-xl transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none"
-    >
-      {card}
-    </Link>
+    <DeskStat
+      label={translate(labelKey)}
+      hint={hint}
+      value={value}
+      href={tile.count === null ? undefined : href}
+      alert={tone === 'danger'}
+    />
   );
 }
 
-/**
- * A `(key, count)` breakdown — documents by status, instances by state, users by state.
- *
- * A definition list rather than a chart. `@munaxa/ui` ships charts and this could have been a
- * donut, but a five-slice donut of enum counts is decoration: the reader wants the numbers, the
- * labels have to be translated anyway, and a chart is the thing that breaks in RTL. Charts belong
- * where a *shape over time* is the message, and nothing on this screen has a time axis — the
- * trends that would earn one are Phase 15's, with the ranges and the export.
- *
- * The keys are rendered through the shared status catalogue rather than a second list of labels
- * here, so a status added to the enum appears with its own word rather than as an identifier.
- */
 export function BreakdownCard({
   titleKey,
   hintKey,
@@ -130,7 +89,7 @@ export function BreakdownCard({
   const note = tileNote(tile.state, translate);
 
   return (
-    <Card className="h-full">
+    <Card className="docs-card h-full">
       <CardHeader className="p-4 pb-2">
         <CardTitle className="text-sm">{translate(titleKey)}</CardTitle>
         {hintKey === undefined ? null : (
@@ -180,7 +139,7 @@ export function ListCard({
 }): ReactNode {
   const translate = useTranslate();
   return (
-    <Card className="flex h-full flex-col">
+    <Card className="docs-card flex h-full flex-col">
       <CardHeader className="flex-row items-start justify-between gap-4 p-4 pb-2">
         <div className="flex min-w-0 flex-col gap-1">
           <CardTitle className="text-sm">{translate(titleKey)}</CardTitle>

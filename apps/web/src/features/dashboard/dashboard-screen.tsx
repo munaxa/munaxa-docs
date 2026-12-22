@@ -9,6 +9,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  EmptyState,
   Grid,
   Page,
   PageHeader,
@@ -20,10 +21,9 @@ import type { AdministratorDashboard, DocumentSummary, UserDashboard } from '@ed
 import { formatFor } from '@edms/domain';
 import type { MessageKey } from '@edms/i18n';
 
-import { Bell, CircleX, FileCheck, Lock, PencilLine, Star, TriangleAlert } from '@munaxa/icons';
-
 import { useSession, useTranslate } from '../../app/providers';
 import { DocumentStateBadge } from '../documents/status-badge';
+import { DeskBoard, DeskLead } from './stat-board';
 import { BreakdownCard, CountStat, ListCard } from './tiles';
 import { formatDate, readableAction } from '../../lib/dates';
 
@@ -59,17 +59,23 @@ import { formatDate, readableAction } from '../../lib/dates';
  * layout is `Grid` and `Stack`, the spacing is logical (`gap`, `justify-between`), and the only
  * text alignment is the default. There is no `ml-`, `pr-`, `left-` or `text-left` in this feature.
  */
+/** How many sheets "On your desk" shows: one row on a wide screen. */
+const DESK_SHEETS = 5;
+
 export function DashboardScreen({
   user,
   administrator,
   recent,
   favorites,
+  displayName = null,
 }: {
   readonly user: UserDashboard;
   readonly administrator: AdministratorDashboard;
   /** Resolved from the identifiers the dashboard returned, through the ordinary document list. */
   readonly recent: readonly DocumentSummary[];
   readonly favorites: readonly DocumentSummary[];
+  /** The reader's own name, for the greeting. `null` when the session carries none (an API client). */
+  readonly displayName?: string | null;
 }): ReactNode {
   const translate = useTranslate();
   const { locale, userId } = useSession();
@@ -117,116 +123,110 @@ export function DashboardScreen({
 
   return (
     <Page gap={6}>
+      {/*
+        Docs "Reading desk" — owner picked 22 Dec 2026. Home greets the reader, puts the one figure
+        that is a claim on their time in the big card, and shows the documents they opened last as
+        sheets of paper. Every figure and every document is the same one the old grid showed; only
+        the look and the order changed.
+      */}
       <PageHeader
-        title={translate('dashboard.title')}
+        title={
+          displayName === null || displayName === ''
+            ? translate('dashboard.title')
+            : translate('dashboard.welcome', { name: displayName })
+        }
         description={translate('dashboard.subtitle')}
       />
 
-      <Section title={translate('dashboard.myWork')}>
-        {/*
-          Two rows rather than one — Phase 7.6A, and the reason is what the single row actually
-          looked like.
-
-          Seven tiles in a four-column grid is 4 + 3, so the row ended in a gap the width of a card
-          and the screen opened on something that read as unfinished. Worse, the arrangement said
-          nothing: "Awaiting my decision" and "Favourites" sat at identical weight, in one
-          undifferentiated run, so the two figures somebody must *act* on were found by reading all
-          seven.
-
-          The split is by whether the number is a claim on the reader's time. Three that are —
-          decisions waiting, decisions late, work sent back — then four that describe what they
-          hold. Both rows divide evenly at every breakpoint (3 and 4 against `md`'s 3 and `xl`'s 4),
-          so the ragged gap is gone as a consequence of the grouping rather than by padding the row
-          out with a tile that had no reason to be there.
-
-          Deliberately **one** `Section` and no second heading: a heading needs a translated string,
-          and inventing Arabic for it is what Phase 7.4C spent three phases establishing must not
-          happen. The grouping is carried by the gap between the rows, which is what `Section`'s own
-          rhythm already provides.
-
-          Two columns on a phone rather than one: a count tile is short, and a single column turns
-          seven of them into a scroll before anything else is on screen.
-        */}
-        <Grid cols={{ base: 2, md: 3, xl: 3 }} gap={3}>
-          <CountStat
-            labelKey="dashboard.user.pending"
-            icon={FileCheck}
-            hintKey="dashboard.user.pendingHint"
-            tile={user.pending}
-            href={'/approvals'}
-          />
-          <CountStat
-            labelKey="dashboard.user.overdue"
-            icon={TriangleAlert}
-            hintKey="dashboard.user.overdueHint"
-            tile={user.overdue}
-            href={'/approvals?overdue=true'}
-            // The one tile whose rising number is bad news, and the only place on this screen a
-            // tone carries meaning rather than decoration.
-            tone={(user.overdue.count ?? 0) > 0 ? 'danger' : 'muted'}
-          />
-          <CountStat
-            labelKey="dashboard.user.rejected"
-            icon={CircleX}
-            hintKey="dashboard.user.rejectedHint"
-            tile={user.rejected}
-            href={
-              userId === null
-                ? undefined
-                : (`/documents?ownerUserId=${userId}&sentBack=true` as Route)
+      <DeskBoard
+        lead={
+          <DeskLead
+            value={user.pending.count === null ? '—' : user.pending.count.toLocaleString()}
+            label={translate('dashboard.user.pending')}
+            hint={
+              user.pending.state === 'FORBIDDEN'
+                ? translate('dashboard.tile.forbidden')
+                : user.pending.state === 'UNAVAILABLE'
+                  ? translate('dashboard.tile.unavailable')
+                  : translate('dashboard.user.pendingHint')
+            }
+            action={
+              (user.pending.count ?? 0) > 0
+                ? { label: translate('dashboard.startReviewing'), href: '/approvals' as Route }
+                : undefined
             }
           />
-        </Grid>
-
-        {/* What the reader holds, rather than what is waiting on them. Four, so the row completes. */}
-        <Grid cols={{ base: 2, md: 4, xl: 4 }} gap={3}>
-          <CountStat
-            labelKey="dashboard.user.drafts"
-            variant="compact"
-            icon={PencilLine}
-            hintKey="dashboard.user.draftsHint"
-            tile={user.drafts}
-            href={mine('DRAFT')}
-          />
-          <CountStat
-            labelKey="dashboard.user.checkedOut"
-            variant="compact"
-            icon={Lock}
-            hintKey="dashboard.user.checkedOutHint"
-            tile={user.checkedOut}
-            href={'/documents?lockedByMe=true'}
-          />
-          <CountStat
-            labelKey="dashboard.user.favorites"
-            variant="compact"
-            icon={Star}
-            tile={user.favorites}
-            href={'/documents?favorite=true'}
-          />
-          <CountStat
-            labelKey="dashboard.user.unread"
-            variant="compact"
-            icon={Bell}
-            tile={user.unreadNotifications}
-            href={'/notifications?unread=true'}
-          />
-        </Grid>
-      </Section>
-
-      <Grid cols={{ base: 1, lg: 2 }} gap={4}>
-        <ListCard
-          titleKey="dashboard.recent.title"
-          emptyKey="dashboard.recent.empty"
-          isEmpty={recent.length === 0}
-          action={
-            <Link href={'/documents/recent'} className="text-primary-strong text-xs">
-              {translate('dashboard.seeAll')}
-            </Link>
+        }
+      >
+        <CountStat
+          labelKey="dashboard.user.rejected"
+          hintKey="dashboard.user.rejectedHint"
+          tile={user.rejected}
+          href={
+            userId === null
+              ? undefined
+              : (`/documents?ownerUserId=${userId}&sentBack=true` as Route)
           }
-        >
-          <DocumentLines documents={recent} locale={locale} />
-        </ListCard>
+        />
+        <CountStat
+          labelKey="dashboard.user.overdue"
+          hintKey="dashboard.user.overdueHint"
+          tile={user.overdue}
+          href={'/approvals?overdue=true'}
+          tone={(user.overdue.count ?? 0) > 0 ? 'danger' : 'muted'}
+        />
+        <CountStat
+          labelKey="dashboard.user.drafts"
+          hintKey="dashboard.user.draftsHint"
+          tile={user.drafts}
+          href={mine('DRAFT')}
+        />
+        <CountStat
+          labelKey="dashboard.user.checkedOut"
+          hintKey="dashboard.user.checkedOutHint"
+          tile={user.checkedOut}
+          href={'/documents?lockedByMe=true'}
+        />
+        <CountStat
+          labelKey="dashboard.user.favorites"
+          tile={user.favorites}
+          href={'/documents?favorite=true'}
+        />
+        <CountStat
+          labelKey="dashboard.user.unread"
+          tile={user.unreadNotifications}
+          href={'/notifications?unread=true'}
+        />
+      </DeskBoard>
 
+      <section aria-labelledby="desk-title" className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div className="flex flex-col gap-0.5">
+            <h2 id="desk-title" className="text-xl font-semibold">
+              {translate('dashboard.desk.title')}
+            </h2>
+            <p className="text-muted-foreground text-sm">{translate('dashboard.desk.hint')}</p>
+          </div>
+          <Link href={'/documents/recent'} className="text-primary-strong text-sm font-semibold">
+            {translate('dashboard.seeAll')}
+          </Link>
+        </div>
+        {recent.length === 0 ? (
+          <Card className="docs-card">
+            <EmptyState title={translate('dashboard.recent.empty')} className="py-8" />
+          </Card>
+        ) : (
+          <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+            {recent.slice(0, DESK_SHEETS).map((document) => (
+              <li key={document.id}>
+                <DocumentSheet document={document} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <Grid cols={{ base: 1, lg: 3 }} gap={4}>
         <ListCard
           titleKey="dashboard.favorites.title"
           emptyKey="dashboard.favorites.empty"
@@ -529,5 +529,45 @@ function DocumentLines({
         );
       })}
     </ul>
+  );
+}
+
+/**
+ * One document on the desk, drawn as a sheet of paper — Docs "Reading desk", 22 Dec 2026.
+ *
+ * Number and revision on top in the number face, the title, where it lives, and at the foot its
+ * state in words and its file format. The grey lines are a drawing of a page, not its text: no page
+ * picture is made today, and the owner was told a real one would be new server work.
+ */
+function DocumentSheet({ document }: { readonly document: DocumentSummary }): ReactNode {
+  const format = document.file === null ? null : formatFor(document.file.mimeType);
+  return (
+    <Link
+      href={`/documents/${document.id}` as Route}
+      className="docs-sheet focus-visible:ring-ring flex h-52 flex-col gap-1 p-4 transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none"
+    >
+      <span className="text-primary-strong font-mono text-xs tabular-nums">
+        <bdi>
+          {[document.documentNumber, document.publishedLabel]
+            .filter((part) => part !== null && part !== '')
+            .join(' · ') || '\u00a0'}
+        </bdi>
+      </span>
+      <span className="line-clamp-2 text-[15px] leading-snug font-semibold">{document.title}</span>
+      <span className="text-muted-foreground truncate text-xs">{document.folderName}</span>
+      <span aria-hidden className="mt-2 flex flex-col gap-2">
+        <span className="docs-sheet-line w-[92%]" />
+        <span className="docs-sheet-line w-[78%]" />
+        <span className="docs-sheet-line w-[85%]" />
+      </span>
+      <span className="mt-auto flex items-center justify-between gap-2">
+        <DocumentStateBadge status={document.status} publishedLabel={null} />
+        {format === null ? null : (
+          <span className="border-primary-300 text-primary-strong rounded-md border px-1.5 font-mono text-[11px] font-medium">
+            {format.family}
+          </span>
+        )}
+      </span>
+    </Link>
   );
 }

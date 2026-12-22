@@ -1016,6 +1016,18 @@ export const en = {
    * `UNDER_REVIEW` is a state machine's word and "In review" is a person's.
    */
   documents: {
+    desk: {
+      whereItIs: 'Where it is',
+      sent: 'Sent for approval',
+      you: 'you',
+      yourDecision: 'Your decision',
+      life: 'Life of this document',
+      earlier: plural({
+        one: '{count} earlier revision on the Revisions tab',
+        other: '{count} earlier revisions on the Revisions tab',
+      }),
+      facts: 'About this document',
+    },
     title: 'Documents',
     description: 'Everything filed in this organisation, and where it sits.',
     /**
@@ -1137,6 +1149,7 @@ export const en = {
       file: 'File',
     },
     field: {
+      library: 'Library',
       title: 'Title',
       description: 'Description',
       documentType: 'Document type',
@@ -2030,6 +2043,12 @@ export const en = {
     organisation: 'Organisation',
     organisationHint: 'Across the whole tenant. Each figure needs its own permission.',
     seeAll: 'See all',
+    welcome: 'Welcome, {name}',
+    startReviewing: 'Start reviewing',
+    desk: {
+      title: 'On your desk',
+      hint: 'The documents you opened last.',
+    },
     tile: {
       forbidden: 'You do not have permission to see this figure.',
       unavailable: 'Could not be loaded just now.',

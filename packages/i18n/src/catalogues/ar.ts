@@ -986,6 +986,22 @@ export const ar: Catalogue = {
     instanceCANCELLED: 'منتهٍ',
   },
   documents: {
+    desk: {
+      whereItIs: 'أين وصلت',
+      sent: 'أُرسلت للاعتماد',
+      you: 'أنت',
+      yourDecision: 'قرارك',
+      life: 'مسيرة هذه الوثيقة',
+      earlier: plural({
+        zero: 'لا مراجعات أقدم',
+        one: 'مراجعة أقدم واحدة في تبويب المراجعات',
+        two: 'مراجعتان أقدم في تبويب المراجعات',
+        few: '{count} مراجعات أقدم في تبويب المراجعات',
+        many: '{count} مراجعة أقدم في تبويب المراجعات',
+        other: '{count} مراجعة أقدم في تبويب المراجعات',
+      }),
+      facts: 'عن هذه الوثيقة',
+    },
     title: 'الوثائق',
     description: 'كل ما هو محفوظ في هذه المؤسسة، وأين يقع.',
     /**
@@ -1117,6 +1133,7 @@ export const ar: Catalogue = {
       file: 'الملف',
     },
     field: {
+      library: 'المكتبة',
       title: 'العنوان',
       description: 'الوصف',
       documentType: 'نوع الوثيقة',
@@ -1944,6 +1961,12 @@ export const ar: Catalogue = {
     organisation: 'المؤسسة',
     organisationHint: 'على مستوى المؤسسة بالكامل. كل رقم يتطلب صلاحيته الخاصة.',
     seeAll: 'عرض الكل',
+    welcome: 'أهلاً، {name}',
+    startReviewing: 'ابدأ المراجعة',
+    desk: {
+      title: 'على مكتبك',
+      hint: 'الوثائق التي فتحتها مؤخراً.',
+    },
     tile: {
       forbidden: 'لا تملك صلاحية الاطلاع على هذا الرقم.',
       unavailable: 'تعذّر تحميله الآن.',

@@ -244,6 +244,7 @@ export function WorkspaceShell({
           <Sidebar
             variant="flush"
             collapsible={false}
+            className="docs-rail"
             brand={(collapsed) => <Brand collapsed={collapsed} />}
             {...(reminder !== undefined && { footer: reminder })}
           >

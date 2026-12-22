@@ -10,3 +10,238 @@
  * retuning the Docs palette happens in munaxa-platform and reaches this product with no
  * change here (ARCHITECTURE.md).
  */
+
+/*
+ * The owner's look for Docs: "Reading desk" (owner picked 22 Dec 2026, with the revision line).
+ * The same rules as Work and School: a dark product-colour menu, one big dark card for the figure
+ * that needs doing, very light product-colour shadowed cards for the rest, folder tabs whose picked
+ * tab joins its page. Every colour is a theme variable from munaxa-platform; nothing is picked here.
+ * Unlayered on purpose, so these win over the platform components' utility classes.
+ */
+
+/* The menu: dark green, light text, the picked page in a lighter green. */
+.docs-rail {
+  background: var(--primary-900);
+  border-color: transparent;
+  color: white;
+}
+.docs-rail img.dark\:hidden {
+  display: none;
+}
+.docs-rail img.dark\:block {
+  display: block;
+}
+.docs-rail nav a {
+  gap: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.75rem;
+  font-size: 0.9375rem;
+  color: color-mix(in oklch, white 82%, var(--primary-900));
+  box-shadow: none;
+}
+.docs-rail nav a:hover {
+  background: color-mix(in oklch, white 8%, transparent);
+  color: white;
+}
+.docs-rail nav a[aria-current='page'] {
+  background: var(--primary-700);
+  color: white;
+  font-weight: 600;
+  box-shadow: none;
+}
+.docs-rail nav p {
+  padding-top: 0.5rem;
+  color: color-mix(in oklch, white 62%, var(--primary-900));
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.dark .docs-rail {
+  background: var(--primary-950);
+}
+
+/* The big card: the one figure that needs doing. */
+.docs-lead {
+  border-radius: 1.25rem;
+  background: var(--primary-800);
+  color: white;
+  box-shadow: 0 8px 24px -8px rgb(var(--shadow-tint) / 0.45);
+}
+.dark .docs-lead {
+  background: var(--primary-700);
+}
+.docs-lead-button {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  background: white;
+  padding: 0.625rem 1.25rem;
+  color: var(--primary-800);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.docs-lead-button:hover {
+  background: color-mix(in oklch, white 90%, var(--primary-200));
+}
+
+/* The light cards beside it, and every other card on Home. */
+.docs-stat {
+  border-radius: 1.25rem;
+  border: 1px solid color-mix(in oklch, var(--primary-500) 18%, transparent);
+  background: color-mix(in oklch, var(--primary-500) 7%, var(--card));
+  color: var(--card-foreground);
+  box-shadow:
+    0 6px 18px -4px rgb(var(--shadow-tint) / 0.14),
+    0 1px 3px rgb(var(--shadow-tint) / 0.08);
+}
+.docs-stat-bar {
+  background: var(--primary-400);
+}
+.docs-stat-value {
+  color: var(--primary-strong);
+}
+.docs-card {
+  border-radius: 1.25rem;
+  box-shadow:
+    0 6px 18px -6px rgb(var(--shadow-tint) / 0.12),
+    0 1px 3px rgb(var(--shadow-tint) / 0.06);
+}
+.dark :is(.docs-stat, .docs-card) {
+  box-shadow:
+    0 6px 18px -4px rgb(0 0 0 / 0.45),
+    0 1px 3px rgb(0 0 0 / 0.3);
+}
+
+/* "On your desk": each document as a sheet of paper with a folded corner. */
+.docs-sheet {
+  position: relative;
+  border-radius: 0.375rem 1.25rem 0.375rem 0.375rem;
+  background: var(--card);
+  box-shadow:
+    0 1px 0 var(--border),
+    0 10px 24px -10px rgb(var(--shadow-tint) / 0.28);
+}
+.docs-sheet::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-end-start-radius: 0.375rem;
+  background: linear-gradient(225deg, var(--background) 50%, var(--primary-100) 50%);
+}
+[dir='rtl'] .docs-sheet {
+  border-radius: 1.25rem 0.375rem 0.375rem 0.375rem;
+}
+[dir='rtl'] .docs-sheet::after {
+  background: linear-gradient(135deg, var(--background) 50%, var(--primary-100) 50%);
+}
+.dark .docs-sheet::after {
+  background: linear-gradient(225deg, var(--background) 50%, var(--primary-800) 50%);
+}
+.docs-sheet-line {
+  height: 0.375rem;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--primary-500) 10%, var(--muted));
+}
+
+/* The document page: the document on a soft ground, the facts and the decision beside it. */
+.docs-reader {
+  border-radius: 1.25rem;
+  background: color-mix(in oklch, var(--primary-500) 12%, var(--background));
+}
+.docs-step-done {
+  background: var(--primary-500);
+  color: white;
+}
+.docs-step-now {
+  background: var(--primary-800);
+  box-shadow: 0 0 0 4px var(--primary-100);
+}
+.dark .docs-step-now {
+  background: var(--primary-400);
+  box-shadow: 0 0 0 4px var(--primary-800);
+}
+.docs-step-next {
+  border: 2px solid var(--primary-200);
+}
+.dark .docs-step-next {
+  border-color: var(--primary-700);
+}
+
+/* "Life of this document": the revisions as stations on one line. */
+.docs-line {
+  background: var(--primary-300);
+}
+.docs-line-ahead {
+  background: repeating-linear-gradient(90deg, var(--primary-200) 0 10px, transparent 10px 18px);
+}
+.dark .docs-line {
+  background: var(--primary-600);
+}
+.dark .docs-line-ahead {
+  background: repeating-linear-gradient(90deg, var(--primary-700) 0 10px, transparent 10px 18px);
+}
+
+/* Folder tabs: the picked tab is solid dark green and sits on the page's green top edge. */
+.docs-tabs > [role='tablist'] {
+  display: flex;
+  flex-wrap: wrap;
+  height: auto;
+  gap: 0.25rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 0;
+}
+.docs-tabs > [role='tablist'] > [role='tab'] {
+  position: relative;
+  flex: none;
+  height: auto;
+  margin: 0;
+  padding: 0.75rem 1.75rem;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 1rem 1rem 0 0;
+  background: color-mix(in oklch, var(--primary-500) 9%, transparent);
+  color: var(--foreground);
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+  box-shadow: none;
+}
+.docs-tabs > [role='tablist'] > [role='tab'][aria-selected='true'] {
+  z-index: 1;
+  border-color: var(--primary-800);
+  background: var(--primary-800);
+  color: white;
+}
+.dark .docs-tabs > [role='tablist'] > [role='tab'][aria-selected='true'] {
+  border-color: var(--primary-600);
+  background: var(--primary-600);
+}
+.docs-tabs > [role='tabpanel'] {
+  margin-top: 0;
+  padding: 1.25rem;
+  border: 1px solid color-mix(in oklch, var(--primary-500) 14%, transparent);
+  border-top: 4px solid var(--primary-800);
+  border-start-start-radius: 0;
+  border-start-end-radius: 1.25rem;
+  border-end-start-radius: 1.25rem;
+  border-end-end-radius: 1.25rem;
+  background: color-mix(in oklch, var(--primary-500) 4%, var(--card));
+}
+.dark .docs-tabs > [role='tabpanel'] {
+  border-top-color: var(--primary-600);
+}
+
+/* The Approvals count on the dark menu: a solid warm chip, readable on dark green. */
+.docs-rail nav a [class*='bg-warning'] {
+  border-color: transparent;
+  background: var(--warning);
+  color: var(--warning-foreground);
+}

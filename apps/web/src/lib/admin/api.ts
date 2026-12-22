@@ -62,11 +62,13 @@ async function token(): Promise<string> {
 const currentMe = cache(
   async (): Promise<{
     readonly userId: string | null;
+    readonly displayName: string | null;
     readonly permissions: readonly PermissionKey[];
   }> => {
     try {
       const me = await apiFetch<{
         readonly userId?: string | null;
+        readonly displayName?: string | null;
         readonly permissions: readonly PermissionKey[];
       }>({
         path: '/auth/me',
@@ -74,7 +76,11 @@ const currentMe = cache(
         // The same question the workspace layout asks, so the same bound.
         signal: AbortSignal.timeout(SESSION_CHECK_TIMEOUT_MS),
       });
-      return { userId: me.userId ?? null, permissions: me.permissions };
+      return {
+        userId: me.userId ?? null,
+        displayName: me.displayName ?? null,
+        permissions: me.permissions,
+      };
     } catch (error) {
       if (isRejection(error)) {
         redirect((await sessionEndedHere()) as Route);
@@ -98,6 +104,11 @@ export const currentPermissions = cache(
  * nobody and the filter is not offered.
  */
 export const currentUserId = cache(async (): Promise<string | null> => (await currentMe()).userId);
+
+/** The signed-in person's name, for Home's greeting. The same cached `/auth/me` answer. */
+export const currentDisplayName = cache(
+  async (): Promise<string | null> => (await currentMe()).displayName,
+);
 
 /**
  * Whether this caller may administer an area, and what else they hold.
