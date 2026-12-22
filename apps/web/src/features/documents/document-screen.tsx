@@ -22,7 +22,7 @@ import {
 } from '@munaxa/ui';
 import { EllipsisVertical, FileText, ListTree } from '@munaxa/icons';
 
-import type { Document } from '@edms/contracts';
+import type { Document, DocumentWorkflow, RevisionHistory } from '@edms/contracts';
 import { formatFor } from '@edms/domain';
 
 import { WorkspacePage } from '../../components/workspace-page';
@@ -38,6 +38,7 @@ import {
   text,
 } from '../admin-shared';
 import { DocumentStateBadge } from './status-badge';
+import { RevisionLine, WhereItIs, YourDecision } from './reading-desk';
 import {
   archiveDocument,
   assignDocumentNumber,
@@ -76,6 +77,10 @@ export function DocumentScreen({
   revisions,
   signatures,
   audit,
+  workflow,
+  history,
+  canApprove = false,
+  canReject = false,
 }: {
   readonly document: Document;
   readonly canEdit: boolean;
@@ -137,6 +142,12 @@ export function DocumentScreen({
    * (`16-frontend-architecture.md` §7).
    */
   readonly audit?: ReactNode;
+  /** The approval the document is in, for the side panel's "Where it is" and "Your decision". */
+  readonly workflow?: DocumentWorkflow | undefined;
+  /** The revisions, for "Life of this document". `null` when the reader may not see history. */
+  readonly history?: RevisionHistory | null | undefined;
+  readonly canApprove?: boolean;
+  readonly canReject?: boolean;
 }): ReactNode {
   const translate = useTranslate();
   const router = useRouter();
@@ -323,6 +334,44 @@ export function DocumentScreen({
       : []),
   ];
 
+  const filePanel = (
+    <Panel
+      title={
+        <span className="flex items-center gap-2">
+          <FileText className="size-4 opacity-70" aria-hidden />
+          {translate('documents.section.file')}
+        </span>
+      }
+    >
+      {file === null ? (
+        <p className="text-muted-foreground text-sm">{translate('documents.file.none')}</p>
+      ) : (
+        <dl className="flex flex-col gap-2">
+          <Property label={translate('documents.file.name')} value={file.filename} />
+          <Property
+            label={translate('documents.file.format')}
+            value={formatFor(file.mimeType)?.label ?? file.mimeType}
+          />
+          <Property
+            label={translate('documents.file.size')}
+            value={formatFileSize(file.sizeBytes)}
+          />
+          <Property
+            label={translate('documents.file.scan')}
+            value={translate(`documents.scanStatus.${file.scanStatus}`)}
+          />
+          {/*
+          The digest, in full — and since Phase 7.1 actually in full, wrapping across lines in
+          a monospaced face rather than being cut off by a `truncate` the original comment did
+          not know was there. A hexadecimal digest read in a fixed-width face is one somebody
+          can compare against another by eye, which is the only way this value is ever used.
+        */}
+          <Property label={translate('documents.file.checksum')} value={file.checksumSha256} wrap />
+        </dl>
+      )}
+    </Panel>
+  );
+
   return (
     <WorkspacePage
       gap={6}
@@ -438,7 +487,64 @@ export function DocumentScreen({
         owning feature's own slot, rendered exactly as before; only where it sits changed. Signing
         stays on Overview, beside the properties a signature attests to.
       */}
-      <Tabs value={tab} onValueChange={setTab} variant="underline">
+      {/*
+        Docs "Reading desk" — owner picked 22 Dec 2026 ("Reading desk + revision line"). The document
+        itself is the hero: its preview on a soft ground, and beside it where the approval stands,
+        the reader's own decision when there is one, and the facts that identify the record. Under
+        them the revisions as one line, then the sections as folder tabs. Every part is the same
+        data and the same actions as before; only where it sits changed.
+      */}
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_23rem]">
+        <div className="docs-reader min-w-0 p-3 sm:p-5">{preview ?? filePanel}</div>
+        <aside className="flex min-w-0 flex-col gap-4">
+          {workflow === undefined ? null : (
+            <YourDecision workflow={workflow} canApprove={canApprove} canReject={canReject} />
+          )}
+          {workflow === undefined ? null : (
+            <section
+              aria-labelledby="where-it-is"
+              className="docs-card bg-card flex flex-col gap-3 p-5"
+            >
+              <h2 id="where-it-is" className="text-base font-semibold">
+                {translate('documents.desk.whereItIs')}
+              </h2>
+              <WhereItIs workflow={workflow} />
+            </section>
+          )}
+          <section
+            aria-labelledby="document-facts"
+            className="docs-card bg-card flex flex-col gap-3 p-5"
+          >
+            <h2 id="document-facts" className="text-base font-semibold">
+              {translate('documents.desk.facts')}
+            </h2>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+              <Property label={translate('documents.field.library')} value={document.libraryName} />
+              <Property label={translate('documents.field.folder')} value={document.folderName} />
+              <Property
+                label={translate('documents.field.documentType')}
+                value={document.documentTypeName}
+              />
+              <Property
+                label={translate('documents.field.confidentiality')}
+                value={document.confidentialityName}
+              />
+              <Property
+                label={translate('documents.field.revision')}
+                value={effectiveRevision?.label ?? null}
+              />
+              <Property
+                label={translate('documents.field.category')}
+                value={document.categoryName}
+              />
+            </dl>
+          </section>
+        </aside>
+      </div>
+
+      {history === undefined || history === null ? null : <RevisionLine history={history} />}
+
+      <Tabs value={tab} onValueChange={setTab} variant="underline" className="docs-tabs">
         {/* Scrolls rather than wraps on a phone: four section names do not fit 320px, and a
             wrapped tab row loses the rule its selected bar sits on. */}
         <TabsList
@@ -464,9 +570,7 @@ export function DocumentScreen({
             </TabsTrigger>
           )}
         </TabsList>
-        <TabsContent value="overview" className="flex flex-col gap-4 pt-4">
-          {preview}
-
+        <TabsContent value="overview" className="flex flex-col gap-4">
           {/*
           `gap-4`, not `gap-6` — Phase 7.2. Every section on this page is now a `Panel` with its own
           border and its own rule under its title, so the structure is drawn by the panels rather than
@@ -523,57 +627,13 @@ export function DocumentScreen({
               )}
             </Panel>
 
-            <Panel
-              title={
-                <span className="flex items-center gap-2">
-                  <FileText className="size-4 opacity-70" aria-hidden />
-                  {translate('documents.section.file')}
-                </span>
-              }
-            >
-              {file === null ? (
-                <p className="text-muted-foreground text-sm">{translate('documents.file.none')}</p>
-              ) : (
-                <dl className="flex flex-col gap-2">
-                  <Property label={translate('documents.file.name')} value={file.filename} />
-                  <Property
-                    label={translate('documents.file.format')}
-                    value={formatFor(file.mimeType)?.label ?? file.mimeType}
-                  />
-                  <Property
-                    label={translate('documents.file.size')}
-                    value={formatFileSize(file.sizeBytes)}
-                  />
-                  <Property
-                    label={translate('documents.file.scan')}
-                    value={translate(`documents.scanStatus.${file.scanStatus}`)}
-                  />
-                  {/*
-                  The digest, in full — and since Phase 7.1 actually in full, wrapping across lines in
-                  a monospaced face rather than being cut off by a `truncate` the original comment did
-                  not know was there. A hexadecimal digest read in a fixed-width face is one somebody
-                  can compare against another by eye, which is the only way this value is ever used.
-                */}
-                  <Property
-                    label={translate('documents.file.checksum')}
-                    value={file.checksumSha256}
-                    wrap
-                  />
-                </dl>
-              )}
-            </Panel>
+            {preview ? filePanel : null}
           </div>
           {signatures}
         </TabsContent>
-        <TabsContent value="approvals" className="pt-4">
-          {approvals}
-        </TabsContent>
-        <TabsContent value="revisions" className="pt-4">
-          {revisions}
-        </TabsContent>
-        <TabsContent value="history" className="pt-4">
-          {audit}
-        </TabsContent>
+        <TabsContent value="approvals">{approvals}</TabsContent>
+        <TabsContent value="revisions">{revisions}</TabsContent>
+        <TabsContent value="history">{audit}</TabsContent>
       </Tabs>
 
       {editing !== null && (

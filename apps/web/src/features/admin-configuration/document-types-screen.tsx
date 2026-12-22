@@ -118,7 +118,9 @@ export function DocumentTypesScreen({
                 setFilter('isActive', event.currentTarget.value);
               }}
             >
-              <option value="">{translate('admin.list.filterAny')}</option>
+              <option value="">
+                {translate('admin.list.filterAnyOf', { name: translate('admin.fields.status') })}
+              </option>
               <option value="true">{translate('admin.fields.active')}</option>
               <option value="false">{translate('admin.fields.inactive')}</option>
             </Select>
@@ -130,7 +132,11 @@ export function DocumentTypesScreen({
                 setFilter('workflowDefinitionId', event.currentTarget.value);
               }}
             >
-              <option value="">{translate('admin.list.filterAny')}</option>
+              <option value="">
+                {translate('admin.list.filterAnyOf', {
+                  name: translate('admin.documentTypes.workflow'),
+                })}
+              </option>
               {workflows.map((workflow) => (
                 <option key={workflow.value} value={workflow.value}>
                   {workflow.label}

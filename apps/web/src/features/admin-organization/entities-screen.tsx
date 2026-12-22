@@ -82,7 +82,9 @@ export function EntitiesScreen({
               setFilter('companyId', event.currentTarget.value);
             }}
           >
-            <option value="">{translate('admin.list.filterAny')}</option>
+            <option value="">
+              {translate('admin.list.filterAnyOf', { name: translate('admin.fields.company') })}
+            </option>
             {companies.map((company) => (
               <option key={company.value} value={company.value}>
                 {company.label}

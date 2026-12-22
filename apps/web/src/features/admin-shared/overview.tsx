@@ -31,7 +31,7 @@ export function AdminOverview({ sections }: { sections: readonly AdminSection[] 
                 href={destination.href}
                 className="focus-visible:ring-ring rounded-lg focus-visible:ring-2 focus-visible:outline-none"
               >
-                <Card className="hover:border-ring h-full p-4 transition-colors">
+                <Card className="docs-stat hover:border-ring h-full p-4 transition-colors">
                   <CardTitle className="text-base">{translate(destination.titleKey)}</CardTitle>
                   <CardDescription>{translate(destination.descriptionKey)}</CardDescription>
                 </Card>

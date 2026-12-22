@@ -141,6 +141,10 @@ async function documentPage(documentId: string): Promise<ReactNode> {
       canAssignNumber={access.permissions.includes(Permission.NUMBERING_MANAGE)}
       canManagePermissions={access.permissions.includes(Permission.DOCUMENT_PERMISSION_MANAGE)}
       canArchive={access.permissions.includes(Permission.DOCUMENT_ARCHIVE)}
+      workflow={workflow}
+      history={history}
+      canApprove={access.permissions.includes(Permission.DOCUMENT_APPROVE)}
+      canReject={access.permissions.includes(Permission.DOCUMENT_REJECT)}
       preview={
         preview === null ? undefined : (
           <PreviewPanel

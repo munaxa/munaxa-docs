@@ -13,6 +13,7 @@ import { useSession, useTranslate } from '../../app/providers';
 import { loadDocumentGlance } from './actions';
 import { readableAction } from '../../lib/dates';
 import { DocumentStateBadge } from './status-badge';
+import { formatDate as formatDateText } from '../../lib/dates';
 
 type Glance = Awaited<ReturnType<typeof loadDocumentGlance>>;
 type Stage = NonNullable<DocumentWorkflow['current']>['stages'][number];
@@ -64,10 +65,7 @@ export function DocumentGlance({
     };
   }, [id]);
 
-  const date = (value: string): string =>
-    new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(
-      new Date(value),
-    );
+  const date = (value: string): string => formatDateText(value, locale);
 
   if (row === null) {
     return (

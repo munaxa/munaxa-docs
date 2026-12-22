@@ -100,7 +100,9 @@ export function WorkingCalendarsScreen({
               setFilter('isActive', event.currentTarget.value);
             }}
           >
-            <option value="">{translate('admin.list.filterAny')}</option>
+            <option value="">
+              {translate('admin.list.filterAnyOf', { name: translate('admin.fields.status') })}
+            </option>
             <option value="true">{translate('admin.fields.active')}</option>
             <option value="false">{translate('admin.fields.inactive')}</option>
           </Select>

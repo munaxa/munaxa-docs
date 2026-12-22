@@ -28,6 +28,14 @@ const GROUP_LABELS: Readonly<Record<string, MessageKey>> = {
   locale: 'admin.settings.groupLocale',
   security: 'admin.settings.groupSecurity',
   audit: 'admin.settings.groupAudit',
+  retention: 'admin.settings.groupRetention',
+  delegation: 'admin.settings.groupDelegation',
+  documents: 'admin.settings.groupDocuments',
+  notification: 'admin.settings.groupNotification',
+  bulk: 'admin.settings.groupBulk',
+  feature: 'admin.settings.groupFeature',
+  signature: 'admin.settings.groupSignature',
+  webhook: 'admin.settings.groupWebhook',
 };
 
 /**
@@ -113,7 +121,7 @@ export function SettingsScreen({
       */}
       {[...groups.entries()].map(([group, items]) => (
         <Section key={group} title={GROUP_LABELS[group] ? translate(GROUP_LABELS[group]) : group}>
-          <div className="flex flex-col gap-3">
+          <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
             {items.map((setting) => (
               <SettingRow
                 key={setting.key}
@@ -177,7 +185,7 @@ function SearchIndexSection({ latest }: { latest: SearchRebuild | null }): React
 
   return (
     <Section title={translate('admin.settings.searchIndex')}>
-      <Panel>
+      <Panel className="docs-stat">
         <div className="flex flex-col gap-3">
           <p className="text-sm text-muted-foreground">
             {translate('admin.settings.searchIndexDescription')}
@@ -255,75 +263,98 @@ function SettingRow({
       ? enabled !== (setting.value === true)
       : draft !== asText(setting.value);
 
+  // A name and a sentence a person reads (22 Dec 2026 redesign), in their language; the technical key
+  // stays visible underneath for whoever configures it from the API. A key the catalogue does not
+  // know yet keeps the server's own words.
+  const id = setting.key.replaceAll('.', '_');
+  const nameKey = `admin.settings.names.${id}.name` as MessageKey;
+  const hintKey = `admin.settings.names.${id}.hint` as MessageKey;
+  const named = translate(nameKey);
+  const known = named !== nameKey;
+
+  const save = (): void => {
+    onSave(setting.kind === 'boolean' ? enabled : coerce(setting, draft));
+  };
+
+  // One light card per setting (22 Dec 2026, owner: "redesign the cards in setting"): the name and
+  // a short sentence first, the status as a word, then the value with its Save beside it. The
+  // technical key and the default sit quietly at the foot.
   return (
-    <Panel
-      title={setting.key}
-      actions={
-        <span className="flex items-center gap-2">
-          <Badge tone={setting.isOverridden ? 'warning' : 'muted'}>
-            {translate(
-              setting.isOverridden ? 'admin.settings.overridden' : 'admin.settings.usingDefault',
-            )}
-          </Badge>
-          {setting.isOverridden ? (
-            <Button type="button" variant="outline" size="sm" disabled={busy} onClick={onReset}>
-              {translate('admin.settings.reset')}
-            </Button>
-          ) : null}
-          <Button
-            type="button"
-            size="sm"
-            disabled={busy || !dirty}
-            onClick={() => {
-              onSave(setting.kind === 'boolean' ? enabled : coerce(setting, draft));
-            }}
-          >
-            {busy ? translate('admin.actions.saving') : translate('admin.actions.save')}
-          </Button>
-        </span>
-      }
-    >
-      <div className="flex flex-col gap-2">
-        <p className="text-muted-foreground text-sm">{setting.description}</p>
-
-        <Field label={translate('admin.settings.value')}>
-          {setting.kind === 'boolean' ? (
-            <Switch checked={enabled} onCheckedChange={setEnabled} disabled={busy} />
-          ) : setting.kind === 'choice' ? (
-            <Select
-              value={draft}
-              disabled={busy}
-              onChange={(event) => {
-                setDraft(event.currentTarget.value);
-              }}
-            >
-              {(setting.allowed ?? []).map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </Select>
-          ) : (
-            <Input
-              type={setting.kind === 'integer' ? 'number' : 'text'}
-              value={draft}
-              disabled={busy}
-              // The bounds are the catalogue's, sent with the setting. Stating them here would be a
-              // second copy of a rule the API enforces and the product owns.
-              min={setting.minimum}
-              max={setting.maximum}
-              onChange={(event) => {
-                setDraft(event.currentTarget.value);
-              }}
-            />
+    <article className="docs-stat docs-setting">
+      <span className="docs-stat-bar docs-setting-bar" aria-hidden />
+      <header className="flex items-start justify-between gap-3">
+        <h3 className="text-base leading-snug font-semibold">{known ? named : setting.key}</h3>
+        <span
+          className={
+            setting.isOverridden ? 'docs-setting-state docs-setting-changed' : 'docs-setting-state'
+          }
+        >
+          {translate(
+            setting.isOverridden ? 'admin.settings.overridden' : 'admin.settings.usingDefault',
           )}
-        </Field>
+        </span>
+      </header>
+      <p className="text-muted-foreground text-sm">
+        {known ? translate(hintKey) : setting.description}
+      </p>
 
-        <p className="text-muted-foreground text-xs">
-          {translate('admin.settings.defaultValue')}: {asText(setting.defaultValue)}
-        </p>
+      <div className="docs-setting-control mt-auto flex items-end gap-2">
+        <div className="min-w-0 flex-1">
+          <Field label={known ? named : setting.key}>
+            {setting.kind === 'boolean' ? (
+              <Switch checked={enabled} onCheckedChange={setEnabled} disabled={busy} />
+            ) : setting.kind === 'choice' ? (
+              <Select
+                value={draft}
+                disabled={busy}
+                onChange={(event) => {
+                  setDraft(event.currentTarget.value);
+                }}
+              >
+                {(setting.allowed ?? []).map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </Select>
+            ) : (
+              <Input
+                type={setting.kind === 'integer' ? 'number' : 'text'}
+                value={draft}
+                disabled={busy}
+                // The bounds are the catalogue's, sent with the setting. Stating them here would be a
+                // second copy of a rule the API enforces and the product owns.
+                min={setting.minimum}
+                max={setting.maximum}
+                onChange={(event) => {
+                  setDraft(event.currentTarget.value);
+                }}
+              />
+            )}
+          </Field>
+        </div>
+        <Button type="button" disabled={busy || !dirty} onClick={save}>
+          {busy ? translate('admin.actions.saving') : translate('admin.actions.save')}
+        </Button>
       </div>
-    </Panel>
+
+      <footer className="text-muted-foreground flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+        <span>
+          {translate('admin.settings.defaultValue')}: {asText(setting.defaultValue)}
+          <span className="font-mono opacity-80"> · {setting.key}</span>
+        </span>
+        {setting.isOverridden ? (
+          <button
+            type="button"
+            className="text-foreground font-medium underline underline-offset-2"
+            disabled={busy}
+            onClick={onReset}
+          >
+            {translate('admin.settings.reset')}
+          </button>
+        ) : null}
+      </footer>
+    </article>
   );
 }
 

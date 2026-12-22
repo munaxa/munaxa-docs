@@ -8,6 +8,7 @@ import type { MessageKey } from '@edms/i18n';
 import { useTranslate } from '../../app/providers';
 import { useSession } from '../../app/providers';
 import { StateBadges } from './resource-list';
+import { formatDate as formatDateText } from '../../lib/dates';
 
 /**
  * The columns every administered list has, built once.
@@ -44,10 +45,7 @@ export function useAdminColumns<TRow extends AdministeredRecord>(): {
    * calendar date in a fixed zone is the same string on both sides. The exact instant of any change
    * is in the audit trail, which is where somebody asking "when precisely" is going.
    */
-  const formatDate = (value: string): string =>
-    new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(
-      new Date(value),
-    );
+  const formatDate = (value: string): string => formatDateText(value, locale);
 
   return {
     state: (options) => ({

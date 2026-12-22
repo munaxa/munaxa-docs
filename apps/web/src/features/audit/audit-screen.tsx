@@ -11,7 +11,6 @@ import {
   EmptyState,
   Field,
   Input,
-  PageHeader,
   Panel,
   Select,
   Stack,
@@ -25,6 +24,7 @@ import type { AuditEntry, AuditExport, AuditPage } from '@edms/contracts';
 import type { MessageKey } from '@edms/i18n';
 
 import { useTranslate } from '../../app/providers';
+import { WorkspacePage } from '../../components/workspace-page';
 import { downloadAuditExport, requestAuditExport } from './actions';
 import { DateRangeField } from '@/components/calendar/calendar';
 
@@ -108,9 +108,7 @@ export function AuditScreen({
   };
 
   return (
-    <>
-      <PageHeader title={translate('audit.title')} description={translate('audit.subtitle')} />
-
+    <WorkspacePage title={translate('audit.title')} description={translate('audit.subtitle')}>
       <Card className="p-4">
         {/*
           The filters stay a plain form read through `FormData` on submit, rather than the
@@ -269,7 +267,7 @@ export function AuditScreen({
           </Stack>
         </Panel>
       )}
-    </>
+    </WorkspacePage>
   );
 }
 

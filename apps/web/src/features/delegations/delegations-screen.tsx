@@ -4,7 +4,7 @@ import type { Route } from 'next';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { type ReactNode, useState } from 'react';
 
-import { Badge, Button, Card, EmptyState, Select, useToast } from '@munaxa/ui';
+import { Badge, Button, Card, EmptyState, useToast } from '@munaxa/ui';
 
 import type { Delegation, DelegationDirection } from '@edms/contracts';
 import type { MessageKey } from '@edms/i18n';
@@ -107,28 +107,36 @@ export function DelegationsScreen({
       title={translate('delegations.title')}
       description={translate('delegations.subtitle')}
     >
-      <div className="flex flex-wrap items-center gap-3">
-        <Select
-          aria-label={translate('delegations.filter.direction')}
-          value={direction}
-          onChange={(event) => {
-            go(event.currentTarget.value as DelegationDirection);
-          }}
-        >
-          <option value="GIVEN">{translate('delegations.direction.given')}</option>
-          <option value="RECEIVED">{translate('delegations.direction.received')}</option>
-          {/*
-            Always offered, never gated on a guess. Whether this person manages anybody is the
-            API's answer — the queue is filtered by the same relationship that authorises the
-            approval — and hiding the tab from a manager because the client could not tell would
-            be worse than showing an empty one to somebody who is not.
+      <div className="flex flex-col">
+        <div className="flex flex-wrap items-end gap-3">
+          <nav aria-label={translate('delegations.filter.direction')} className="docs-link-tabs">
+            {/*
+            Folder tabs since the 22 Dec 2026 redesign; they were a select. "Awaiting my approval"
+            is always offered, never gated on a guess: whether this person manages anybody is the
+            API's answer, and hiding it from a manager because the client could not tell would be
+            worse than showing an empty one to somebody who is not.
           */}
-          <option value="AWAITING_MY_APPROVAL">
-            {translate('delegations.direction.awaiting')}
-          </option>
-        </Select>
+            {(['GIVEN', 'RECEIVED', 'AWAITING_MY_APPROVAL'] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={direction === option}
+                onClick={() => {
+                  go(option);
+                }}
+              >
+                {translate(
+                  option === 'GIVEN'
+                    ? 'delegations.direction.given'
+                    : option === 'RECEIVED'
+                      ? 'delegations.direction.received'
+                      : 'delegations.direction.awaiting',
+                )}
+              </button>
+            ))}
+          </nav>
 
-        {/*
+          {/*
           `flex-wrap` is load-bearing — Phase 8.21, and WCAG 2.1 AA 1.4.10.
 
           The row around this group wraps; the group itself did not. Its two buttons are
@@ -142,151 +150,156 @@ export function DelegationsScreen({
           labels here are the longest of any action pair in the product — "Declare an emergency
           delegation" alone is 243px — which is why this screen and no other reached the edge.
         */}
-        <div className="ms-auto flex flex-wrap justify-end gap-2">
-          <Button
-            type="button"
-            onClick={() => {
-              setRequesting(true);
-            }}
-          >
-            {translate('delegations.request')}
-          </Button>
-          {/*
+          <div className="ms-auto flex flex-wrap justify-end gap-2 pb-2">
+            <Button
+              type="button"
+              onClick={() => {
+                setRequesting(true);
+              }}
+            >
+              {translate('delegations.request')}
+            </Button>
+            {/*
             A separate button for a separate act. It sits beside the ordinary one rather than
             inside its dialogue, because what it skips is a control — and a control you can skip
             by ticking a box on the form that asks for it is not one somebody notices skipping.
           */}
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              setEmergency(true);
-            }}
-          >
-            {translate('delegations.declareEmergency')}
-          </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setEmergency(true);
+              }}
+            >
+              {translate('delegations.declareEmergency')}
+            </Button>
+          </div>
         </div>
-      </div>
 
-      {delegations.length === 0 ? (
-        <EmptyState
-          title={translate(emptyKeyFor(direction))}
-          description={translate('delegations.emptyHint')}
-        />
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {delegations.map((delegation) => (
-            <li key={delegation.id}>
-              <Card className="flex flex-col gap-2">
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="min-w-0 flex-1 truncate font-medium">
-                    {translate('delegations.pair', {
-                      delegator: delegation.delegatorName ?? delegation.delegatorId,
-                      delegate: delegation.delegateName ?? delegation.delegateId,
-                    })}
-                  </span>
-                  <Badge tone={toneFor(delegation.status)}>
-                    {translate(`delegations.status.${delegation.status}`)}
-                  </Badge>
-                  {delegation.kind === DelegationKind.EMERGENCY && (
-                    <Badge tone="warning">{translate('delegations.emergency')}</Badge>
-                  )}
-                  {/*
+        <div className="docs-link-panel">
+          {delegations.length === 0 ? (
+            <EmptyState
+              title={translate(emptyKeyFor(direction))}
+              description={translate('delegations.emptyHint')}
+            />
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {delegations.map((delegation) => (
+                <li key={delegation.id}>
+                  <Card className="docs-card flex flex-col gap-2">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="min-w-0 flex-1 truncate font-medium">
+                        {translate('delegations.pair', {
+                          delegator: delegation.delegatorName ?? delegation.delegatorId,
+                          delegate: delegation.delegateName ?? delegation.delegateId,
+                        })}
+                      </span>
+                      <Badge tone={toneFor(delegation.status)}>
+                        {translate(`delegations.status.${delegation.status}`)}
+                      </Badge>
+                      {delegation.kind === DelegationKind.EMERGENCY && (
+                        <Badge tone="warning">{translate('delegations.emergency')}</Badge>
+                      )}
+                      {/*
                     A re-delegation says so. "Acting under Alice's delegation to Bob" is a
                     materially different arrangement from "Bob's own", and a reader who cannot tell
                     them apart cannot review either.
                   */}
-                  {delegation.depth > 0 && (
-                    <Badge tone="muted">{translate('delegations.chained')}</Badge>
-                  )}
+                      {delegation.depth > 0 && (
+                        <Badge tone="muted">{translate('delegations.chained')}</Badge>
+                      )}
 
-                  {direction === 'AWAITING_MY_APPROVAL' && (
-                    <>
-                      <Button
-                        type="button"
-                        disabled={working !== null}
-                        onClick={() => {
-                          void approve(delegation.id);
-                        }}
-                      >
-                        {translate('delegations.approve')}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => {
-                          setEnding({ id: delegation.id, kind: 'decline' });
-                        }}
-                      >
-                        {translate('delegations.decline')}
-                      </Button>
-                    </>
-                  )}
-                  {direction === 'GIVEN' && isLive(delegation.status) && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => {
-                        setEnding({ id: delegation.id, kind: 'revoke' });
-                      }}
-                    >
-                      {translate('delegations.revoke')}
-                    </Button>
-                  )}
-                </div>
+                      {direction === 'AWAITING_MY_APPROVAL' && (
+                        <>
+                          <Button
+                            type="button"
+                            disabled={working !== null}
+                            onClick={() => {
+                              void approve(delegation.id);
+                            }}
+                          >
+                            {translate('delegations.approve')}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => {
+                              setEnding({ id: delegation.id, kind: 'decline' });
+                            }}
+                          >
+                            {translate('delegations.decline')}
+                          </Button>
+                        </>
+                      )}
+                      {direction === 'GIVEN' && isLive(delegation.status) && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            setEnding({ id: delegation.id, kind: 'revoke' });
+                          }}
+                        >
+                          {translate('delegations.revoke')}
+                        </Button>
+                      )}
+                    </div>
 
-                <dl className="text-muted-foreground grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-                  <div className="flex gap-2">
-                    <dt>{translate('delegations.period')}</dt>
-                    <dd>
-                      <time dateTime={delegation.startsAt}>{dates.date(delegation.startsAt)}</time>
-                      {' – '}
-                      <time dateTime={delegation.endsAt}>{dates.date(delegation.endsAt)}</time>
-                    </dd>
-                  </div>
-                  <div className="flex gap-2">
-                    <dt>{translate('delegations.permissions')}</dt>
-                    <dd className="truncate">{delegation.permissions.join(', ')}</dd>
-                  </div>
-                  <div className="flex gap-2">
-                    <dt>{translate('delegations.used')}</dt>
-                    {/*
+                    <dl className="text-muted-foreground grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+                      <div className="flex gap-2">
+                        <dt>{translate('delegations.period')}</dt>
+                        <dd>
+                          <time dateTime={delegation.startsAt}>
+                            {dates.date(delegation.startsAt)}
+                          </time>
+                          {' – '}
+                          <time dateTime={delegation.endsAt}>{dates.date(delegation.endsAt)}</time>
+                        </dd>
+                      </div>
+                      <div className="flex gap-2">
+                        <dt>{translate('delegations.permissions')}</dt>
+                        <dd className="truncate">{delegation.permissions.join(', ')}</dd>
+                      </div>
+                      <div className="flex gap-2">
+                        <dt>{translate('delegations.used')}</dt>
+                        {/*
                       §4's visibility rule as a number: "the delegator sees every action taken on
                       their behalf". The count is here and the decisions themselves are one query
                       away, rather than every list loading every decision under every delegation.
                     */}
-                    <dd>{translate('delegations.useCount', { count: delegation.useCount })}</dd>
-                  </div>
-                  {delegation.approvedByName !== null && (
-                    <div className="flex gap-2">
-                      <dt>{translate('delegations.approvedBy')}</dt>
-                      <dd>{delegation.approvedByName}</dd>
-                    </div>
-                  )}
-                  {delegation.reason !== null && (
-                    <div className="flex gap-2 sm:col-span-2">
-                      <dt>{translate('delegations.reason')}</dt>
-                      <dd className="truncate">{delegation.reason}</dd>
-                    </div>
-                  )}
-                  {delegation.revokeReason !== null && (
-                    <div className="flex gap-2 sm:col-span-2">
-                      <dt>{translate('delegations.revokeReason')}</dt>
-                      <dd className="truncate">{delegation.revokeReason}</dd>
-                    </div>
-                  )}
-                  {delegation.declineReason !== null && (
-                    <div className="flex gap-2 sm:col-span-2">
-                      <dt>{translate('delegations.declineReason')}</dt>
-                      <dd className="truncate">{delegation.declineReason}</dd>
-                    </div>
-                  )}
-                </dl>
-              </Card>
-            </li>
-          ))}
-        </ul>
-      )}
+                        <dd>{translate('delegations.useCount', { count: delegation.useCount })}</dd>
+                      </div>
+                      {delegation.approvedByName !== null && (
+                        <div className="flex gap-2">
+                          <dt>{translate('delegations.approvedBy')}</dt>
+                          <dd>{delegation.approvedByName}</dd>
+                        </div>
+                      )}
+                      {delegation.reason !== null && (
+                        <div className="flex gap-2 sm:col-span-2">
+                          <dt>{translate('delegations.reason')}</dt>
+                          <dd className="truncate">{delegation.reason}</dd>
+                        </div>
+                      )}
+                      {delegation.revokeReason !== null && (
+                        <div className="flex gap-2 sm:col-span-2">
+                          <dt>{translate('delegations.revokeReason')}</dt>
+                          <dd className="truncate">{delegation.revokeReason}</dd>
+                        </div>
+                      )}
+                      {delegation.declineReason !== null && (
+                        <div className="flex gap-2 sm:col-span-2">
+                          <dt>{translate('delegations.declineReason')}</dt>
+                          <dd className="truncate">{delegation.declineReason}</dd>
+                        </div>
+                      )}
+                    </dl>
+                  </Card>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
 
       <FormDialog
         open={requesting}

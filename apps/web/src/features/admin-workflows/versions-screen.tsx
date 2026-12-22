@@ -19,6 +19,7 @@ import {
 } from './actions';
 import { DefinitionEditor } from './definition-editor';
 import { VERSION_STATE_LABELS } from './workflows-screen';
+import { formatDate as formatDateText } from '../../lib/dates';
 
 /**
  * One workflow's versions.
@@ -312,9 +313,7 @@ function VersionSummary({ version }: { version: WorkflowVersion }): ReactNode {
             reason the grids do it: this markup is server-rendered and then hydrated, and anything that
             reads the *machine's* locale or zone renders differently on the two sides.
           */}
-          {new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(
-            new Date(version.createdAt),
-          )}
+          {formatDateText(version.createdAt, locale)}
         </dd>
       </div>
     </dl>

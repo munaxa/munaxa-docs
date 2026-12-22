@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { Collection, Dashboard, DocumentSummary, RecentDocument } from '@edms/contracts';
 
 import { DashboardScreen } from '../../features/dashboard/dashboard-screen';
-import { adminGet } from '../../lib/admin/api';
+import { adminGet, currentDisplayName } from '../../lib/admin/api';
 
 /** As many rows as a card holds before it stops being a card and becomes a list. */
 const CARD_ROWS = 8;
@@ -41,7 +41,7 @@ const CARD_ROWS = 8;
  * second panel — being an ordinary user is not a failure to be an administrator.
  */
 export default async function WorkspaceHome(): Promise<ReactNode> {
-  const [dashboard, recent, favorites] = await Promise.all([
+  const [dashboard, recent, favorites, displayName] = await Promise.all([
     adminGet<Dashboard>('/dashboard'),
     adminGet<Collection<RecentDocument>>(
       `/documents/recent?page=1&pageSize=${CARD_ROWS}&sortDirection=desc`,
@@ -49,6 +49,7 @@ export default async function WorkspaceHome(): Promise<ReactNode> {
     adminGet<Collection<DocumentSummary>>(
       `/documents?page=1&pageSize=${CARD_ROWS}&favorite=true&sortBy=updatedAt&sortDirection=desc`,
     ),
+    currentDisplayName(),
   ]);
 
   return (
@@ -57,6 +58,7 @@ export default async function WorkspaceHome(): Promise<ReactNode> {
       administrator={dashboard.administrator}
       recent={recent.data}
       favorites={favorites.data}
+      displayName={displayName}
     />
   );
 }
