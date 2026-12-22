@@ -557,11 +557,14 @@ describe('Arabic, right to left', () => {
 
   it('renders the counted noun in Arabic, not the key or English', async () => {
     // The assertion a screenshot cannot make. Two is the interesting one: the dual, with no digit.
+    // The grid's own row count is hidden on list screens (the list says "Showing 2 of 2"), so
+    // the dual is checked on the library's document count above the list.
     const page = await renderPage(arabicMarkup(libraryWith(2)), { locale: 'ar', width: 1280 });
     const text = await page.locator('body').innerText();
     await page.close();
-    expect(text).toContain('صفان');
-    expect(text).not.toContain('2 صفان');
+    expect(text).toContain('وثيقتان');
+    expect(text).not.toContain('2 وثيقتان');
+    expect(text).not.toContain('documents');
     expect(text).not.toContain('rows');
   });
 });
