@@ -15,6 +15,8 @@ import {
 import type { PermissionDescriptor } from '@edms/contracts';
 import type { PermissionKey } from '@edms/domain';
 
+import { PermissionLabel } from '../permissions/permission-label';
+import { permissionAreaKey } from '../permissions/permission-names';
 import { useTranslate } from '../../app/providers';
 
 /**
@@ -111,8 +113,10 @@ export function PermissionMatrix({
                   deep, and heading navigation is how somebody moves through eighteen groups.
                 */}
                 <AccordionTrigger level={3}>
-                  {resource} ·{' '}
-                  {translate('admin.list.count', { count: held, total: descriptors.length })}
+                  {translate(permissionAreaKey(resource)) === permissionAreaKey(resource)
+                    ? resource
+                    : translate(permissionAreaKey(resource))}{' '}
+                  · {translate('admin.list.count', { count: held, total: descriptors.length })}
                 </AccordionTrigger>
                 <AccordionContent>
                   <div className="grid gap-2 sm:grid-cols-2">
@@ -126,7 +130,7 @@ export function PermissionMatrix({
                         }}
                         label={
                           <span className="flex flex-col">
-                            <span>{descriptor.action}</span>
+                            <PermissionLabel permission={descriptor.key} />
                             {descriptor.survivesBrokenInheritance ? (
                               <span className="text-muted-foreground text-xs">
                                 {translate('admin.permissions.alwaysReaches')}

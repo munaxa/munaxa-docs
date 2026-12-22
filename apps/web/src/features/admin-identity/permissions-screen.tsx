@@ -6,6 +6,7 @@ import { Badge, DataGrid, EmptyState } from '@munaxa/ui';
 
 import type { PermissionDescriptor, Role } from '@edms/contracts';
 
+import { permissionAreaKey, permissionNameKey } from '../permissions/permission-names';
 import { useTranslate } from '../../app/providers';
 import { AdminScreen } from '../admin-shared';
 
@@ -69,15 +70,22 @@ export function PermissionsScreen({
             header: translate('admin.permissions.resource'),
             width: 180,
             sortable: true,
-            value: (row) => row.resource,
+            value: (row) => {
+              const area = translate(permissionAreaKey(row.resource));
+              return area === permissionAreaKey(row.resource) ? row.resource : area;
+            },
           },
           {
             id: 'action',
-            header: translate('admin.permissions.action'),
-            width: 180,
+            // The plain name a person reads (22 Dec 2026); the key stays in its own column.
+            header: translate('permissions.permission'),
+            width: 280,
             sortable: true,
             rowHeader: true,
-            value: (row) => row.action,
+            value: (row) => {
+              const name = translate(permissionNameKey(row.key));
+              return name === permissionNameKey(row.key) ? row.action : name;
+            },
           },
           {
             id: 'key',

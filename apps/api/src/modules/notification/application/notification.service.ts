@@ -34,6 +34,7 @@ import {
   shouldSendImmediately,
 } from '../domain/notification-types';
 import { releaseAfterQuietHours } from '../domain/quiet-hours';
+import { withReadableDates } from '../domain/date-values';
 import { renderMessage } from '../domain/template';
 import {
   NOTIFICATION_MESSAGE_REPOSITORY,
@@ -136,6 +137,7 @@ export class DefaultNotificationService implements NotificationService {
           contact,
           channel,
           locale,
+          timezone,
           branding,
           hold:
             channel === NotificationChannel.IN_APP
@@ -220,10 +222,11 @@ export class DefaultNotificationService implements NotificationService {
     contact: UserContact;
     channel: NotificationChannelKey;
     locale: string;
+    timezone: string;
     branding: Branding;
     hold: { releaseAt: Date | null; digestWindow: DigestFrequencyKey | null };
   }): Promise<NotificationMessageId | null> {
-    const { command, definition, contact, channel, locale, branding, hold } = input;
+    const { command, definition, contact, channel, locale, timezone, branding, hold } = input;
     // Deterministic per (event, recipient, channel), so re-running the producer of an event
     // cannot put the same notification in somebody's inbox twice (§7).
     const idempotencyKey = `${command.eventId}:${contact.userId}:${channel}`;
@@ -250,7 +253,10 @@ export class DefaultNotificationService implements NotificationService {
 
     const { message, failures } = renderMessage(
       template,
-      { displayName: contact.displayName, ...command.values },
+      {
+        displayName: contact.displayName,
+        ...withReadableDates(command.values, locale, timezone),
+      },
       ['displayName', ...definition.variables],
     );
 

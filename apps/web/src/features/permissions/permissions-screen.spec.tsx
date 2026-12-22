@@ -169,7 +169,7 @@ describe('the subject picker searches the server', () => {
   async function openSubjectPicker() {
     const user = userEvent.setup();
     renderWithRoles();
-    const trigger = screen.getByRole('combobox', { name: 'Subject' });
+    const trigger = screen.getByRole('combobox', { name: 'Who' });
     await user.click(trigger);
     return { user, box: await screen.findByPlaceholderText('Search') };
   }
@@ -206,7 +206,7 @@ describe('the subject picker searches the server', () => {
     await user.click(await screen.findByText('Zulu Reviewer'));
 
     searchAclSubjects.mockResolvedValue({ ok: true, value: [{ id: 'r-2', name: 'Approver' }] });
-    await user.click(screen.getByRole('combobox', { name: 'Subject' }));
+    await user.click(screen.getByRole('combobox', { name: 'Who' }));
     const again = await screen.findByPlaceholderText('Search');
     await user.clear(again);
     await user.type(again, 'appr');
@@ -215,7 +215,7 @@ describe('the subject picker searches the server', () => {
     });
 
     expect(
-      screen.getByRole('combobox', { name: 'Subject' }).textContent,
+      screen.getByRole('combobox', { name: 'Who' }).textContent,
       'the chosen subject lost its name when the search changed',
     ).toContain('Zulu Reviewer');
   });
@@ -274,16 +274,14 @@ describe('the subject picker searches the server', () => {
     await user.keyboard('{ArrowDown}{Enter}');
 
     await waitFor(() => {
-      expect(screen.getByRole('combobox', { name: 'Subject' }).textContent).toContain(
-        'Zulu Reviewer',
-      );
+      expect(screen.getByRole('combobox', { name: 'Who' }).textContent).toContain('Zulu Reviewer');
     });
   });
 
   it('stays accessible with the picker open', async () => {
     const user = userEvent.setup();
     const container = renderWithRoles();
-    await user.click(screen.getByRole('combobox', { name: 'Subject' }));
+    await user.click(screen.getByRole('combobox', { name: 'Who' }));
     await screen.findByPlaceholderText('Search');
 
     // The panel is portalled outside the render container, so both are checked: the trigger in
@@ -340,7 +338,7 @@ describe('the picker in Arabic', () => {
     const user = userEvent.setup();
     renderArabic();
 
-    await user.click(screen.getByRole('combobox', { name: 'الجهة' }));
+    await user.click(screen.getByRole('combobox', { name: 'من' }));
 
     expect(await screen.findByPlaceholderText('بحث')).toBeTruthy();
   });
@@ -350,7 +348,7 @@ describe('the picker in Arabic', () => {
     // either being reordered into the other's direction.
     const user = userEvent.setup();
     renderArabic();
-    await user.click(screen.getByRole('combobox', { name: 'الجهة' }));
+    await user.click(screen.getByRole('combobox', { name: 'من' }));
 
     await user.type(await screen.findByPlaceholderText('بحث'), 'r');
 
@@ -364,7 +362,7 @@ describe('the picker in Arabic', () => {
     searchAclSubjects.mockImplementation(() => Promise.resolve({ ok: true, value: [] }));
     const user = userEvent.setup();
     renderArabic();
-    await user.click(screen.getByRole('combobox', { name: 'الجهة' }));
+    await user.click(screen.getByRole('combobox', { name: 'من' }));
 
     await user.type(await screen.findByPlaceholderText('بحث'), 'لا شيء');
 
@@ -374,7 +372,7 @@ describe('the picker in Arabic', () => {
   it('stays accessible right to left with the picker open', async () => {
     const user = userEvent.setup();
     const container = renderArabic();
-    await user.click(screen.getByRole('combobox', { name: 'الجهة' }));
+    await user.click(screen.getByRole('combobox', { name: 'من' }));
     await screen.findByPlaceholderText('بحث');
 
     await expectNoViolations(container);
