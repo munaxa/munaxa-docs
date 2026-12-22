@@ -102,7 +102,9 @@ describe('dashboard in the running application', () => {
     await page
       // "Welcome, {name}" since the Reading desk redesign (22 Dec 2026).
       .getByRole('heading', {
-        name: new RegExp(`^(${en.dashboard.title}|${en.dashboard.welcome.replace('{name}', '.+')})$`),
+        name: new RegExp(
+          `^(${en.dashboard.title}|${en.dashboard.welcome.replace('{name}', '.+')})$`,
+        ),
         level: 1,
       })
       .waitFor({ state: 'visible' });
@@ -160,7 +162,9 @@ describe('dashboard in the running application', () => {
     await page
       // "Welcome, {name}" since the Reading desk redesign (22 Dec 2026).
       .getByRole('heading', {
-        name: new RegExp(`^(${en.dashboard.title}|${en.dashboard.welcome.replace('{name}', '.+')})$`),
+        name: new RegExp(
+          `^(${en.dashboard.title}|${en.dashboard.welcome.replace('{name}', '.+')})$`,
+        ),
         level: 1,
       })
       .waitFor({ state: 'visible' });
