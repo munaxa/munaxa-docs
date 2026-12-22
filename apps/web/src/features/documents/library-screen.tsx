@@ -613,7 +613,7 @@ export function LibraryScreen({
             measured column collapses depend on.
           */}
           <div className="flex flex-wrap items-start gap-4">
-            <div className="flex min-w-0 flex-[1_1_640px] flex-col gap-3">
+            <div className="flex min-w-0 flex-[1_1_560px] flex-col gap-3">
               <ResourceList<DocumentSummary>
                 rows={rows}
                 total={total}
@@ -727,7 +727,7 @@ export function LibraryScreen({
               />
             </div>
 
-            <div className="min-w-0 flex-[1_0_300px] lg:max-w-[340px]">
+            <div className="min-w-0 flex-[0_0_300px] lg:max-w-[340px]">
               <DocumentGlance
                 row={shown}
                 ownerName={shown === null ? null : (ownerNames[shown.ownerUserId] ?? null)}

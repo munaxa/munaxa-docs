@@ -502,7 +502,7 @@ function FacetGroup({
    * `Status`, `Type` and `Year` instead of walking every option in all three.
    */
   return (
-    <Panel title={titleKey === undefined ? facet : translate(titleKey)}>
+    <Panel className="docs-stat" title={titleKey === undefined ? facet : translate(titleKey)}>
       <ul className="flex flex-col">
         {/*
           "All" first — Docs v2, asked for in review. Picking a value again already cleared it, but
@@ -599,7 +599,7 @@ function ResultCard({
       href={`/documents/${hit.documentId}` as Route}
       className="focus-visible:ring-ring group block rounded-xl focus-visible:ring-2 focus-visible:outline-none"
     >
-      <Card className="group-hover:border-primary-200 flex flex-col gap-1.5 px-4 py-3.5 transition-colors">
+      <Card className="docs-card group-hover:border-primary-200 flex flex-col gap-1.5 px-4 py-3.5 transition-colors">
         {/*
           The status sits *beside* the title, not at the far edge.
 

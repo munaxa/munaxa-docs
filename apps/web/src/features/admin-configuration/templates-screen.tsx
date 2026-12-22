@@ -31,6 +31,7 @@ import {
   restoreDocumentTemplate,
   updateDocumentTemplate,
 } from './actions';
+import { formatDate as formatDateText } from '../../lib/dates';
 
 /**
  * Document templates — the controlled starting point a new document is filed from.
@@ -94,10 +95,7 @@ export function TemplatesScreen({
   const { refresh } = useListNavigation(state);
   // The same UTC-medium format `useAdminColumns` uses, for the same reason: a list is for scanning,
   // and the exact instant is in the audit trail.
-  const formatDate = (value: string): string =>
-    new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(
-      new Date(value),
-    );
+  const formatDate = (value: string): string => formatDateText(value, locale);
   const [editing, setEditing] = useState<DocumentTemplate | null | undefined>(undefined);
 
   // A template must name a type and a confidentiality level, so authoring one before either exists
