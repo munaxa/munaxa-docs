@@ -90,7 +90,7 @@
 /* The light cards beside it, and every other card on Home. */
 .docs-stat {
   border-radius: 1.25rem;
-  border: 1px solid color-mix(in oklch, var(--primary-500) 18%, transparent);
+  border: 1px solid color-mix(in oklch, var(--primary-500) 18%, var(--card));
   background: color-mix(in oklch, var(--primary-500) 7%, var(--card));
   color: var(--card-foreground);
   box-shadow:
@@ -232,7 +232,7 @@
 :is(.docs-tabs, main :has(> [role='tablist'])) > [role='tabpanel'] {
   margin-top: 0;
   padding: 1.25rem;
-  border: 1px solid color-mix(in oklch, var(--primary-500) 14%, transparent);
+  border: 1px solid color-mix(in oklch, var(--primary-500) 14%, var(--card));
   border-top: 4px solid var(--primary-800);
   border-start-start-radius: 0;
   border-start-end-radius: 1.25rem;
@@ -337,7 +337,7 @@ main nav p.uppercase {
 }
 .docs-link-panel {
   padding: 1.25rem;
-  border: 1px solid color-mix(in oklch, var(--primary-500) 14%, transparent);
+  border: 1px solid color-mix(in oklch, var(--primary-500) 14%, var(--card));
   border-top: 4px solid var(--primary-800);
   border-radius: 0 1.25rem 1.25rem 1.25rem;
   background: color-mix(in oklch, var(--primary-500) 4%, var(--card));
@@ -368,7 +368,7 @@ main nav p.uppercase {
   gap: 0.75rem;
   min-height: 3.75rem;
   padding: 0.75rem 1rem;
-  border: 1px solid color-mix(in oklch, var(--primary-500) 16%, transparent);
+  border: 1px solid color-mix(in oklch, var(--primary-500) 16%, var(--card));
   border-radius: 1rem;
   background: color-mix(in oklch, var(--primary-500) 7%, var(--card));
   box-shadow: 0 6px 16px -12px rgb(var(--shadow-tint) / 0.35);
@@ -452,6 +452,6 @@ main table > thead th :is(button, span) {
   background: var(--card);
 }
 .docs-setting footer {
-  border-top: 1px solid color-mix(in oklch, var(--primary-500) 15%, transparent);
+  border-top: 1px solid color-mix(in oklch, var(--primary-500) 15%, var(--card));
   padding-top: 0.65rem;
 }
