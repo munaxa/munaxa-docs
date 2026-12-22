@@ -409,3 +409,49 @@ main table > thead th :is(button, span) {
   white-space: normal;
   text-align: start;
 }
+
+/* Settings: one light card per setting (owner, 22 Dec 2026). */
+.docs-setting {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem 1.25rem 1rem;
+}
+.docs-setting-bar {
+  display: block;
+  width: 2.5rem;
+  height: 4px;
+  border-radius: 999px;
+}
+.docs-setting-state {
+  flex: none;
+  border-radius: 999px;
+  padding: 0.15rem 0.65rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  background: color-mix(in oklch, var(--primary-500) 10%, transparent);
+}
+.docs-setting-changed {
+  color: var(--primary-foreground);
+  background: var(--primary-800);
+}
+.dark .docs-setting-changed {
+  background: var(--primary-600);
+}
+.docs-setting-control label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.docs-setting-control :is(input, select) {
+  background: var(--card);
+}
+.docs-setting footer {
+  border-top: 1px solid color-mix(in oklch, var(--primary-500) 15%, transparent);
+  padding-top: 0.65rem;
+}
