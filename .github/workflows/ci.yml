@@ -142,11 +142,6 @@ jobs:
       # classes into this application's stylesheet, and when it stops resolving the build still
       # succeeds — it just emits a stylesheet missing every class only the platform uses. Phase 19
       # found that state in production-bound code with all six gates green.
-      - name: TEMP show built stylesheet
-        run: |
-          ls -la apps/web/.next/static/css
-          for f in apps/web/.next/static/css/*.css; do echo "== $f"; grep -o '.\{0,200\}docs-link-panel.\{0,400\}' "$f" | head -5; done
-
       - name: Verify the platform stylesheet
         run: pnpm verify:styles
 
@@ -164,6 +159,12 @@ jobs:
       # `<name>.actual.png` next to the baseline, and both die with the runner. Without them the
       # only evidence of a visual regression is a pixel count, which cannot distinguish "the button
       # moved" from "this machine has a different font".
+      - name: TEMP print new baselines
+        if: failure()
+        run: |
+          cd apps/web/src/test/__screenshots__
+          for f in *.actual.png; do [ -f "$f" ] || continue; echo "BEGIN-PNG $f"; base64 -w0 "$f"; echo; echo "END-PNG $f"; done
+
       - name: Upload the screenshots when they disagree
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
