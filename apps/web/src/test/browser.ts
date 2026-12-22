@@ -160,29 +160,10 @@ export interface ScreenshotResult {
  * two. What that costs is that a first run always passes — which is why the report says how many
  * baselines exist, and why the count is the thing to watch rather than the pass.
  */
-/**
- * A full-page screenshot taken once two in a row agree.
- *
- * Styles that hang on `:has()` (the folder tabs joining their panel) can land a frame after the
- * markup does; one capture could catch either frame, and the baseline flipped between them.
- */
-async function settledScreenshot(page: Page): Promise<Buffer> {
-  let previous = await page.screenshot({ fullPage: true });
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    await page.waitForTimeout(100);
-    const next = await page.screenshot({ fullPage: true });
-    if (next.equals(previous)) {
-      return next;
-    }
-    previous = next;
-  }
-  return previous;
-}
-
 export async function matchesBaseline(page: Page, name: string): Promise<ScreenshotResult> {
   mkdirSync(BASELINES, { recursive: true });
   const baselinePath = join(BASELINES, `${name}.png`);
-  const actual = await settledScreenshot(page);
+  const actual = await page.screenshot({ fullPage: true });
 
   if (!existsSync(baselinePath)) {
     writeFileSync(baselinePath, actual);
