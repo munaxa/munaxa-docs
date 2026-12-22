@@ -100,7 +100,11 @@ describe('dashboard in the running application', () => {
     expect(new URL(page.url()).pathname).toBe('/');
 
     await page
-      .getByRole('heading', { name: en.dashboard.title, level: 1 })
+      // "Welcome, {name}" since the Reading desk redesign (22 Dec 2026).
+      .getByRole('heading', {
+        name: new RegExp(`^(${en.dashboard.title}|${en.dashboard.welcome.replace('{name}', '.+')})$`),
+        level: 1,
+      })
       .waitFor({ state: 'visible' });
 
     const body = (await page.locator('body').innerText()).toLowerCase();
@@ -109,7 +113,7 @@ describe('dashboard in the running application', () => {
   });
 
   it('renders the sections the screen is made of', async () => {
-    for (const heading of [en.dashboard.myWork, en.dashboard.recent.title]) {
+    for (const heading of [en.dashboard.desk.title]) {
       await page.getByRole('heading', { name: heading }).waitFor({ state: 'visible' });
     }
   });
@@ -154,7 +158,11 @@ describe('dashboard in the running application', () => {
     // The screen's own title must survive every width — a header that collapses is the failure
     // mode a narrow viewport produces most often.
     await page
-      .getByRole('heading', { name: en.dashboard.title, level: 1 })
+      // "Welcome, {name}" since the Reading desk redesign (22 Dec 2026).
+      .getByRole('heading', {
+        name: new RegExp(`^(${en.dashboard.title}|${en.dashboard.welcome.replace('{name}', '.+')})$`),
+        level: 1,
+      })
       .waitFor({ state: 'visible' });
 
     await page.screenshot({
@@ -167,7 +175,7 @@ describe('dashboard in the running application', () => {
     await page.setViewportSize({ width: 390, height: 900 });
 
     await page
-      .getByRole('heading', { name: en.dashboard.recent.title })
+      .getByRole('heading', { name: en.dashboard.desk.title })
       .waitFor({ state: 'visible' });
   });
 
@@ -196,10 +204,10 @@ describe('dashboard in the running application', () => {
     await page.waitForURL((url) => url.pathname === '/');
 
     const recent = page.locator('section, div').filter({
-      has: page.getByRole('heading', { name: en.dashboard.recent.title }),
+      has: page.getByRole('heading', { name: en.dashboard.desk.title }),
     });
     await page
-      .getByRole('heading', { name: en.dashboard.recent.title })
+      .getByRole('heading', { name: en.dashboard.desk.title })
       .waitFor({ state: 'visible' });
 
     const body = await page.locator('body').innerText();
