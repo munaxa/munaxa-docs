@@ -47,7 +47,8 @@ import {
   saveQuietHours,
 } from './actions';
 import { labelKeyFor } from './type-labels';
-import { useDates } from '../../lib/dates';
+import { formatDateTime, useDates } from '../../lib/dates';
+import { readableBody } from './readable-body';
 
 /**
  * The notification centre — 16 §2's `notifications/`, and the screen the brief asks for.
@@ -244,7 +245,9 @@ export function NotificationsScreen({
                         nicety.
                       */}
                         <p className="text-muted-foreground text-sm whitespace-pre-line">
-                          {notification.body}
+                          {readableBody(notification.body, (value, locale) =>
+                            formatDateTime(value, locale),
+                          )}
                         </p>
 
                         {unread && (

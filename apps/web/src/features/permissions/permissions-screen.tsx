@@ -10,7 +10,6 @@ import {
   Combobox,
   EmptyState,
   Panel,
-  Select,
   TBody,
   TD,
   TH,
@@ -19,14 +18,16 @@ import {
   Table,
   useToast,
 } from '@munaxa/ui';
-import { KeyRound, ShieldCheck, Waypoints } from '@munaxa/icons';
+import { ShieldCheck, Waypoints } from '@munaxa/icons';
 
 import type { EffectivePermissions, ScopeChainNode, StoredAclEntry } from '@edms/contracts';
-import { AclEffect, AclSubjectType, ALL_PERMISSIONS, Permission } from '@edms/domain';
+import { AclSubjectType } from '@edms/domain';
 
 import { WorkspacePage } from '../../components/workspace-page';
 import { useTranslate } from '../../app/providers';
-import { replaceScopeAcl, searchAclSubjects, setFolderInheritance } from './actions';
+import { AccessList } from '../access/access-list';
+import { searchAclSubjects, setFolderInheritance } from './actions';
+import { PermissionLabel } from './permission-label';
 
 export interface Named {
   readonly id: string;
@@ -73,7 +74,6 @@ export interface Named {
  * the easiest thing in the product to get wrong in Arabic.
  */
 export function PermissionsScreen({
-  scopeType,
   scopeId,
   documentTitle,
   explicit,
@@ -88,6 +88,7 @@ export function PermissionsScreen({
   folderId,
   folderInherits,
 }: {
+  /** Always `DOCUMENT` today; kept so the page states which node it is showing. */
   readonly scopeType: string;
   readonly scopeId: string;
   readonly documentTitle: string;
@@ -116,93 +117,9 @@ export function PermissionsScreen({
   const toast = useToast();
   const router = useRouter();
 
-  const [entries, setEntries] = useState<readonly StoredAclEntry[]>(explicit);
   const [working, setWorking] = useState(false);
-  const [subjectType, setSubjectType] = useState<string>(AclSubjectType.ROLE);
-  const [subjectId, setSubjectId] = useState<string>('');
-  const [permission, setPermission] = useState<string>(Permission.DOCUMENT_VIEW);
-  const [effect, setEffect] = useState<string>(AclEffect.ALLOW);
   /** Whom the effective table is being resolved for, before the form is submitted. */
   const [resolveFor, setResolveFor] = useState<string>(subjectUserId ?? '');
-
-  const poolFor = (type: string): readonly Named[] =>
-    type === AclSubjectType.USER
-      ? people
-      : type === AclSubjectType.DEPARTMENT
-        ? departments
-        : roles;
-
-  /**
-   * What to call the subject of an entry — Slice 12.
-   *
-   * The server's answer first, and it is the only one that is always available: `subjectName` comes
-   * back on the entry, resolved for the subjects already written on this node. The pools behind it
-   * are the *pickers*, which a caller may legitimately be unable to fill — so reading a name out of
-   * them was the reason this screen needed three administrative catalogues, and the reason it was
-   * the route error boundary for the document controller.
-   *
-   * The pool lookup survives as the second step for one case only: an entry added in this session,
-   * before `router.refresh()` brings back the server's copy. The identifier is the last resort, and
-   * it is the honest one — an entry can name a subject that has been deleted, or never existed.
-   */
-  const nameOf = (entry: StoredAclEntry): string =>
-    entry.subjectName ??
-    poolFor(entry.subjectType).find((candidate) => candidate.id === entry.subjectId)?.name ??
-    entry.subjectId;
-
-  const save = async (next: readonly StoredAclEntry[]): Promise<void> => {
-    setWorking(true);
-    const result = await replaceScopeAcl(scopeType, scopeId, {
-      entries: next.map((entry) => ({
-        subjectType: entry.subjectType,
-        subjectId: entry.subjectId,
-        permission: entry.permission,
-        effect: entry.effect,
-      })),
-    });
-    setWorking(false);
-    if (result.ok) {
-      setEntries(next);
-      toast.success(translate('permissions.saved'));
-      // The effective table is the server's answer and this edit changed it. Refreshing rather
-      // than recomputing is the whole of "the client never decides a permission".
-      router.refresh();
-      return;
-    }
-    toast.error(result.detail ?? translate(`error.${result.code}`));
-  };
-
-  const add = async (): Promise<void> => {
-    if (subjectId === '') {
-      return;
-    }
-    // The same rule the API enforces, said before the round trip rather than instead of it: one
-    // subject holds at most one effect per permission on a node.
-    const clash = entries.some(
-      (entry) =>
-        entry.subjectType === subjectType &&
-        entry.subjectId === subjectId &&
-        entry.permission === permission,
-    );
-    if (clash) {
-      toast.error(translate('permissions.duplicate'));
-      return;
-    }
-    await save([
-      ...entries,
-      {
-        id: `${subjectType}:${subjectId}:${permission}`,
-        scopeType,
-        scopeId,
-        subjectType,
-        subjectId,
-        permission,
-        effect,
-        createdAt: new Date().toISOString(),
-        createdBy: null,
-      } as StoredAclEntry,
-    ]);
-  };
 
   const toggleInheritance = async (): Promise<void> => {
     if (folderId === null) {
@@ -289,136 +206,22 @@ export function PermissionsScreen({
         ) : null}
       </Panel>
 
-      <Panel
-        title={
-          <span className="flex items-center gap-2">
-            <KeyRound className="size-4 opacity-70" aria-hidden />
-            {translate('permissions.explicit')}
-          </span>
-        }
-      >
-        <p className="text-sm">{translate('permissions.explicitHint')}</p>
-        {entries.length === 0 ? (
-          <EmptyState title={translate('permissions.noEntries')} />
-        ) : (
-          <Table className="mt-3">
-            <THead>
-              <TR>
-                <TH>{translate('permissions.subject')}</TH>
-                <TH>{translate('permissions.permission')}</TH>
-                <TH>{translate('permissions.effect')}</TH>
-                {canManage ? <TH>{translate('permissions.actions')}</TH> : null}
-              </TR>
-            </THead>
-            <TBody>
-              {entries.map((entry) => (
-                <TR key={entry.id}>
-                  <TD>{nameOf(entry)}</TD>
-                  <TD>{entry.permission}</TD>
-                  <TD>
-                    <Badge tone={entry.effect === AclEffect.DENY ? 'danger' : 'success'}>
-                      {translate(
-                        entry.effect === AclEffect.DENY ? 'permissions.deny' : 'permissions.allow',
-                      )}
-                    </Badge>
-                  </TD>
-                  {canManage ? (
-                    <TD>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        disabled={working}
-                        onClick={() => {
-                          void save(entries.filter((candidate) => candidate.id !== entry.id));
-                        }}
-                      >
-                        {translate('permissions.revoke')}
-                      </Button>
-                    </TD>
-                  ) : null}
-                </TR>
-              ))}
-            </TBody>
-          </Table>
-        )}
-
-        {canManage ? (
-          /*
-            Four sized controls in one wrapping row, not four full-bleed dropdowns — Phase 7.3.
-
-            `Select` inherits `fieldBase`, which is `w-full`, so inside a `flex-wrap` row with no
-            width each control claimed the whole line: choosing a role and a permission meant four
-            stacked 1180px dropdowns. The widths are the convention this codebase already uses for a
-            toolbar select — `w-40` in `resource-list`, `w-44` in the numbering screen — with more
-            room for the two identifier pickers than for the two closed vocabularies beside them.
-            Read out of `fieldBase`, not guessed from the rendering.
-          */
-          <div className="mt-4 flex flex-wrap items-end gap-2">
-            <Select
-              className="w-40"
-              aria-label={translate('permissions.subjectType')}
-              value={subjectType}
-              onChange={(event) => {
-                setSubjectType(event.currentTarget.value);
-                setSubjectId('');
-              }}
-            >
-              <option value={AclSubjectType.ROLE}>{translate('permissions.role')}</option>
-              <option value={AclSubjectType.USER}>{translate('permissions.user')}</option>
-              <option value={AclSubjectType.DEPARTMENT}>
-                {translate('permissions.department')}
-              </option>
-            </Select>
-            <SubjectPicker
-              className="w-56"
-              label={translate('permissions.subject')}
-              subjectType={subjectType}
-              initial={poolFor(subjectType)}
-              value={subjectId}
-              onChange={setSubjectId}
-            />
-            <Select
-              className="w-56"
-              aria-label={translate('permissions.permission')}
-              value={permission}
-              onChange={(event) => {
-                setPermission(event.currentTarget.value);
-              }}
-            >
-              {/*
-                From the catalogue in `@edms/domain`, which is the only place a permission exists.
-                A list assembled from anything else would be the UI inventing one, which 08 §2
-                forbids by name.
-              */}
-              {ALL_PERMISSIONS.map((key) => (
-                <option key={key} value={key}>
-                  {key}
-                </option>
-              ))}
-            </Select>
-            <Select
-              className="w-32"
-              aria-label={translate('permissions.effect')}
-              value={effect}
-              onChange={(event) => {
-                setEffect(event.currentTarget.value);
-              }}
-            >
-              <option value={AclEffect.ALLOW}>{translate('permissions.allow')}</option>
-              <option value={AclEffect.DENY}>{translate('permissions.deny')}</option>
-            </Select>
-            <Button
-              type="button"
-              disabled={working || subjectId === ''}
-              onClick={() => {
-                void add();
-              }}
-            >
-              {translate('permissions.grant')}
-            </Button>
-          </div>
-        ) : null}
-      </Panel>
+      {/*
+        Who may use this one document, in the same three levels as a folder's Access screen (owner,
+        22 Dec 2026): Read, Add and edit, or No access. Usually access is given on the folder and
+        the document follows it; this is for the exception, such as keeping one contract from
+        everyone but the legal team.
+      */}
+      <AccessList
+        scopeType="DOCUMENT"
+        scopeId={scopeId}
+        explicit={explicit}
+        canManage={canManage}
+        people={people}
+        roles={roles}
+        departments={departments}
+        hint={translate('permissions.documentAccessHint')}
+      />
 
       <Panel
         title={
@@ -469,14 +272,18 @@ export function PermissionsScreen({
             <TBody>
               {effective.permissions.map((row) => (
                 <TR key={row.permission}>
-                  <TD>{row.permission}</TD>
+                  <TD>
+                    <PermissionLabel permission={row.permission} />
+                  </TD>
                   <TD>
                     <Badge tone={row.allowed ? 'success' : 'muted'}>
                       {translate(row.allowed ? 'permissions.allowed' : 'permissions.refused')}
                     </Badge>
                   </TD>
                   <TD>
-                    {row.decidedAtName ?? translate('permissions.noNode')}
+                    {row.decidedAtType === 'TENANT'
+                      ? translate('admin.calendars.wholeOrganisation')
+                      : (row.decidedAtName ?? translate('permissions.noNode'))}
                     <span className="ms-2 text-xs">{translate(reasonKey(row.reason))}</span>
                   </TD>
                 </TR>

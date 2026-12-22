@@ -125,8 +125,8 @@ describe('document permissions as each role', () => {
          */
         await page.goto(url(), { waitUntil: 'networkidle' });
 
-        const subject = page.getByRole('combobox', { name: 'Subject' });
-        expect(await subject.isVisible(), 'the subject picker was not rendered').toBe(true);
+        const subject = page.getByRole('combobox', { name: 'Who', exact: true });
+        expect(await subject.isVisible(), 'the "Who" picker was not rendered').toBe(true);
         await subject.click();
 
         // Scoped to the open panel: the "Kind" control beside it is a native `<select>`, so a
@@ -135,7 +135,7 @@ describe('document permissions as each role', () => {
         await options.first().waitFor({ state: 'visible', timeout: 30_000 });
         const names = await options.allInnerTexts();
 
-        expect(names.length, 'the subject picker offered nothing to choose').toBeGreaterThan(0);
+        expect(names.length, 'the "Who" picker offered nothing to choose').toBeGreaterThan(0);
         expect(
           names.some((text) => /^[0-9a-f-]{36}$/i.test(text.trim())),
           'a bare identifier reached the picker',
@@ -264,7 +264,7 @@ describe('document permissions as each role', () => {
        * list is never empty and this message correctly stops appearing. The empty state is the
        * answer to "I searched and there is nothing", which is a question you ask before choosing.
        */
-      await page.getByRole('combobox', { name: 'Subject' }).click();
+      await page.getByRole('combobox', { name: 'Who', exact: true }).click();
       await page.getByPlaceholder('Search', { exact: true }).fill('nobody by that name at all');
 
       const empty = page.getByText('Nothing matches that search');
@@ -273,10 +273,10 @@ describe('document permissions as each role', () => {
       await page.keyboard.press('Escape');
     });
 
-    it('is found by typing their name, and can be granted a permission', async () => {
+    it('is found by typing their name, and can be given access', async () => {
       await page.getByLabel('Kind', { exact: false }).selectOption('USER');
 
-      await page.getByRole('combobox', { name: 'Subject' }).click();
+      await page.getByRole('combobox', { name: 'Who', exact: true }).click();
       await page.getByPlaceholder('Search', { exact: true }).fill('Zz Picker 110');
 
       const option = page.getByRole('option', { name: BEYOND });
@@ -284,12 +284,14 @@ describe('document permissions as each role', () => {
       await option.click();
 
       // Chosen, named, and the Add button live — which is the whole of "this person is reachable".
-      expect(await page.getByRole('combobox', { name: 'Subject' }).innerText()).toContain(BEYOND);
+      expect(await page.getByRole('combobox', { name: 'Who', exact: true }).innerText()).toContain(
+        BEYOND,
+      );
       expect(await page.getByRole('button', { name: 'Add' }).isEnabled()).toBe(true);
     });
 
     it('keeps them named when the search moves on', async () => {
-      await page.getByRole('combobox', { name: 'Subject' }).click();
+      await page.getByRole('combobox', { name: 'Who', exact: true }).click();
       const box = page.getByPlaceholder('Search', { exact: true });
       await box.fill('');
       await box.fill('Zz Picker 001');
@@ -297,7 +299,7 @@ describe('document permissions as each role', () => {
       await page.keyboard.press('Escape');
 
       expect(
-        await page.getByRole('combobox', { name: 'Subject' }).innerText(),
+        await page.getByRole('combobox', { name: 'Who', exact: true }).innerText(),
         'the chosen person lost their name when the search changed',
       ).toContain(BEYOND);
     });
