@@ -159,6 +159,12 @@ jobs:
       # `<name>.actual.png` next to the baseline, and both die with the runner. Without them the
       # only evidence of a visual regression is a pixel count, which cannot distinguish "the button
       # moved" from "this machine has a different font".
+      - name: TEMP print new baselines
+        if: failure()
+        run: |
+          cd apps/web/src/test/__screenshots__
+          for f in *.actual.png *.diff.png; do [ -f "$f" ] || continue; echo "BEGIN-PNG $f"; base64 -w0 "$f"; echo; echo "END-PNG $f"; done
+
       - name: Upload the screenshots when they disagree
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

@@ -607,13 +607,13 @@ export function LibraryScreen({
           }
         >
           {/*
-            The list and the panel beside it — wrapping, not breaking. The list keeps at least 640px
+            The list and the panel beside it — wrapping, not breaking. The list keeps at least 900px (room for every column)
             and the panel at least 300px; below their sum the panel drops under the list rather than
             either of them being squeezed, which is the design's own rule and the one Phase 7.1's
             measured column collapses depend on.
           */}
           <div className="flex flex-wrap items-start gap-4">
-            <div className="flex min-w-0 flex-[1_1_560px] flex-col gap-3">
+            <div className="flex min-w-0 flex-[1_1_900px] flex-col gap-3">
               <ResourceList<DocumentSummary>
                 rows={rows}
                 total={total}
