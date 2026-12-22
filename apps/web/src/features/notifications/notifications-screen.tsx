@@ -136,12 +136,9 @@ export function NotificationsScreen({
         a segmented All / Unread switch of real links, one readable column, and padded cards with
         a type icon, an unread marker and the time under the subject.
       */}
-      <div className="flex max-w-[960px] flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <nav
-            aria-label={translate('notifications.filter.label')}
-            className="bg-secondary flex gap-1 self-start rounded-[10px] p-1"
-          >
+      <div className="flex flex-col">
+        <div className="flex flex-wrap items-end gap-3 pb-0">
+          <nav aria-label={translate('notifications.filter.label')} className="docs-link-tabs">
             {([false, true] as const).map((onlyUnread) => (
               <a
                 key={String(onlyUnread)}
@@ -151,18 +148,17 @@ export function NotificationsScreen({
                   event.preventDefault();
                   filter(onlyUnread);
                 }}
-                className={SWITCH_ITEM}
               >
                 {translate(onlyUnread ? 'notifications.filter.unread' : 'notifications.filter.all')}
               </a>
             ))}
           </nav>
 
-          <Badge tone={unreadCount > 0 ? 'default' : 'muted'}>
+          <Badge tone={unreadCount > 0 ? 'default' : 'muted'} className="mb-3">
             {translate('notifications.unreadCount', { count: unreadCount })}
           </Badge>
 
-          <div className="ms-auto flex flex-wrap gap-2">
+          <div className="ms-auto flex flex-wrap gap-2 pb-2">
             <Button
               type="button"
               variant="outline"
@@ -190,95 +186,95 @@ export function NotificationsScreen({
           </div>
         </div>
 
-        {showPreferences && (
-          <PreferencesPanel types={types} preferences={preferences} quietHours={quietHours} />
-        )}
+        <div className="docs-link-panel flex flex-col gap-4">
+          {showPreferences && (
+            <PreferencesPanel types={types} preferences={preferences} quietHours={quietHours} />
+          )}
 
-        {notifications.length === 0 ? (
-          <EmptyState
-            icon={<Bell className="size-5" aria-hidden />}
-            title={translate(unreadOnly ? 'notifications.emptyUnread' : 'notifications.empty')}
-            description={translate('notifications.emptyHint')}
-          />
-        ) : (
-          <ul className="flex flex-col gap-3">
-            {notifications.map((notification) => {
-              const unread = notification.readAt === null;
-              const Icon = iconFor(notification.typeKey);
-              return (
-                <li key={notification.id}>
-                  <Card
-                    className={`flex gap-3 p-4${unread ? ' border-s-primary border-s-[3px]' : ''}`}
-                  >
-                    <span
-                      className={`flex size-9 shrink-0 items-center justify-center rounded-full ${
-                        unread ? 'bg-primary/10 text-primary' : 'bg-secondary text-muted-foreground'
-                      }`}
-                      aria-hidden
+          {notifications.length === 0 ? (
+            <EmptyState
+              icon={<Bell className="size-5" aria-hidden />}
+              title={translate(unreadOnly ? 'notifications.emptyUnread' : 'notifications.empty')}
+              description={translate('notifications.emptyHint')}
+            />
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {notifications.map((notification) => {
+                const unread = notification.readAt === null;
+                const Icon = iconFor(notification.typeKey);
+                return (
+                  <li key={notification.id}>
+                    <Card
+                      className={`flex gap-3 p-4${unread ? ' border-s-primary border-s-[3px]' : ''}`}
                     >
-                      <Icon className="size-4" />
-                    </span>
+                      <span
+                        className={`flex size-9 shrink-0 items-center justify-center rounded-full ${
+                          unread
+                            ? 'bg-primary/10 text-primary'
+                            : 'bg-secondary text-muted-foreground'
+                        }`}
+                        aria-hidden
+                      >
+                        <Icon className="size-4" />
+                      </span>
 
-                    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                      <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
-                        <span
-                          className={`text-foreground min-w-0 flex-1 text-[15px] ${
-                            unread ? 'font-semibold' : 'font-medium'
-                          }`}
-                        >
-                          {notification.subject}
-                        </span>
-                        {unread && <Badge>{translate('notifications.unread')}</Badge>}
-                      </div>
+                      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                        <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
+                          <span
+                            className={`text-foreground min-w-0 flex-1 text-[15px] ${
+                              unread ? 'font-semibold' : 'font-medium'
+                            }`}
+                          >
+                            {notification.subject}
+                          </span>
+                          {unread && <Badge>{translate('notifications.unread')}</Badge>}
+                        </div>
 
-                      <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
-                        <span>{translate(labelKeyFor(notification.typeKey))}</span>
-                        <time dateTime={notification.createdAt}>
-                          {dates.dateTime(notification.createdAt)}
-                        </time>
-                      </div>
+                        <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
+                          <span>{translate(labelKeyFor(notification.typeKey))}</span>
+                          <time dateTime={notification.createdAt}>
+                            {dates.dateTime(notification.createdAt)}
+                          </time>
+                        </div>
 
-                      {/*
+                        {/*
                         The plain-text body, which is what the API serves. An in-app notification is
                         rendered inside the product's own shell, and injecting provider-shaped HTML
                         for the sake of a paragraph tag would be an XSS vector for a formatting
                         nicety.
                       */}
-                      <p className="text-muted-foreground text-sm whitespace-pre-line">
-                        {notification.body}
-                      </p>
+                        <p className="text-muted-foreground text-sm whitespace-pre-line">
+                          {notification.body}
+                        </p>
 
-                      {unread && (
-                        <div className="-ms-3">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            disabled={working}
-                            onClick={() => {
-                              void read(notification.id);
-                            }}
-                          >
-                            <Check className="size-4" aria-hidden />
-                            {translate('notifications.markRead')}
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-                  </Card>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+                        {unread && (
+                          <div className="-ms-3">
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              disabled={working}
+                              onClick={() => {
+                                void read(notification.id);
+                              }}
+                            >
+                              <Check className="size-4" aria-hidden />
+                              {translate('notifications.markRead')}
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    </Card>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
       </div>
     </WorkspacePage>
   );
 }
-
-/** The approvals inbox's segmented switch, so the two inboxes read as one product. */
-const SWITCH_ITEM =
-  'focus-visible:ring-ring flex h-9 items-center rounded-md px-3.5 text-[13px] font-medium text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:outline-none aria-[current]:bg-card aria-[current]:text-foreground aria-[current]:shadow-xs';
 
 /** The same URL `filter` pushes, so the switch is a real link a reader can open in a new tab. */
 function hrefFor(pathname: string, query: string, onlyUnread: boolean): string {

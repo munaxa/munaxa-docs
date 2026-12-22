@@ -205,18 +205,21 @@ export function ReportsScreen({
           </span>
         }
       >
-        <div className="flex flex-wrap gap-2">
+        {/* Light cards to pick from, the picked one dark — the owner's card look (22 Dec 2026). */}
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {reports.map((report) => (
-            <Button
+            <button
               key={report.key}
               type="button"
-              variant={report.key === selected?.key ? 'default' : 'outline'}
+              className="docs-pick"
+              aria-pressed={report.key === selected?.key}
               onClick={() => {
                 choose(report.key);
               }}
             >
+              <span aria-hidden className="docs-stat-bar h-7 w-1 shrink-0 rounded-full" />
               {labelled(translate, REPORT_LABELS, report.key)}
-            </Button>
+            </button>
           ))}
         </div>
         {reports.length === 0 ? (

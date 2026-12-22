@@ -261,7 +261,9 @@ export function ResourceList<TRow>({
   };
 
   return (
-    <>
+    // `docs-list`: the owner's table look (globals.css) — the grid's own row count is hidden there,
+    // because the line under the table already says how many of how many.
+    <div className="docs-list flex flex-col gap-4">
       <Toolbar label={translate('admin.list.search')}>
         <div className="flex flex-wrap items-center gap-2">
           <Input
@@ -464,7 +466,7 @@ export function ResourceList<TRow>({
           ) : null}
         </Dialog>
       )}
-    </>
+    </div>
   );
 
   function menuFor(row: TRow): readonly RowAction[] {

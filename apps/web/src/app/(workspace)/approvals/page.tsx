@@ -45,7 +45,7 @@ export default async function ApprovalsPage({
 
   return (
     <AdminScreen titleKey="approvals.title" descriptionKey="approvals.description">
-      <ApprovalInboxScreen rows={inbox.data} decided={decided} />
+      <ApprovalInboxScreen rows={inbox.data} total={inbox.meta.total} decided={decided} />
     </AdminScreen>
   );
 }

@@ -244,7 +244,7 @@ export const en = {
       deletedBadge: 'Deleted',
       systemBadge: 'Built in',
       inactiveBadge: 'Inactive',
-      count: '{count} of {total}',
+      count: 'Showing {count} of {total}',
       loading: 'Loading…',
       // Named for what the reader is looking at, not for the mechanism: nobody thinks of it as
       // "rows where deleted_at is not null".
@@ -938,6 +938,15 @@ export const en = {
     description: 'What needs your decision, and what you have already decided.',
     inbox: 'Awaiting you',
     decided: 'Decided',
+    board: {
+      waiting: 'Waiting for your decision',
+      waitingHint: 'Including anything you are covering for',
+      overdueHint: 'Past the deadline the workflow set',
+      dueSoon: 'Due this week',
+      dueSoonHint: 'Deadline in the next 7 days',
+      covering: 'For someone you cover',
+      coveringHint: 'Asked of a person you stand in for',
+    },
     empty: 'Nothing is waiting for your decision.',
     emptyDecided: 'You have not decided anything yet.',
     overdue: 'Overdue',

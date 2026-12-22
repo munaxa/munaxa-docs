@@ -98,8 +98,9 @@ export function DeskLead({
 }
 
 /**
- * The big card beside the light cards. Up to four cards go two to a row; more go three to a row on
- * wide screens, so the big card stays the height of its own text and lines up with the cards.
+ * The big card beside the light cards. Four cards go two to a row; three, or more than four, go
+ * three to a row on wide screens, so the big card stays the height of its own text and lines up
+ * with the cards.
  */
 export function DeskBoard({
   lead,
@@ -108,16 +109,30 @@ export function DeskBoard({
   readonly lead: ReactNode;
   readonly children: ReactNode;
 }): ReactNode {
-  const many = Children.count(children) > 4;
+  const count = Children.count(children);
+  const many = count > 4;
+  // Three cards stand in one row beside the big card, each its full height, rather than two and a
+  // gap.
+  const three = count === 3;
   return (
     <section
       className={cn(
         'grid gap-4',
-        many ? 'lg:grid-cols-[1fr_2fr] xl:grid-cols-[1fr_3fr]' : 'lg:grid-cols-[1.25fr_2fr]',
+        many || three
+          ? 'lg:grid-cols-[1fr_2fr] xl:grid-cols-[1fr_3fr]'
+          : 'lg:grid-cols-[1.25fr_2fr]',
       )}
     >
       {lead}
-      <div className={cn('grid gap-4 sm:grid-cols-2', many && 'xl:grid-cols-3')}>{children}</div>
+      <div
+        className={cn(
+          'grid gap-4 sm:grid-cols-2',
+          many && 'xl:grid-cols-3',
+          three && 'xl:grid-cols-3',
+        )}
+      >
+        {children}
+      </div>
     </section>
   );
 }
