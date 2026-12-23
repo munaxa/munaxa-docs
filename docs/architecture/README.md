@@ -64,7 +64,7 @@ rulebook governs.
 
 ## Related
 
-- [Phase 0 reports](../reports/) — repository analysis, technical debt, risk, recommendations.
+- Phase 0 reports — repository analysis, technical debt, risk, recommendations.
 - [Engineering standards](https://github.com/tam2om/munaxa/blob/main/PLATFORM_ENGINEERING_STANDARDS.md) — the mandatory rulebook.
 - [Shared platform](https://github.com/tam2om/munaxa-platform) — the UI layer this product consumes.
 - [School architecture](https://github.com/tam2om/munaxa-school/blob/main/docs/architecture/README.md) — a **reference for patterns

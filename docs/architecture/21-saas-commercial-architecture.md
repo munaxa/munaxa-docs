@@ -189,7 +189,7 @@ export interface BillingPort {
 
 ## 7. What this adds to the build order
 
-The [development recommendations](../reports/development-recommendations.md) put administration at
+The development recommendations put administration at
 Phase 2. Commerce belongs there too, not at the end:
 
 | Phase | Commerce work |

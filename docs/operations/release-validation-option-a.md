@@ -2,7 +2,7 @@
 
 **Status (2026-10-25): release `f8a8bea` is selected and published, not deployed; its approval gates
 are open.** Its evidence is in
-[production-release-package-f8a8bea.md](../reports/production-release-package-f8a8bea.md).
+production-release-package-f8a8bea.md.
 Results from CI, from local builds, or from the `db97825` and `c6a6d8c` images do not count as
 release evidence. `c6a6d8c` was published on 2026-10-24 and is superseded: its API and web images
 carry seven HIGH findings that `f8a8bea` removes (package §3, §4). Its package (#153) is not merged.
@@ -14,7 +14,7 @@ security fixes and this validation.
 
 | Item | Value |
 | --- | --- |
-| Application code | `f8a8bea`, the same as `c6a6d8c`: release `041e827` (ECS task-role S3 credentials, pool-size fix) plus the Docs v2 web design (#137), the i18n catalogues, `@munaxa/platform` 1.7.0, the SMK-1 sign-in fix (#148) and the D-10 fix (#150) ([package](../reports/production-release-package-f8a8bea.md) §1). *As planned on 2026-10-23, at `db97825`:* no API, Prisma or SQL change since `041e827`; #148 and #150 changed the API after that |
+| Application code | `f8a8bea`, the same as `c6a6d8c`: release `041e827` (ECS task-role S3 credentials, pool-size fix) plus the Docs v2 web design (#137), the i18n catalogues, `@munaxa/platform` 1.7.0, the SMK-1 sign-in fix (#148) and the D-10 fix (#150) (package §1). *As planned on 2026-10-23, at `db97825`:* no API, Prisma or SQL change since `041e827`; #148 and #150 changed the API after that |
 | Security fixes to include | #143 (antivirus: Ubuntu zlib and xz-utils updates) and #145 (runtime image: no setuid/setgid programs), both in `c6a6d8c`. Then:<br>• #151: Debian 12 updates at build time;<br>• #154: an API and web runtime without util-linux, zlib, a shell or a package manager, which removes the seven HIGH findings;<br>• #152: ECS hardening (read-only roots, all capabilities dropped). |
 | Release commit | **`f8a8bea62256abb80ad4e33e367ba03bd426d1d8`**: `main` after #151, #154 and #152. CI run 40222555678 green |
 | Not the release | `c6a6d8c` (published 2026-10-24; its API and web images carry the seven HIGH findings), `db97825` (its images lack #143 and #145), `041e827` and `4e8e1ca` (GHCR only) |
@@ -178,7 +178,7 @@ A harness fix may be re-run. A product failure stops the release.
 
 ## 5. Security status
 
-**Release `f8a8bea`, ECR scan on push, read 2026-10-25** ([package](../reports/production-release-package-f8a8bea.md) §3):
+**Release `f8a8bea`, ECR scan on push, read 2026-10-25** (package §3):
 
 | Image | CRITICAL / HIGH / MEDIUM / LOW | Findings |
 | --- | --- | --- |

@@ -2,7 +2,7 @@
 
 **Selected release:** `f8a8bea62256abb80ad4e33e367ba03bd426d1d8` (`f8a8bea`, Option A, remediated
 runtime). It was published to Amazon ECR as three immutable images by run `40225272398`
-([production-release-package-f8a8bea.md](../reports/production-release-package-f8a8bea.md)).
+(production-release-package-f8a8bea.md).
 - **Approval gates still open:**
   - the residual-risk decision (package §6, NOT ACCEPTED);
   - Tier B;
@@ -14,12 +14,12 @@ runtime). It was published to Amazon ECR as three immutable images by run `40225
 
 *Historical:* release `4e8e1ca825b4bc376dc15566c9ba9e5938a6ae7b` (`4e8e1ca`) was published to GHCR
 by run `36819091004`
-([production-release-package-4e8e1ca.md](../reports/production-release-package-4e8e1ca.md)) and
+(production-release-package-4e8e1ca.md) and
 cannot be deployed from ECR. Its application code was the approved `27a8daa`; it superseded `c87519e`, `f5d5bb2` and the `8cb4c14`
 image line, which are historical and not deployable. Launch limitations WF-1, KEY-1 and D-1, subject to formal sign-off before go-live, are in runbook §1a. See
-[production-release-package-27a8daa.md](../reports/production-release-package-27a8daa.md), the
-[staging acceptance report](../reports/staging-acceptance-gate-e94c295.md), the
-[RC report](../reports/release-candidate-final-validation.md) and the
+production-release-package-27a8daa.md, the
+staging acceptance report, the
+RC report and the
 [go-live runbook](./go-live-runbook.md) (§21 step 4 requires this checklist). **How** to implement each item, in order, with commands and
 the final readiness gate: [production-infrastructure-implementation.md](./production-infrastructure-implementation.md).
 
@@ -49,7 +49,7 @@ Statuses: **READY**, **MISSING**, **BLOCKED**, **OPERATOR ACTION REQUIRED**.
 | 6 | Object storage | **MISSING** (no production bucket or origin supplied) | Bucket CORS for the web origin (browser upload), versioning, replication failover, `STORAGE_PUBLIC_URL` previews, independent store probe | Production bucket and its scope. Credentials scoped to it. `STORAGE_PUBLIC_URL` = the production web origin. CORS allowing `PUT`/`GET` from **the actual production origin** (supplied by the operator). Versioning on. Replication configured. Capacity and quota known. Independent monitoring (item 3) | Operator (storage) |
 | 7 | Backup / PITR / failover | **MISSING** (no production database provider, restore destination or credentials supplied) | `edms_backup` backups, verify, a scheduled backup with `BackupFailed` alert, zero-difference DR restore, PITR to a timestamp (cluster-level), one tenant restored to a point in time by extraction from the recovered cluster, replica failover | `edms_backup` created (runbook §6 step 1b). Scheduled backups with verification. WAL archiving/PITR on. Replication. A written failover procedure. Backup alerts reaching on-call. A restore destination and restore credentials. **If the provider's PITR/failover cannot be rehearsed before go-live, this stays NOT READY** and the risk goes to the change approver. No destructive production tests | Operator (DBA) |
 | 8 | Production load baseline | **MISSING** (no production-sized infrastructure; no approved thresholds) | 100 identities, 29,551 requests, 0 failures, 0 rate-limited. **Latency targets missed** on a single 4-CPU host. This does **not** establish production capacity | The measurement in §5 on production-sized infrastructure, compared against thresholds **supplied or approved by the operator** (or existing capacity requirements) | Operator (capacity owner) + release engineer |
-| 9 | Image registry / secrets / configuration | **OPERATOR ACTION REQUIRED** (registry: Amazon ECR, applied 2026-10-22; selected release `f8a8bea` published to ECR 2026-10-25 with a release package, pending its approval gates; `c6a6d8c` and `db97825` superseded; no ECS pull tested yet, §2. Secret store, versioned configuration and signing policy still open) | Images build reproducibly from `27a8daa` (CI run 554) and ran the §16 smoke 29/29 and browser 8/8 in a staging-shaped deployment; release `4e8e1ca` was published to GHCR by run `36819091004` (historical); `db97825` was published to ECR by run `39929830650` (§2) | ☑ A registry with immutable digests and access control (ECR, IMMUTABLE tags, push only by the OIDC publisher role). ☑ API, web and scanner pushed and verified **by digest** (`db97825`; not a selected release). ☑ A selected release with an ECR release package (`f8a8bea`, [package](../reports/production-release-package-f8a8bea.md); its residual-risk decision and Tier B gates are still open). ☐ Pulls by the ECS execution roles proven by a real task (runbook §10.1); IAM simulation passes. The GHCR pull identity (`DOCS_PRODUCTION_PULL_USER`/`_TOKEN`) stays until then. ☐ Signing, if policy requires. ☐ A secret store holding every secret in §3. ☐ Configuration versioned. ☐ A rollback target by digest (runbook §20): none for the first deployment, which must be recorded | Operator (platform) |
+| 9 | Image registry / secrets / configuration | **OPERATOR ACTION REQUIRED** (registry: Amazon ECR, applied 2026-10-22; selected release `f8a8bea` published to ECR 2026-10-25 with a release package, pending its approval gates; `c6a6d8c` and `db97825` superseded; no ECS pull tested yet, §2. Secret store, versioned configuration and signing policy still open) | Images build reproducibly from `27a8daa` (CI run 554) and ran the §16 smoke 29/29 and browser 8/8 in a staging-shaped deployment; release `4e8e1ca` was published to GHCR by run `36819091004` (historical); `db97825` was published to ECR by run `39929830650` (§2) | ☑ A registry with immutable digests and access control (ECR, IMMUTABLE tags, push only by the OIDC publisher role). ☑ API, web and scanner pushed and verified **by digest** (`db97825`; not a selected release). ☑ A selected release with an ECR release package (`f8a8bea`, package; its residual-risk decision and Tier B gates are still open). ☐ Pulls by the ECS execution roles proven by a real task (runbook §10.1); IAM simulation passes. The GHCR pull identity (`DOCS_PRODUCTION_PULL_USER`/`_TOKEN`) stays until then. ☐ Signing, if policy requires. ☐ A secret store holding every secret in §3. ☐ Configuration versioned. ☐ A rollback target by digest (runbook §20): none for the first deployment, which must be recorded | Operator (platform) |
 
 ## 2. Images and publication
 
@@ -81,7 +81,7 @@ provisioning read-only and with no capabilities.
   does not report. That is a difference between scanner databases, not a fix.
 - **Risk acceptance is NOT ACCEPTED.**
 
-Details are in [production-release-package-f8a8bea.md](../reports/production-release-package-f8a8bea.md).
+Details are in production-release-package-f8a8bea.md.
 
 **History: `c6a6d8c`, superseded, not deployable.** Tag
 `image/c6a6d8cefe14f26670de9e8a413bcdd87851306d`, run
@@ -260,7 +260,7 @@ harness's built-in targets are not approved thresholds, and the staging result s
 
 | Requirement | Evidence | Status | Owner |
 | --- | --- | --- | --- |
-| Release `f8a8bea` images published by registry digest | digests, image labels (§2), [package](../reports/production-release-package-f8a8bea.md) | NOT READY: published by run `40225272398` (release smoke 18/18, read-only, no capabilities) and read from ECR 2026-10-25 (no CRITICAL or HIGH); residual risk NOT ACCEPTED (package §6) | Platform |
+| Release `f8a8bea` images published by registry digest | digests, image labels (§2), package | NOT READY: published by run `40225272398` (release smoke 18/18, read-only, no capabilities) and read from ECR 2026-10-25 (no CRITICAL or HIGH); residual risk NOT ACCEPTED (package §6) | Platform |
 | Release `f8a8bea` deployed by those digests in production | deployment manifests, running image IDs | NOT READY (not deployed) | Platform |
 | Staging smoke (Tier B) on the `f8a8bea` digests, including Fargate behaviour of the read-only roots, dropped capabilities and the scanner's signature writes | Tier B results ([release-validation-option-a.md](./release-validation-option-a.md) §2 step 7) | NOT READY (not run). Historical evidence (`416ca94` full gate; `f5d5bb2` STG-12; `27a8daa` §16 smoke 29/29 and browser 8/8) does not count for `f8a8bea` | Release engineer |
 | Production DNS and public TLS | cert chain, HTTPS | NOT READY | Network/PKI |

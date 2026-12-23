@@ -2,7 +2,7 @@
 
 **Purpose:** the runbooks an operator uses, as distinct from the architecture that explains them.
 **Audience:** whoever deploys, restores or is woken up by this product.
-**Status:** written in Phase 18. Living documents — unlike `docs/reports/`, these are edited.
+**Status:** written in Phase 18. Living documents, edited as things change.
 
 [`20-deployment-architecture.md`](../architecture/20-deployment-architecture.md) says what the
 topology *is*. These say what somebody *does*, and the split matters: an architecture document that

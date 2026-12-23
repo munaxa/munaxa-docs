@@ -73,6 +73,6 @@ react to its **events** — never through its repositories or its Prisma models.
 
 ## Status
 
-Built by **Phase 13** — see [`docs/reports/phase-13-dashboard.md`](../../../../../docs/reports/phase-13-dashboard.md).
+Built by **Phase 13**.
 One route, `GET /api/v1/dashboard`, taking no user identifier: that absence is the authorisation for
 the user half.

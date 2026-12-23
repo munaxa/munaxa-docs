@@ -18,7 +18,7 @@ not close without one.
 deployment, one PostgreSQL database per customer. The planning target for the first production
 deployment is **up to 25 tenants** — a launch planning figure, not a product limit. The release to
 deploy is `4e8e1ca`, published as three immutable images
-([production-release-package-4e8e1ca.md](../../reports/production-release-package-4e8e1ca.md)), and
+(production-release-package-4e8e1ca.md), and
 `bda59e8` makes the configured database pool size the one in force.
 
 AWS ECS on Fargate was evaluated read-only against the documented production requirements: immutable

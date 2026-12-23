@@ -78,11 +78,11 @@ The account is the AWS Organizations management account (`o-6i2zz7t70i`), so ser
 policies do not apply to it.
 
 History in `800728620253`: bootstrap applied 2026-10-04 at `6dac383`
-([evidence](../../docs/reports/production-bootstrap-apply-evidence.md),
-[network fix](../../docs/reports/production-bootstrap-network-fix-evidence.md)); core at `4e728bb`
-and `2b214e9` ([roles](../../docs/reports/production-core-apply-evidence.md),
-[network](../../docs/reports/production-core-network-evidence.md)); data at `8a8c240`
-([evidence](../../docs/reports/production-data-apply-evidence.md)).
+(evidence,
+network fix); core at `4e728bb`
+and `2b214e9` (roles,
+network); data at `8a8c240`
+(evidence).
 
 Production remains **NOT READY**.
 

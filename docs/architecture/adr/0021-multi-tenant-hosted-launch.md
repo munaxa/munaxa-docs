@@ -57,7 +57,7 @@ Each tenant is therefore provisioned **in single-tenant form**: `TENANT_ID`/`TEN
 tenant, with that tenant's database.
 This is the procedure in [go-live-runbook.md §6](../../operations/go-live-runbook.md) step 5. It is
 known finding D-1 in
-[release-candidate-final-validation.md §5](../../reports/release-candidate-final-validation.md).
+release-candidate-final-validation.md §5.
 
 No new provisioning implementation is introduced. Onboarding a tenant is, in order:
 

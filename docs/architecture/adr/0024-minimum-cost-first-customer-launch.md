@@ -481,7 +481,7 @@ These documents still describe the earlier design; ADRs themselves are not edite
 - ADR-0021 §6's statement that the S3 adapter has no role-based credential provider.
 - The comment in `apps/web/next.config.ts` that the API is never reached from the browser.
 - The private-subnet, NAT-based network plan in the
-  [region validation report](../../reports/aws-region-validation-eu-central-1.md).
+  region validation report.
 
 ### Still open, and not decided here
 

@@ -13,8 +13,7 @@ docs/
 ├── README.md            THIS INDEX
 ├── architecture/        the binding Phase 0 blueprint (00–21) + adr/
 ├── operations/          the runbooks (Phase 18)
-├── ui/                  how the web client is verified (Phase 5.2)
-└── reports/             release packages and production evidence the runbooks cite
+└── ui/                  how the web client is verified (Phase 5.2)
 ```
 
 **`architecture/` says what a thing *is*; `operations/` says what somebody *does*.** The split
