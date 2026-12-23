@@ -483,6 +483,8 @@ export const ar: Catalogue = {
       one: 'قاعدة ترقيم',
       separator: 'الفاصل',
       separatorNone: 'بلا فاصل',
+      separatorBefore: 'الفاصل قبل هذا الجزء',
+      separatorSameAsRule: 'نفسه ({separator})',
       segments: 'الأجزاء',
       addSegment: 'إضافة جزء',
       sample: 'مثال',

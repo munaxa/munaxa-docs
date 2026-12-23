@@ -508,6 +508,9 @@ export const en = {
       one: 'numbering rule',
       separator: 'Separator',
       separatorNone: 'None',
+      /** The picker on each part after the first: what is written between it and the part before. */
+      separatorBefore: 'Separator before this part',
+      separatorSameAsRule: 'Same ({separator})',
       segments: 'Parts',
       addSegment: 'Add part',
       sample: 'Example',

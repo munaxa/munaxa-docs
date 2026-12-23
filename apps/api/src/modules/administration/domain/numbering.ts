@@ -20,7 +20,7 @@ import {
  */
 
 /** A segment, as stored on a rule. Mirrors `numberSegmentSchema` in `@edms/contracts`. */
-export type NumberSegment =
+export type NumberSegment = (
   | { readonly kind: 'LITERAL'; readonly value: string }
   | { readonly kind: 'COMPANY_CODE'; readonly optional?: boolean }
   | { readonly kind: 'ENTITY_CODE'; readonly optional?: boolean }
@@ -30,7 +30,14 @@ export type NumberSegment =
   | { readonly kind: 'CATEGORY_CODE'; readonly optional?: boolean }
   | { readonly kind: 'YEAR'; readonly digits?: 2 | 4 }
   | { readonly kind: 'MONTH' }
-  | { readonly kind: 'SEQUENCE'; readonly padding?: number };
+  | { readonly kind: 'SEQUENCE'; readonly padding?: number }
+) & {
+  /**
+   * The separator written before this segment when it differs from the rule's. Absent means the
+   * rule's separator; ignored on whichever segment ends up first in the number.
+   */
+  readonly separatorBefore?: string | undefined;
+};
 
 export interface NumberingRuleShape {
   readonly separator: string;
@@ -141,7 +148,7 @@ export function checkRule(rule: NumberingRuleShape): readonly RuleRejection[] {
     // documents, one number (§1).
     rejections.push('AMBIGUOUS_OPTIONAL_SEGMENTS');
   }
-  if (optional.length > 0 && rule.separator.length === 0) {
+  if (optional.some((segment) => !hasSeparatorsAround(rule, segment))) {
     // Without a separator there is nothing to drop *with* the segment, so `A` + `B` and `AB` are the
     // same string before any code content is considered.
     rejections.push('OPTIONAL_WITHOUT_SEPARATOR');
@@ -187,6 +194,36 @@ function checkResetScope(rule: NumberingRuleShape): readonly RuleRejection[] {
   return rejections;
 }
 
+/** The separator written before the segment at `index`: its own, or the rule's. */
+function separatorBefore(rule: NumberingRuleShape, segment: NumberSegment): string {
+  return segment.separatorBefore ?? rule.separator;
+}
+
+/**
+ * Whether an optional segment has a separator on each side it touches. Without one there is
+ * nothing to drop *with* the segment, so `A` + `B` and `AB` are the same string.
+ */
+function hasSeparatorsAround(rule: NumberingRuleShape, segment: NumberSegment): boolean {
+  const index = rule.segments.indexOf(segment);
+  const next = rule.segments[index + 1];
+  const before = index === 0 ? null : separatorBefore(rule, segment);
+  const after = next === undefined ? null : separatorBefore(rule, next);
+  return before !== '' && after !== '';
+}
+
+/**
+ * Joins rendered parts, each with the separator its own segment asks for. The first part present
+ * takes no separator, which is how a dropped optional segment takes its separator with it.
+ */
+function joinParts(
+  rule: NumberingRuleShape,
+  parts: readonly { readonly segment: NumberSegment; readonly text: string }[],
+): string {
+  return parts
+    .map((part, index) => (index === 0 ? '' : separatorBefore(rule, part.segment)) + part.text)
+    .join('');
+}
+
 function isOptional(segment: NumberSegment): boolean {
   return 'optional' in segment && segment.optional === true;
 }
@@ -214,7 +251,7 @@ export function formatNumber(
   sequenceValue: bigint,
 ): FormattedNumber {
   const omitted: NumberSegmentKindKey[] = [];
-  const parts: string[] = [];
+  const parts: { segment: NumberSegment; text: string }[] = [];
 
   for (const segment of rule.segments) {
     const rendered = renderSegment(segment, context, sequenceValue);
@@ -224,10 +261,10 @@ export function formatNumber(
       omitted.push(segment.kind);
       continue;
     }
-    parts.push(rendered);
+    parts.push({ segment, text: rendered });
   }
 
-  return { formatted: parts.join(rule.separator), omitted };
+  return { formatted: joinParts(rule, parts), omitted };
 }
 
 function renderSegment(
@@ -330,7 +367,9 @@ export function scopeKeyFor(rule: NumberingRuleShape, context: NumberingContext)
 }
 
 export type ManualNumberRejection =
-  'SHAPE_MISMATCH' | 'REQUIRED_CODE_MISSING' | 'SEQUENCE_OUT_OF_RANGE';
+  | 'SHAPE_MISMATCH'
+  | 'REQUIRED_CODE_MISSING'
+  | 'SEQUENCE_OUT_OF_RANGE';
 
 export interface ManualNumberMatch {
   readonly sequenceValue: bigint;
@@ -362,20 +401,20 @@ export function matchManualNumber(
   context: Omit<NumberingContext, 'assignedAt'>,
   candidate: string,
 ): ManualNumberMatch | ManualNumberRejection {
-  const parts: string[] = [];
+  const parts: { segment: NumberSegment; text: string }[] = [];
   let yearDigits: 2 | 4 | null = null;
 
   for (const segment of rule.segments) {
     switch (segment.kind) {
       case NumberSegmentKind.YEAR:
         yearDigits = segment.digits ?? 4;
-        parts.push(`(?<year>\\d{${String(yearDigits)}})`);
+        parts.push({ segment, text: `(?<year>\\d{${String(yearDigits)}})` });
         break;
       case NumberSegmentKind.MONTH:
-        parts.push('(?<month>0[1-9]|1[0-2])');
+        parts.push({ segment, text: '(?<month>0[1-9]|1[0-2])' });
         break;
       case NumberSegmentKind.SEQUENCE:
-        parts.push(`(?<sequence>\\d{${String(segment.padding ?? 4)},})`);
+        parts.push({ segment, text: `(?<sequence>\\d{${String(segment.padding ?? 4)},})` });
         break;
       default: {
         const rendered = renderSegment(segment, { ...context, assignedAt: new Date(0) }, 0n);
@@ -388,13 +427,18 @@ export function matchManualNumber(
           // gap to expose the misconfiguration; the manual path refuses for the same reason.
           return 'REQUIRED_CODE_MISSING';
         }
-        parts.push(escapeForPattern(rendered));
+        parts.push({ segment, text: escapeForPattern(rendered) });
       }
     }
   }
 
   const pattern = new RegExp(
-    `^${parts.join(escapeForPattern(rule.separator))}$`,
+    `^${parts
+      .map(
+        (part, index) =>
+          (index === 0 ? '' : escapeForPattern(separatorBefore(rule, part.segment))) + part.text,
+      )
+      .join('')}$`,
     // The codes carry their own case; nothing here is case-insensitive, because `qa-0001` and
     // `QA-0001` as one number would be two spellings of it.
   );

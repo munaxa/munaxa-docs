@@ -53,6 +53,16 @@ const literalValueSchema = z
   .max(16)
   .regex(/^[A-Za-z0-9]+$/, 'A literal segment is letters and digits only.');
 
+/** Something a number is joined with, and that therefore may not appear inside a segment. */
+export const separatorSchema = z.enum(['-', '/', '.', '_', '']);
+
+/**
+ * The separator written *before* a segment, when it differs from the rule's own. Absent means the
+ * rule's separator. Ignored on whichever segment ends up first in the number, since nothing comes
+ * before it — `QA/2026-0001` is a literal, then `/`, then the year, then `-`, then the counter.
+ */
+const separatorBefore = { separatorBefore: separatorSchema.optional() };
+
 /**
  * A segment.
  *
@@ -64,50 +74,57 @@ const literalValueSchema = z
 export const numberSegmentSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal(NumberSegmentKind.LITERAL),
+    ...separatorBefore,
     value: literalValueSchema,
   }),
   z.object({
     kind: z.literal(NumberSegmentKind.COMPANY_CODE),
+    ...separatorBefore,
     optional: z.boolean().default(false),
   }),
   z.object({
     kind: z.literal(NumberSegmentKind.ENTITY_CODE),
+    ...separatorBefore,
     optional: z.boolean().default(false),
   }),
   z.object({
     kind: z.literal(NumberSegmentKind.BRANCH_CODE),
+    ...separatorBefore,
     optional: z.boolean().default(false),
   }),
   z.object({
     kind: z.literal(NumberSegmentKind.DEPARTMENT_CODE),
+    ...separatorBefore,
     optional: z.boolean().default(false),
   }),
   z.object({
     kind: z.literal(NumberSegmentKind.DOCUMENT_TYPE_CODE),
+    ...separatorBefore,
     optional: z.boolean().default(false),
   }),
   z.object({
     kind: z.literal(NumberSegmentKind.CATEGORY_CODE),
+    ...separatorBefore,
     optional: z.boolean().default(false),
   }),
   z.object({
     kind: z.literal(NumberSegmentKind.YEAR),
+    ...separatorBefore,
     /** Two or four digits of the **assignment** year, in the tenant's timezone (§1). */
     digits: z.union([z.literal(2), z.literal(4)]).default(4),
   }),
   z.object({
     kind: z.literal(NumberSegmentKind.MONTH),
+    ...separatorBefore,
   }),
   z.object({
     kind: z.literal(NumberSegmentKind.SEQUENCE),
+    ...separatorBefore,
     padding: paddingSchema.default(4),
   }),
 ]);
 
 export type NumberSegment = z.infer<typeof numberSegmentSchema>;
-
-/** Something a number is joined with, and that therefore may not appear inside a segment. */
-export const separatorSchema = z.enum(['-', '/', '.', '_', '']);
 
 const numberingRuleShape = {
   key: configurationKeySchema,
