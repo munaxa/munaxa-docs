@@ -21,10 +21,13 @@ export function CompanyForm({
   next,
   failed = false,
   oneClick = false,
+  organisation = '',
 }: {
   next: string;
   failed?: boolean;
   oneClick?: boolean;
+  /** Prefilled organisation (`?organisation=`), e.g. from the link a new cloud customer gets. */
+  organisation?: string;
 }): React.ReactNode {
   const translate = useTranslate();
   const [state, action] = useActionState<CompanySignInState, FormData>(companySignInAction, EMPTY);
@@ -67,12 +70,30 @@ export function CompanyForm({
             hint={translate('auth.organisationHint')}
             required
           >
-            <Input name="tenant" autoComplete="organization" spellCheck={false} required />
+            <Input
+              name="tenant"
+              autoComplete="organization"
+              spellCheck={false}
+              defaultValue={organisation}
+              required
+            />
           </Field>
         </>
       )}
 
       <Submit oneClick={oneClick} />
+
+      {oneClick ? (
+        // One click signs in to this Docs' own organisation. A customer Munaxa Control made in the
+        // cloud (ADR-0027) is another organisation on the same Docs: it names itself here, and the
+        // API signs it in with the cloud client for that organisation only.
+        <Link
+          className="text-sm underline"
+          href={`/login/company?organisation=&next=${encodeURIComponent(next)}` as Route}
+        >
+          {translate('auth.signInToOtherOrganisation')}
+        </Link>
+      ) : null}
 
       <Link
         className="text-sm underline"

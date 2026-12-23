@@ -81,6 +81,8 @@ export const en = {
     federationNotSetUp:
       'Sign in with Munaxa is not set up on this Docs yet. Use your Docs password.',
     federationContinue: 'Continue',
+    /** A customer Munaxa Control made in the cloud (ADR-0027) signs in by naming its organisation. */
+    signInToOtherOrganisation: 'Sign in to another organisation',
     federationNotOffered:
       'Your organisation has not set up this sign-in for that email address. Use your Docs password.',
     federationFailed: 'That sign-in could not be completed. Please try again.',
