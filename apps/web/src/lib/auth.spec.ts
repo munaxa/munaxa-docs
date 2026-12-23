@@ -279,7 +279,7 @@ describe('one-step sign-in falls back to this Docs’ own organisation (owner, 2
   it('says a refused flow was one-step when it named no organisation', async () => {
     apiFetch.mockResolvedValueOnce({ federated: true, authorizationUrl: AUTHORIZE });
     await startFederatedSignIn({ email: '', tenant: '', next: '/documents' });
-    expect(await abandonFederatedSignIn()).toEqual({ oneStep: true, next: '/documents' });
+    expect(await abandonFederatedSignIn('s1')).toEqual({ oneStep: true, next: '/documents' });
     expect(jar.values.get(FEDERATION_COOKIE)?.value ?? '').toBe('');
   });
 
@@ -287,13 +287,24 @@ describe('one-step sign-in falls back to this Docs’ own organisation (owner, 2
     apiFetch.mockResolvedValueOnce({ federated: true, authorizationUrl: AUTHORIZE });
     await startFederatedSignIn({ email: '', tenant: '', next: '/', internal: true });
     expect(apiFetch).toHaveBeenLastCalledWith({ path: '/auth/federation?internal=1' });
-    expect(await abandonFederatedSignIn()).toEqual({ oneStep: false, next: '/' });
+    expect(await abandonFederatedSignIn('s1')).toEqual({ oneStep: false, next: '/' });
   });
 
   it('is not one-step for a named organisation, or with no binding at all', async () => {
     apiFetch.mockResolvedValueOnce({ federated: true, authorizationUrl: AUTHORIZE });
     await startFederatedSignIn({ email: 'ada@acme.test', tenant: 'acme', next: '/' });
-    expect((await abandonFederatedSignIn()).oneStep).toBe(false);
-    expect((await abandonFederatedSignIn()).oneStep).toBe(false);
+    expect((await abandonFederatedSignIn('s1')).oneStep).toBe(false);
+    expect((await abandonFederatedSignIn('s1')).oneStep).toBe(false);
+  });
+
+  it('never leads on for a callback without this flow’s state (security review L-1)', async () => {
+    apiFetch.mockResolvedValue({ federated: true, authorizationUrl: AUTHORIZE });
+    await startFederatedSignIn({ email: '', tenant: '', next: '/' });
+    expect((await abandonFederatedSignIn('another-state')).oneStep).toBe(false);
+    expect(jar.values.get(FEDERATION_COOKIE)?.value ?? '').toBe('');
+    await startFederatedSignIn({ email: '', tenant: '', next: '/' });
+    expect((await abandonFederatedSignIn(null)).oneStep).toBe(false);
+    await startFederatedSignIn({ email: '', tenant: '', next: '/' });
+    expect((await abandonFederatedSignIn('')).oneStep).toBe(false);
   });
 });

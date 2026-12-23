@@ -274,7 +274,7 @@ export async function startFederatedSignIn(input: {
  * `access_denied` for a person none of whose organisations has a Docs here, Munaxa's own staff
  * among them, and their Identity session means they are not asked for a password again.
  */
-export async function abandonFederatedSignIn(): Promise<{
+export async function abandonFederatedSignIn(state: string | null = null): Promise<{
   readonly oneStep: boolean;
   readonly next: string;
 }> {
@@ -283,7 +283,16 @@ export async function abandonFederatedSignIn(): Promise<{
   spendBinding(store);
   try {
     const binding = JSON.parse(raw ?? '') as FederationBinding;
-    if (typeof binding?.tenant !== 'string' || typeof binding.next !== 'string') {
+    if (
+      typeof binding?.tenant !== 'string' ||
+      typeof binding.next !== 'string' ||
+      typeof binding.stateDigest !== 'string'
+    ) {
+      return { oneStep: false, next: '/' };
+    }
+    // Only this browser's own flow may lead on (security review L-1): a link from another site
+    // carrying an error, but not this flow's `state`, ends on the failure page like any other.
+    if (state === null || state === '' || (await digest(state)) !== binding.stateDigest) {
       return { oneStep: false, next: '/' };
     }
     return { oneStep: binding.tenant === '' && binding.internal !== true, next: binding.next };
