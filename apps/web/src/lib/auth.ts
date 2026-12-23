@@ -195,6 +195,8 @@ interface FederationBinding {
   readonly stateDigest: string;
   readonly tenant: string;
   readonly next: string;
+  /** The deployment's own organisation's sign-in, asked for after a one-step one found none. */
+  readonly internal?: boolean;
 }
 
 const digest = async (value: string): Promise<string> => {
@@ -226,6 +228,8 @@ export async function startFederatedSignIn(input: {
   readonly email: string;
   readonly tenant: string;
   readonly next: string;
+  /** `true`: this Docs' own organisation, not the one-step sign-in (see `abandonFederatedSignIn`). */
+  readonly internal?: boolean;
 }): Promise<FederatedStart> {
   let offer: { federated: boolean; authorizationUrl: string | null };
   try {
@@ -234,6 +238,7 @@ export async function startFederatedSignIn(input: {
     const query = new URLSearchParams();
     if (input.email !== '') query.set('email', input.email);
     if (input.tenant !== '') query.set('tenant', input.tenant);
+    if (input.internal === true) query.set('internal', '1');
     offer = await apiFetch<{ federated: boolean; authorizationUrl: string | null }>({
       path: query.size === 0 ? '/auth/federation' : `/auth/federation?${query.toString()}`,
     });
@@ -250,6 +255,7 @@ export async function startFederatedSignIn(input: {
     stateDigest: await digest(state),
     tenant: input.tenant,
     next: input.next,
+    ...(input.internal === true && { internal: true }),
   };
   (await cookies()).set(FEDERATION_COOKIE, JSON.stringify(binding), {
     httpOnly: true,
@@ -261,9 +267,29 @@ export async function startFederatedSignIn(input: {
   return { ok: true, authorizationUrl: offer.authorizationUrl };
 }
 
-/** Spends the binding without completing, for a callback that carries the provider's error. */
-export async function abandonFederatedSignIn(): Promise<void> {
-  spendBinding(await cookies());
+/**
+ * Spends the binding without completing, for a callback that carries the provider's error. Says
+ * whether the flow was a one-step sign-in (no organisation named, not already this Docs' own), so
+ * the callback can try this Docs' own organisation next: Munaxa Identity answers a one-step flow
+ * `access_denied` for a person none of whose organisations has a Docs here, Munaxa's own staff
+ * among them, and their Identity session means they are not asked for a password again.
+ */
+export async function abandonFederatedSignIn(): Promise<{
+  readonly oneStep: boolean;
+  readonly next: string;
+}> {
+  const store = await cookies();
+  const raw = store.get(FEDERATION_COOKIE)?.value;
+  spendBinding(store);
+  try {
+    const binding = JSON.parse(raw ?? '') as FederationBinding;
+    if (typeof binding?.tenant !== 'string' || typeof binding.next !== 'string') {
+      return { oneStep: false, next: '/' };
+    }
+    return { oneStep: binding.tenant === '' && binding.internal !== true, next: binding.next };
+  } catch {
+    return { oneStep: false, next: '/' };
+  }
 }
 
 export type FederatedCompletion =

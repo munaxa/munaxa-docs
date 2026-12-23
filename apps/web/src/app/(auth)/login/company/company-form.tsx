@@ -22,12 +22,15 @@ export function CompanyForm({
   failed = false,
   oneClick = false,
   organisation = '',
+  passwordLink = true,
 }: {
   next: string;
   failed?: boolean;
   oneClick?: boolean;
   /** Prefilled organisation (`?organisation=`), e.g. from the link a new cloud customer gets. */
   organisation?: string;
+  /** Whether a Docs password can be used here at all (PASSWORD_SIGN_IN not `disabled`). */
+  passwordLink?: boolean;
 }): React.ReactNode {
   const translate = useTranslate();
   const [state, action] = useActionState<CompanySignInState, FormData>(companySignInAction, EMPTY);
@@ -83,24 +86,14 @@ export function CompanyForm({
 
       <Submit oneClick={oneClick} />
 
-      {oneClick ? (
-        // One click signs in to this Docs' own organisation. A customer Munaxa Control made in the
-        // cloud (ADR-0027) is another organisation on the same Docs: it names itself here, and the
-        // API signs it in with the cloud client for that organisation only.
+      {passwordLink ? (
         <Link
           className="text-sm underline"
-          href={`/login/company?organisation=&next=${encodeURIComponent(next)}` as Route}
+          href={`/login?password=1&next=${encodeURIComponent(next)}` as Route}
         >
-          {translate('auth.signInToOtherOrganisation')}
+          {translate('auth.signInWithPassword')}
         </Link>
       ) : null}
-
-      <Link
-        className="text-sm underline"
-        href={`/login?password=1&next=${encodeURIComponent(next)}` as Route}
-      >
-        {translate('auth.signInWithPassword')}
-      </Link>
     </form>
   );
 }

@@ -154,6 +154,14 @@ export class DefaultFederationService implements FederationService {
       (placement ? this.munaxa.tenants.get(placement.slug) : undefined) ??
       ((await this.cloudOrganisationOf(tenantId)) !== null ? this.munaxa.cloud : undefined);
     if (configured === undefined || configured === null) return null;
+    return this.credentialOf(issuer, configured);
+  }
+
+  /** A Munaxa sign-in client as a provider credential: the deployment's, never a tenant's row. */
+  private credentialOf(
+    issuer: string,
+    configured: { readonly clientId: string; readonly clientSecret: string },
+  ): IdentityProviderCredential {
     return {
       // Only the discovery cache is keyed by this id; people are linked to the tenant's own row
       // (`ensureMunaxa`), which the foreign key on `user` requires.
@@ -204,7 +212,23 @@ export class DefaultFederationService implements FederationService {
   }
 
   async organisationNeeded(): Promise<boolean> {
+    if (this.oneStep()) return false;
     return (await this.tenantWithoutSlug()) === null;
+  }
+
+  /**
+   * Whether a sign-in naming no organisation goes through the cloud client without naming one
+   * (one-step sign-in, owner 23 Dec 2026): the person types their address and password once, on
+   * Munaxa's page, and Munaxa Identity signs them in to their own organisation (asking only among
+   * their own if they have several). Only where this deployment serves customers Control made.
+   */
+  private oneStep(): boolean {
+    return (
+      this.munaxa.issuer !== null &&
+      this.munaxa.cloud !== undefined &&
+      this.munaxa.cloud !== null &&
+      this.registry.cloudTenantOf !== undefined
+    );
   }
 
   /**
@@ -241,7 +265,18 @@ export class DefaultFederationService implements FederationService {
    */
   private readonly redirectUri: string;
 
-  async offerFor(email: string, tenantSlug: string): Promise<FederationOffer> {
+  async offerFor(
+    email: string,
+    tenantSlug: string,
+    options: { readonly internal?: boolean } = {},
+  ): Promise<FederationOffer> {
+    if (tenantSlug === '' && email === '' && options.internal !== true && this.oneStep()) {
+      const cloud = this.munaxa.cloud;
+      const issuer = this.munaxa.issuer;
+      if (cloud && issuer !== null) {
+        return this.authorizationFor(this.credentialOf(issuer, cloud), null, '', null, true);
+      }
+    }
     const tenantId =
       tenantSlug === '' ? await this.tenantWithoutSlug() : await this.resolveTenant(tenantSlug);
     if (!tenantId) {
@@ -309,9 +344,10 @@ export class DefaultFederationService implements FederationService {
   /** The provider's authorization URL for a new flow, its `state` and `nonce` remembered. */
   private async authorizationFor(
     resolved: IdentityProviderRecord,
-    tenantId: TenantId,
+    tenantId: TenantId | null,
     email: string,
     organisation: string | null = null,
+    discover = false,
   ): Promise<FederationOffer> {
     const metadata = await this.discovery.resolve(resolved);
     if (!metadata) {
@@ -332,6 +368,7 @@ export class DefaultFederationService implements FederationService {
       redirectUri: this.redirectUri,
       createdAt: this.clock.now().toISOString(),
       organisation,
+      ...(discover && { discover: true }),
     };
     // Keyed by the state's digest and holding the nonce's, so a leaked cache yields neither in a
     // usable form. Bounded by a TTL, because an authorization somebody abandoned must not sit
@@ -376,7 +413,20 @@ export class DefaultFederationService implements FederationService {
     }
     await this.cache.delete(cacheKey(digestOf(input.state)));
 
-    const tenantId = pending.tenantId;
+    let tenantId: TenantId;
+    let organisation: string | null;
+    /** The one-step flow's claims, verified before its tenant was known; null otherwise. */
+    let verified: Record<string, unknown> | null = null;
+    if (pending.discover === true) {
+      const found = await this.discovered(pending, input);
+      tenantId = found.tenantId;
+      organisation = found.organisation;
+      verified = found.claims;
+    } else {
+      if (pending.tenantId === null) throw new UnauthenticatedError(REJECTED);
+      tenantId = pending.tenantId;
+      organisation = pending.organisation ?? null;
+    }
     // Its own unit of work, and deliberately not the one the provisioning block below opens: the
     // token exchange between them is the provider's HTTP endpoint, and holding a database
     // transaction across somebody else's network call is how a slow provider becomes a database
@@ -416,67 +466,21 @@ export class DefaultFederationService implements FederationService {
       throw new UnauthenticatedError(REJECTED);
     }
 
-    const metadata = await this.discovery.resolve(provider);
-    if (!metadata) {
-      throw new UnauthenticatedError(REJECTED);
-    }
-    const exchanged = await this.discovery.exchange(
-      provider,
-      metadata.document,
-      input.code,
-      pending.redirectUri,
-    );
-    if (!exchanged) {
-      this.logger.warn('A token exchange was refused by the provider', {
-        correlationId: input.correlationId,
-      });
-      throw new UnauthenticatedError(REJECTED);
-    }
-
-    // The nonce is compared against the digest we stored, so the cache never holds the value that
-    // would let somebody forge a token — and `verifyIdToken` does the comparison in constant time
-    // against the claim. The digest round trip is why the plaintext nonce is reconstructed from
-    // the token rather than from the cache.
-    const outcome = verifyIdToken(exchanged.idToken, metadata.keys as readonly Jwk[], {
-      issuer: provider.issuer,
-      audience: provider.clientId,
-      nonce: nonceFromToken(exchanged.idToken),
-      now: this.clock.now(),
-    });
-    if (!outcome.ok) {
-      this.logger.warn('A federated ID token was refused', {
-        reason: outcome.reason,
-        correlationId: input.correlationId,
-      });
-      await this.recordFailure(tenantId, input, outcome.reason);
-      throw new UnauthenticatedError(REJECTED);
-    }
-    // The nonce claim is compared against the digest we stored. `verifyIdToken` has already
-    // checked the claim is a string and matches what was passed in; this is what binds it to
-    // *our* flow rather than to any flow.
-    const presentedNonce = outcome.claims['nonce'];
-    if (
-      typeof presentedNonce !== 'string' ||
-      !constantTimeEquals(digestOf(presentedNonce), pending.nonceDigest)
-    ) {
-      this.logger.warn('A federated ID token carried another flow’s nonce', {
-        correlationId: input.correlationId,
-      });
-      await this.recordFailure(tenantId, input, 'NONCE_NOT_OURS');
-      throw new UnauthenticatedError(REJECTED);
-    }
+    // A one-step flow verified its token before its tenant was known; every other flow here.
+    const claims = verified ?? (await this.verifiedClaims(provider, pending, input, tenantId));
 
     // A tenant Munaxa Control made signs in through a client that serves every organisation, so
     // the token must say it was issued for this tenant's: a person of another customer, whose
     // address happens to match an account here, must not get in (ADR-0027).
-    // The organisation is the one the flow was started for, and must still be the tenant's now; and
-    // a token from the cloud client is never accepted without one (review L-2: fail closed).
-    const organisation = pending.organisation ?? null;
+    // The organisation is the one the flow was started for (or, one-step, the one the token named
+    // and the directory maps to this tenant), and must still be the tenant's now; and a token from
+    // the cloud client is never accepted without one (review L-2: fail closed).
     const cloudClient = munaxa !== null && this.munaxa.cloud?.clientId === munaxa.clientId;
     const current = munaxa === null ? null : await this.cloudOrganisationOf(tenantId);
     if (
+      (pending.discover === true && !cloudClient) ||
       (cloudClient && (organisation === null || current !== organisation)) ||
-      (organisation !== null && outcome.claims['org'] !== organisation)
+      (organisation !== null && claims['org'] !== organisation)
     ) {
       this.logger.warn('A federated ID token was issued for another organisation', {
         correlationId: input.correlationId,
@@ -489,10 +493,10 @@ export class DefaultFederationService implements FederationService {
     // Read as strings or not at all. A provider that sends an object where a subject belongs is a
     // provider whose assertion this product does not understand, and coercing it would put
     // `[object Object]` in the column that identifies a person for ever.
-    const externalId = claimAsString(outcome.claims[mapping.subject]);
-    const email = normalizeEmail(claimAsString(outcome.claims[mapping.email]));
-    const displayName = claimAsString(outcome.claims[mapping.displayName]) || email;
-    const groups = mapping.groups === null ? [] : claimAsStrings(outcome.claims[mapping.groups]);
+    const externalId = claimAsString(claims[mapping.subject]);
+    const email = normalizeEmail(claimAsString(claims[mapping.email]));
+    const displayName = claimAsString(claims[mapping.displayName]) || email;
+    const groups = mapping.groups === null ? [] : claimAsStrings(claims[mapping.groups]);
 
     if (externalId === '' || email === '') {
       await this.recordFailure(tenantId, input, 'INCOMPLETE_CLAIMS');
@@ -501,7 +505,7 @@ export class DefaultFederationService implements FederationService {
     // An address only finds or creates an account when the provider says it checked it. Munaxa
     // Identity sends `email_verified: true` only for an address shown to belong to the person
     // (munaxa-identity#34). Without it, only an account already bound to this subject signs in.
-    const emailVerified = outcome.claims['email_verified'] === true;
+    const emailVerified = claims['email_verified'] === true;
     /*
      * The transaction below decides the outcome, and a refusal it decides is carried *out* of it
      * rather than thrown from inside — Slice 62.
@@ -704,9 +708,117 @@ export class DefaultFederationService implements FederationService {
     return { ...signIn.result, tenantSlug: placement?.slug ?? '' };
   }
 
+  /**
+   * Exchanges the code and verifies the ID token against this flow: signature, issuer, audience,
+   * expiry, and the nonce against the digest the flow stored. The claims, or a refusal.
+   */
+  private async verifiedClaims(
+    provider: IdentityProviderCredential,
+    pending: PendingAuthorization,
+    input: {
+      readonly code: string;
+      readonly correlationId: string;
+      readonly ipAddress: string | null;
+      readonly userAgent: string | null;
+    },
+    tenantId: TenantId | null,
+  ): Promise<Record<string, unknown>> {
+    const metadata = await this.discovery.resolve(provider);
+    if (!metadata) {
+      throw new UnauthenticatedError(REJECTED);
+    }
+    const exchanged = await this.discovery.exchange(
+      provider,
+      metadata.document,
+      input.code,
+      pending.redirectUri,
+    );
+    if (!exchanged) {
+      this.logger.warn('A token exchange was refused by the provider', {
+        correlationId: input.correlationId,
+      });
+      throw new UnauthenticatedError(REJECTED);
+    }
+
+    // The nonce is compared against the digest we stored, so the cache never holds the value that
+    // would let somebody forge a token — and `verifyIdToken` does the comparison in constant time
+    // against the claim. The digest round trip is why the plaintext nonce is reconstructed from
+    // the token rather than from the cache.
+    const outcome = verifyIdToken(exchanged.idToken, metadata.keys as readonly Jwk[], {
+      issuer: provider.issuer,
+      audience: provider.clientId,
+      nonce: nonceFromToken(exchanged.idToken),
+      now: this.clock.now(),
+    });
+    if (!outcome.ok) {
+      this.logger.warn('A federated ID token was refused', {
+        reason: outcome.reason,
+        correlationId: input.correlationId,
+      });
+      await this.recordFailure(tenantId, input, outcome.reason);
+      throw new UnauthenticatedError(REJECTED);
+    }
+    // The nonce claim is compared against the digest we stored. `verifyIdToken` has already
+    // checked the claim is a string and matches what was passed in; this is what binds it to
+    // *our* flow rather than to any flow.
+    const presentedNonce = outcome.claims['nonce'];
+    if (
+      typeof presentedNonce !== 'string' ||
+      !constantTimeEquals(digestOf(presentedNonce), pending.nonceDigest)
+    ) {
+      this.logger.warn('A federated ID token carried another flow’s nonce', {
+        correlationId: input.correlationId,
+      });
+      await this.recordFailure(tenantId, input, 'NONCE_NOT_OURS');
+      throw new UnauthenticatedError(REJECTED);
+    }
+    return outcome.claims;
+  }
+
+  /**
+   * One-step sign-in's half of the callback: the token is verified with the cloud client before
+   * any tenant is chosen, and the tenant is then the one Munaxa Control made for the organisation
+   * the token carries. Never one the browser named: the organisation comes from Munaxa Identity's
+   * signature, and Identity names only one this person belongs to and the cloud client serves.
+   */
+  private async discovered(
+    pending: PendingAuthorization,
+    input: {
+      readonly code: string;
+      readonly correlationId: string;
+      readonly ipAddress: string | null;
+      readonly userAgent: string | null;
+    },
+  ): Promise<{ tenantId: TenantId; organisation: string; claims: Record<string, unknown> }> {
+    const cloud = this.munaxa.cloud;
+    const issuer = this.munaxa.issuer;
+    if (!this.oneStep() || !cloud || issuer === null || !this.registry.cloudTenantOf) {
+      throw new UnauthenticatedError(REJECTED);
+    }
+    const claims = await this.verifiedClaims(
+      this.credentialOf(issuer, cloud),
+      pending,
+      input,
+      null,
+    );
+    const organisation = claims['org'];
+    const found =
+      typeof organisation === 'string' && organisation !== ''
+        ? await this.registry.cloudTenantOf(organisation)
+        : null;
+    if (found === null || typeof organisation !== 'string') {
+      // Signed in at Munaxa, to an organisation that has no Docs here (or none at all).
+      this.logger.warn('A one-step sign-in named no organisation this Docs serves', {
+        correlationId: input.correlationId,
+      });
+      throw new UnauthenticatedError(REJECTED);
+    }
+    return { tenantId: asId<TenantId>(found.id), organisation, claims };
+  }
+
   /** A failed federated sign-in, recorded exactly as a failed password one is. */
   private async recordFailure(
-    tenantId: TenantId,
+    tenantId: TenantId | null,
     input: {
       readonly correlationId: string;
       readonly ipAddress: string | null;
@@ -714,6 +826,9 @@ export class DefaultFederationService implements FederationService {
     },
     reason: string,
   ): Promise<void> {
+    // A one-step flow refused before its tenant was known has no tenant's trail to write to: the
+    // log line the caller wrote is its record.
+    if (tenantId === null) return;
     await this.within(tenantId, () =>
       this.unitOfWork.run(async () => {
         await this.audit.write(this.actor(tenantId, input, null), {

@@ -78,6 +78,18 @@ export class DirectoryTenantRegistry implements TenantRegistry {
     return (await this.current()).cloud.get(tenantId) ?? null;
   }
 
+  /** The directory tenant made for an Identity organisation, or null (read again on a miss). */
+  async cloudTenantOf(organisation: string): Promise<DirectoryTenant | null> {
+    const key = organisation.trim().toLowerCase();
+    const pick = (snapshot: Snapshot): DirectoryTenant | undefined =>
+      [...snapshot.cloud.values()].find((row) => row.organisation.trim().toLowerCase() === key);
+    const found = pick(await this.current());
+    if (found !== undefined) return found;
+    if (this.now() - this.lastMissRead < MISS_RETRY_MS) return null;
+    this.lastMissRead = this.now();
+    return pick(await this.read()) ?? null;
+  }
+
   private async find(
     pick: (snapshot: Snapshot) => TenantPlacement | undefined,
   ): Promise<TenantPlacement | null> {

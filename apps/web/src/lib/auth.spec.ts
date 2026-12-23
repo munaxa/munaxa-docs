@@ -43,6 +43,7 @@ const {
   signIn,
   signOut,
   startFederatedSignIn,
+  abandonFederatedSignIn,
   completeFederatedSignIn,
   federationOrganisation,
   FEDERATION_COOKIE,
@@ -268,5 +269,31 @@ describe('Sign in with Munaxa in one click (owner, 1 Dec 2026)', () => {
     expect(await federationOrganisation()).toBe('required');
     apiFetch.mockRejectedValueOnce(new Error('down'));
     expect(await federationOrganisation()).toBe('required');
+  });
+});
+
+describe('one-step sign-in falls back to this Docs’ own organisation (owner, 23 Dec 2026)', () => {
+  const AUTHORIZE =
+    'https://id.example/api/auth/oidc/authorize?client_id=docs-cloud&state=s1&nonce=n';
+
+  it('says a refused flow was one-step when it named no organisation', async () => {
+    apiFetch.mockResolvedValueOnce({ federated: true, authorizationUrl: AUTHORIZE });
+    await startFederatedSignIn({ email: '', tenant: '', next: '/documents' });
+    expect(await abandonFederatedSignIn()).toEqual({ oneStep: true, next: '/documents' });
+    expect(jar.values.get(FEDERATION_COOKIE)?.value ?? '').toBe('');
+  });
+
+  it('asks the API for the own organisation, and never falls back twice', async () => {
+    apiFetch.mockResolvedValueOnce({ federated: true, authorizationUrl: AUTHORIZE });
+    await startFederatedSignIn({ email: '', tenant: '', next: '/', internal: true });
+    expect(apiFetch).toHaveBeenLastCalledWith({ path: '/auth/federation?internal=1' });
+    expect(await abandonFederatedSignIn()).toEqual({ oneStep: false, next: '/' });
+  });
+
+  it('is not one-step for a named organisation, or with no binding at all', async () => {
+    apiFetch.mockResolvedValueOnce({ federated: true, authorizationUrl: AUTHORIZE });
+    await startFederatedSignIn({ email: 'ada@acme.test', tenant: 'acme', next: '/' });
+    expect((await abandonFederatedSignIn()).oneStep).toBe(false);
+    expect((await abandonFederatedSignIn()).oneStep).toBe(false);
   });
 });

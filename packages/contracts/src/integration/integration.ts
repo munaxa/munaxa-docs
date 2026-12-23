@@ -298,6 +298,11 @@ export const federationDiscoverySchema = z
      * it the answer is simply "not federated", which is also what an unknown organisation gets.
      */
     tenant: z.string().trim().min(1).max(63).optional(),
+    /**
+     * `1`: this deployment's own organisation's Munaxa sign-in, not the one-step sign-in. Sent when
+     * Munaxa Identity found no customer organisation for the person (a Munaxa staff member).
+     */
+    internal: z.literal('1').optional(),
   })
   .strict();
 
