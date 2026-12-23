@@ -4,7 +4,19 @@ import type { Route } from 'next';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useState } from 'react';
 
-import { Badge, Button, type ColumnDef, Switch, useMediaQuery, useToast } from '@munaxa/ui';
+import {
+  Badge,
+  Button,
+  type ColumnDef,
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+  Switch,
+  useMediaQuery,
+  useToast,
+} from '@munaxa/ui';
 
 import { Plus, Upload } from '@munaxa/icons';
 
@@ -74,6 +86,8 @@ export function LibraryScreen({
   canCheckin = false,
   canBulk,
   view,
+  canManageFolders = false,
+  canManageAccess = false,
 }: {
   readonly rows: readonly DocumentSummary[];
   readonly total: number;
@@ -116,6 +130,10 @@ export function LibraryScreen({
   /** Owner ids to names, when the caller may read the directory. Empty otherwise. */
   readonly ownerNames?: Readonly<Record<string, string>>;
   readonly canCreate: boolean;
+  /** `folder:manage`: the folder rail's right-click menu offers New folder and Properties. */
+  readonly canManageFolders?: boolean;
+  /** `document:permission:manage`: right-click menus offer Permissions. */
+  readonly canManageAccess?: boolean;
   /**
    * What this caller may do in bulk — 16 §5's *"bulk actions gated by `capabilities`"*.
    *
@@ -145,6 +163,13 @@ export function LibraryScreen({
   const { refresh, setFilters } = useListNavigation(state);
   const run = useAction(state);
   const [adding, setAdding] = useState<'UPLOAD' | 'SCAN' | null>(null);
+  /**
+   * Where "Add document" from a right-click puts the document, when that is not the folder on
+   * screen. Null means the folder on screen, which is what the Add button has always used.
+   */
+  const [uploadTo, setUploadTo] = useState<{ folderId: string; name: string } | null>(null);
+  /** The document row the reader right-clicked, for the menu that opens on it. */
+  const [menuRow, setMenuRow] = useState<DocumentSummary | null>(null);
   const [bulkResult, setBulkResult] = useState<BulkOperationResult | null>(null);
   const [bulkEditing, setBulkEditing] = useState<readonly string[] | null>(null);
   /*
@@ -281,6 +306,19 @@ export function LibraryScreen({
    */
   const roomForAll = useMediaQuery('(min-width: 1024px)');
   const roomForSome = useMediaQuery('(min-width: 640px)');
+
+  /**
+   * The document row a right-click landed on, or null. Read from the row's `aria-rowindex`, which
+   * the grid sets to the row's absolute position (the header is 1, so this page's first row is
+   * 2 + everything on the pages before it).
+   */
+  const rowAt = (target: EventTarget): DocumentSummary | null => {
+    if (!(target instanceof Element)) return null;
+    const tr = target.closest('tbody tr[aria-rowindex]');
+    if (tr === null) return null;
+    const index = Number(tr.getAttribute('aria-rowindex')) - 2 - (state.page - 1) * state.pageSize;
+    return rows[index] ?? null;
+  };
 
   const download = (row: DocumentSummary): void => {
     // Requested at the moment of clicking rather than rendered with the row: issuing a link is an
@@ -563,6 +601,14 @@ export function LibraryScreen({
           // The same value the heading, the counts and the breadcrumb read. One resolution of
           // "which view is this", consumed four times.
           view={view}
+          canManageFolders={canManageFolders}
+          canManageAccess={canManageAccess}
+          {...(canCreate && {
+            onAddDocument: (folder: { folderId: string; name: string }) => {
+              setUploadTo(folder);
+              setAdding('UPLOAD');
+            },
+          })}
         />
       </div>
 
@@ -618,117 +664,174 @@ export function LibraryScreen({
           */}
           <div className="flex flex-wrap items-start gap-4">
             <div className="flex min-w-0 flex-[1_1_900px] flex-col gap-3">
-              <ResourceList<DocumentSummary>
-                rows={rows}
-                total={total}
-                state={state}
-                getRowId={(row) => row.id}
-                getRowName={(row) => row.title}
-                isDeleted={(row) => row.deletedAt !== null}
-                searchPlaceholderKey="documents.list.searchPlaceholder"
-                emptyTitleKey="documents.list.empty"
-                emptyHintKey={
-                  canCreate && selectedFolderId !== null
-                    ? 'documents.list.emptyHintUpload'
-                    : 'documents.list.emptyHint'
-                }
-                // Two lines in the title cell need the room for two lines. Uniform, because the grid
-                // windows on it.
-                rowHeight={56}
-                headerStyle="caps"
-                // A click shows the row in the panel; a double click or Enter opens the record, as
-                // it always did. The panel's own button is the third way in.
-                onRowClick={(row) => {
-                  setShownId(row.id);
-                }}
-                activeRowId={shown?.id ?? null}
-                onRowActivate={(row) => {
-                  router.push(`/documents/${row.id}` as Route);
-                }}
-                onDelete={(row, reason) => deleteDocument(row.id, row.version, reason)}
-                // Phase 10's rule: a controlled record's removal is an act somebody answers for.
-                deleteRequiresReason
-                onRestore={(row) => restoreDocument(row.id, row.version)}
-                extraActions={(row) => [
-                  {
-                    id: 'download',
-                    label: translate('documents.actions.download'),
-                    onSelect: () => {
-                      download(row);
-                    },
-                    // A document whose content has not cleared the scanner exists and cannot be
-                    // opened. Saying so on a disabled item is honest; an action that fails is not.
-                    disabledReason:
-                      row.file?.reachable === true
-                        ? null
-                        : translate('documents.actions.notReachable'),
-                  },
-                  ...(mineToCheckIn(row)
-                    ? [
+              {/*
+                Right-click on a document, like a file explorer (owner ask, 23 Dec 2026): open it,
+                its properties, its permissions. The grid has no row hook for this, so the row is
+                read from the cell that was clicked; a right-click anywhere else (the toolbar, the
+                header, an empty list) is let through to the browser's own menu.
+              */}
+              <ContextMenu>
+                <ContextMenuTrigger asChild>
+                  <div
+                    onContextMenuCapture={(event) => {
+                      const row = rowAt(event.target);
+                      if (row === null) {
+                        event.stopPropagation();
+                        return;
+                      }
+                      setMenuRow(row);
+                    }}
+                  >
+                    <ResourceList<DocumentSummary>
+                      rows={rows}
+                      total={total}
+                      state={state}
+                      getRowId={(row) => row.id}
+                      getRowName={(row) => row.title}
+                      isDeleted={(row) => row.deletedAt !== null}
+                      searchPlaceholderKey="documents.list.searchPlaceholder"
+                      emptyTitleKey="documents.list.empty"
+                      emptyHintKey={
+                        canCreate && selectedFolderId !== null
+                          ? 'documents.list.emptyHintUpload'
+                          : 'documents.list.emptyHint'
+                      }
+                      // Two lines in the title cell need the room for two lines. Uniform, because the grid
+                      // windows on it.
+                      rowHeight={56}
+                      headerStyle="caps"
+                      // A click shows the row in the panel; a double click or Enter opens the record, as
+                      // it always did. The panel's own button is the third way in.
+                      onRowClick={(row) => {
+                        setShownId(row.id);
+                      }}
+                      activeRowId={shown?.id ?? null}
+                      onRowActivate={(row) => {
+                        router.push(`/documents/${row.id}` as Route);
+                      }}
+                      onDelete={(row, reason) => deleteDocument(row.id, row.version, reason)}
+                      // Phase 10's rule: a controlled record's removal is an act somebody answers for.
+                      deleteRequiresReason
+                      onRestore={(row) => restoreDocument(row.id, row.version)}
+                      extraActions={(row) => [
                         {
-                          id: 'checkIn',
-                          label: translate('revisions.actions.checkIn'),
+                          id: 'download',
+                          label: translate('documents.actions.download'),
                           onSelect: () => {
-                            setCheckingIn(row.id);
+                            download(row);
                           },
-                          disabledReason: null,
+                          // A document whose content has not cleared the scanner exists and cannot be
+                          // opened. Saying so on a disabled item is honest; an action that fails is not.
+                          disabledReason:
+                            row.file?.reachable === true
+                              ? null
+                              : translate('documents.actions.notReachable'),
                         },
-                      ]
-                    : []),
-                  {
-                    id: 'favorite',
-                    label: translate(
-                      row.isFavorite
-                        ? 'documents.actions.unfavorite'
-                        : 'documents.actions.favorite',
-                    ),
-                    onSelect: () => {
-                      run(() => setFavorite(row.id, !row.isFavorite));
-                    },
-                  },
-                ]}
-                bulkActions={bulkActions}
-                selection={{ ids: selectedIds, onChange: setSelectedIds }}
-                filters={
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div
-                      role="group"
-                      aria-label={translate('documents.filter.label')}
-                      className="flex flex-wrap items-center gap-2"
-                    >
-                      {chips}
-                    </div>
-                    {selectedFolderId !== null && (
-                      <label className="text-muted-foreground flex items-center gap-2 text-xs">
-                        <Switch
-                          checked={includeSubfolders}
-                          onCheckedChange={(checked) => {
-                            // One filter carries the answer and the other is cleared, because the
-                            // API distinguishes "in this folder" from "anywhere beneath it". One
-                            // navigation, not two — see Phase 3's note on `setFilters`.
-                            setFilters({
-                              underFolderId: checked ? selectedFolderId : '',
-                              folderId: checked ? '' : selectedFolderId,
-                            });
-                          }}
-                        />
-                        {translate('documents.list.includeSubfolders')}
-                      </label>
-                    )}
-                    {canCreate && selectedFolderId !== null && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setAdding('SCAN')}
-                      >
-                        {translate('documents.actions.scan')}
-                      </Button>
-                    )}
+                        ...(mineToCheckIn(row)
+                          ? [
+                              {
+                                id: 'checkIn',
+                                label: translate('revisions.actions.checkIn'),
+                                onSelect: () => {
+                                  setCheckingIn(row.id);
+                                },
+                                disabledReason: null,
+                              },
+                            ]
+                          : []),
+                        {
+                          id: 'favorite',
+                          label: translate(
+                            row.isFavorite
+                              ? 'documents.actions.unfavorite'
+                              : 'documents.actions.favorite',
+                          ),
+                          onSelect: () => {
+                            run(() => setFavorite(row.id, !row.isFavorite));
+                          },
+                        },
+                      ]}
+                      bulkActions={bulkActions}
+                      selection={{ ids: selectedIds, onChange: setSelectedIds }}
+                      filters={
+                        <div className="flex flex-wrap items-center gap-2">
+                          <div
+                            role="group"
+                            aria-label={translate('documents.filter.label')}
+                            className="flex flex-wrap items-center gap-2"
+                          >
+                            {chips}
+                          </div>
+                          {selectedFolderId !== null && (
+                            <label className="text-muted-foreground flex items-center gap-2 text-xs">
+                              <Switch
+                                checked={includeSubfolders}
+                                onCheckedChange={(checked) => {
+                                  // One filter carries the answer and the other is cleared, because the
+                                  // API distinguishes "in this folder" from "anywhere beneath it". One
+                                  // navigation, not two — see Phase 3's note on `setFilters`.
+                                  setFilters({
+                                    underFolderId: checked ? selectedFolderId : '',
+                                    folderId: checked ? '' : selectedFolderId,
+                                  });
+                                }}
+                              />
+                              {translate('documents.list.includeSubfolders')}
+                            </label>
+                          )}
+                          {canCreate && selectedFolderId !== null && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setAdding('SCAN')}
+                            >
+                              {translate('documents.actions.scan')}
+                            </Button>
+                          )}
+                        </div>
+                      }
+                      columns={columns}
+                    />
                   </div>
-                }
-                columns={columns}
-              />
+                </ContextMenuTrigger>
+                {menuRow === null ? null : (
+                  <ContextMenuContent aria-label={translate('documents.nav.menu.documentLabel')}>
+                    <ContextMenuItem
+                      onSelect={() => {
+                        router.push(`/documents/${menuRow.id}` as Route);
+                      }}
+                    >
+                      {translate('documents.nav.menu.open')}
+                    </ContextMenuItem>
+                    <ContextMenuSeparator />
+                    <ContextMenuItem
+                      onSelect={() => {
+                        setShownId(menuRow.id);
+                      }}
+                    >
+                      {translate('documents.nav.menu.properties')}
+                    </ContextMenuItem>
+                    {canManageAccess && (
+                      <ContextMenuItem
+                        onSelect={() => {
+                          router.push(`/documents/${menuRow.id}/permissions` as Route);
+                        }}
+                      >
+                        {translate('documents.nav.menu.permissions')}
+                      </ContextMenuItem>
+                    )}
+                    <ContextMenuItem
+                      disabled={menuRow.file?.reachable !== true}
+                      onSelect={() => {
+                        download(menuRow);
+                      }}
+                    >
+                      {translate('documents.actions.download')}
+                    </ContextMenuItem>
+                  </ContextMenuContent>
+                )}
+              </ContextMenu>
             </div>
 
             <div className="min-w-0 flex-[0_0_300px] lg:max-w-[340px]">
@@ -741,18 +844,21 @@ export function LibraryScreen({
         </WorkspacePage>
       </div>
 
-      {adding !== null && selectedFolderId !== null && (
+      {adding !== null && (uploadTo !== null || selectedFolderId !== null) && (
         <UploadDialog
           open
           origin={adding}
-          folderId={selectedFolderId}
-          folderName={selectedFolderName}
+          folderId={uploadTo?.folderId ?? selectedFolderId ?? ''}
+          folderName={uploadTo?.name ?? selectedFolderName}
           documentTypes={documentTypes}
           categories={categories}
           confidentialityLevels={confidentialityLevels}
           users={users}
           departments={departments}
-          onClose={() => setAdding(null)}
+          onClose={() => {
+            setAdding(null);
+            setUploadTo(null);
+          }}
           onSaved={refresh}
         />
       )}

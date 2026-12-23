@@ -2,15 +2,40 @@
 
 import type { Route } from 'next';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Fragment, type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
 
-import { Badge, Overline, Separator, TreeView } from '@munaxa/ui';
+import {
+  Badge,
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+  Overline,
+  Separator,
+  TreeView,
+} from '@munaxa/ui';
 // `Folder` is also a contract type in this file — the icon is aliased so the names cannot collide.
 import { Clock, Folder as FolderIcon, Library as LibraryIcon, Star } from '@munaxa/icons';
 
 import type { Folder, Library } from '@edms/contracts';
 
 import { useTranslate } from '../../app/providers';
+import { createFolder, updateFolder } from '../admin-libraries/actions';
+import {
+  FormDialog,
+  SwitchField,
+  TextAreaField,
+  TextField,
+  changedFields,
+  flag,
+  isEmptyPatch,
+  nullableText,
+  optionalText,
+  text,
+  unchanged,
+} from '../admin-shared';
 import type { DocumentsView } from './documents-view';
 import { folderTrail } from './folder-trail';
 import { readExpanded, writeExpanded, writeLastLocation } from './last-location';
@@ -104,6 +129,9 @@ export function FolderTree({
   documentCounts,
   folderPage,
   view,
+  canManageFolders,
+  canManageAccess,
+  onAddDocument,
 }: {
   readonly libraries: readonly Library[];
   /** Every folder of the selected library. Empty when no library is selected. */
@@ -132,8 +160,21 @@ export function FolderTree({
    * the library) as where the reader is. Passed in rather than re-derived from the filters here.
    */
   readonly view: DocumentsView;
+  /**
+   * `folder:manage`: the right-click menu offers New folder and Properties. The API checks it again
+   * on every write; this only decides what the menu shows.
+   */
+  readonly canManageFolders?: boolean | undefined;
+  /** `document:permission:manage`: the right-click menu offers Permissions. */
+  readonly canManageAccess?: boolean | undefined;
+  /** Present when the reader may add documents: the right-click menu offers Add document. */
+  readonly onAddDocument?: ((folder: { folderId: string; name: string }) => void) | undefined;
 }): ReactNode {
   const translate = useTranslate();
+  const router = useRouter();
+  /** The folder a new one is being added under, or the folder whose properties are open. */
+  const [creatingUnder, setCreatingUnder] = useState<RailNode | null>(null);
+  const [editing, setEditing] = useState<Folder | null>(null);
 
   /** On a filtered view the list belongs to no folder and no library, so nothing is current. */
   const inFolderView = view === 'folder';
@@ -275,7 +316,14 @@ export function FolderTree({
                 const isLibrary = node.kind === 'library';
                 const Icon = isLibrary ? LibraryIcon : FolderIcon;
                 const count = documentCounts?.[node.folderId];
-                return (
+                const href =
+                  `/documents?libraryId=${node.libraryId}&folderId=${node.folderId}` as Route;
+                // The folder's own record, for Properties. Only the selected library's folders are
+                // loaded, and a library's top folder is edited on the Libraries screen instead.
+                const record = isLibrary
+                  ? undefined
+                  : folders.find((folder) => folder.id === node.folderId);
+                const row = (
                   <Link
                     href={
                       `/documents?libraryId=${node.libraryId}&folderId=${node.folderId}` as Route
@@ -309,6 +357,73 @@ export function FolderTree({
                     <span className="flex-1 truncate">{node.label}</span>
                     {count !== undefined && <Badge tone="muted">{String(count)}</Badge>}
                   </Link>
+                );
+                if (
+                  canManageFolders !== true &&
+                  canManageAccess !== true &&
+                  onAddDocument === undefined
+                ) {
+                  return row;
+                }
+                /*
+                 * Right-click, like a file explorer (owner ask, 23 Dec 2026): open, a new folder
+                 * inside this one, its properties, and who can open it. The keyboard's context-menu
+                 * key and Shift+F10 open the same menu, so it is not a mouse-only path.
+                 */
+                return (
+                  <ContextMenu>
+                    <ContextMenuTrigger asChild>{row}</ContextMenuTrigger>
+                    <ContextMenuContent aria-label={translate('documents.nav.menu.label')}>
+                      <ContextMenuItem
+                        onSelect={() => {
+                          router.push(href);
+                        }}
+                      >
+                        {translate('documents.nav.menu.open')}
+                      </ContextMenuItem>
+                      <ContextMenuSeparator />
+                      {canManageFolders === true && (
+                        <ContextMenuItem
+                          onSelect={() => {
+                            setCreatingUnder(node);
+                          }}
+                        >
+                          {translate('documents.nav.menu.newFolder')}
+                        </ContextMenuItem>
+                      )}
+                      {onAddDocument !== undefined && (
+                        <ContextMenuItem
+                          onSelect={() => {
+                            onAddDocument({ folderId: node.folderId, name: node.label });
+                          }}
+                        >
+                          {translate('documents.nav.menu.addDocument')}
+                        </ContextMenuItem>
+                      )}
+                      {canManageFolders === true && record !== undefined && (
+                        <ContextMenuItem
+                          onSelect={() => {
+                            setEditing(record);
+                          }}
+                        >
+                          {translate('documents.nav.menu.properties')}
+                        </ContextMenuItem>
+                      )}
+                      {canManageAccess === true && (
+                        <ContextMenuItem
+                          onSelect={() => {
+                            router.push(
+                              (isLibrary
+                                ? `/admin/libraries/${node.libraryId}/access`
+                                : `/admin/libraries/${node.libraryId}/folders/${node.folderId}/access`) as Route,
+                            );
+                          }}
+                        >
+                          {translate('documents.nav.menu.permissions')}
+                        </ContextMenuItem>
+                      )}
+                    </ContextMenuContent>
+                  </ContextMenu>
                 );
               }}
             />
@@ -389,6 +504,84 @@ export function FolderTree({
           <Group title={group.title}>{group.body}</Group>
         </Fragment>
       ))}
+
+      {creatingUnder === null ? null : (
+        <FormDialog
+          open
+          title={translate('documents.nav.menu.newFolderIn', { name: creatingUnder.label })}
+          onClose={() => {
+            setCreatingUnder(null);
+          }}
+          onSaved={() => {
+            // Open the parent so the new folder is on screen, then reload the rail.
+            setExpanded((open) => [...new Set([...open, creatingUnder.id])]);
+            router.refresh();
+          }}
+          onSubmit={(data) =>
+            createFolder({
+              libraryId: creatingUnder.libraryId,
+              parentId: creatingUnder.folderId,
+              name: text(data, 'name'),
+              ...(optionalText(data, 'description') !== undefined && {
+                description: optionalText(data, 'description'),
+              }),
+              inheritAcl: flag(data, 'inheritAcl'),
+            })
+          }
+        >
+          <TextField name="name" label={translate('admin.fields.name')} maxLength={200} required />
+          <TextAreaField name="description" label={translate('admin.fields.description')} />
+          <SwitchField
+            name="inheritAcl"
+            label={translate('admin.folders.inheritAcl')}
+            hint={translate('admin.folders.inheritAclHint')}
+            defaultChecked
+          />
+        </FormDialog>
+      )}
+
+      {editing === null ? null : (
+        <FormDialog
+          open
+          title={translate('documents.nav.menu.propertiesTitle', { name: editing.name })}
+          onClose={() => {
+            setEditing(null);
+          }}
+          onSaved={() => {
+            router.refresh();
+          }}
+          onSubmit={(data) => {
+            // Name and description only. Breaking inheritance is the permissions screen's, behind
+            // its own permission — the same rule the Libraries screen follows (Slice 33).
+            const patch = changedFields(editing, {
+              name: text(data, 'name'),
+              description: nullableText(data, 'description'),
+            });
+            return isEmptyPatch(patch)
+              ? unchanged()
+              : updateFolder(editing.id, editing.version, patch);
+          }}
+        >
+          <TextField
+            name="name"
+            label={translate('admin.fields.name')}
+            defaultValue={editing.name}
+            maxLength={200}
+            required
+          />
+          <TextAreaField
+            name="description"
+            label={translate('admin.fields.description')}
+            defaultValue={editing.description ?? ''}
+          />
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+            <dt className="text-muted-foreground">{translate('documents.nav.menu.location')}</dt>
+            <dd className="min-w-0 truncate">{`${editing.libraryName} / ${editing.path}`}</dd>
+            <dt className="text-muted-foreground">{translate('documents.nav.menu.subfolders')}</dt>
+            <dd>{String(editing.childCount)}</dd>
+          </dl>
+        </FormDialog>
+      )}
     </nav>
   );
 }

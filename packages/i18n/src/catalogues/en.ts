@@ -1218,6 +1218,20 @@ export const en = {
       views: 'Views',
       favorites: 'Favourites',
       recent: 'Recently opened',
+      /** The right-click menu on a library or folder in the rail, like a file explorer's. */
+      menu: {
+        label: 'Folder actions',
+        open: 'Open',
+        newFolder: 'New folder',
+        newFolderIn: 'New folder in {name}',
+        properties: 'Properties',
+        propertiesTitle: '{name} properties',
+        location: 'Location',
+        subfolders: 'Subfolders',
+        addDocument: 'Add document',
+        permissions: 'Permissions',
+        documentLabel: 'Document actions',
+      },
       noLibraries:
         'There are no libraries you can open yet. An administrator sets them up and gives access.',
       /**

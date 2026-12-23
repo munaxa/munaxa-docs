@@ -1200,6 +1200,19 @@ export const ar: Catalogue = {
       views: 'العروض',
       favorites: 'المفضلة',
       recent: 'فُتحت مؤخرًا',
+      menu: {
+        label: 'إجراءات المجلد',
+        open: 'فتح',
+        newFolder: 'مجلد جديد',
+        newFolderIn: 'مجلد جديد داخل {name}',
+        properties: 'الخصائص',
+        propertiesTitle: 'خصائص {name}',
+        location: 'الموقع',
+        subfolders: 'المجلدات الفرعية',
+        addDocument: 'إضافة مستند',
+        permissions: 'الصلاحيات',
+        documentLabel: 'إجراءات المستند',
+      },
       noLibraries: 'لا توجد مكتبات يمكنك فتحها بعد. يُنشئها المسؤول ويمنح صلاحية الوصول إليها.',
       /**
        * The noun forms are `documents.count.folders` above, unchanged, inside a frame that needs no
