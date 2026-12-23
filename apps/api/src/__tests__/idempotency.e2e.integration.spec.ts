@@ -215,7 +215,15 @@ async function seed(tenancy: Tenancy, name: string): Promise<void> {
     data: { id: confidentialityId, tenantId, code: 'INTERNAL', name: 'Internal', rank: 2 },
   });
   await owner.numberingRule.create({
-    data: { id: numberingRuleId, tenantId, key: 'sop', name: 'SOP numbering', segments: [] },
+    // A real counter: a type with no approval workflow is numbered when the document is filed
+    // (23 Dec 2026), and a rule with no segments would render every number as the same "".
+    data: {
+      id: numberingRuleId,
+      tenantId,
+      key: 'sop',
+      name: 'SOP numbering',
+      segments: [{ kind: 'SEQUENCE', padding: 4 }],
+    },
   });
   await owner.documentType.create({
     data: {
