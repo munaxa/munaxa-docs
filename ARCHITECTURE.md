@@ -30,9 +30,7 @@ The design system. Components, tokens, themes, icons and typography are installe
 
 The last two rows are the platform's intent, not its registry. Neither package resolves from
 GitHub Packages today, so a helper that belongs there has nowhere to go yet; keep it in
-`@edms/utils` and move it when the package lands. The [Phase 19 compliance
-report](./docs/reports/phase-19-shared-platform-compliance.md) names the three helpers that
-should go first.
+`@edms/utils` and move it when the package lands.
 
 If something shared is missing, add it to
 [munaxa-platform](https://github.com/tam2om/munaxa-platform) — never rebuild it here. A
@@ -75,7 +73,7 @@ munaxa-docs/
 
 ## Status
 
-The architecture is designed, the phase specifications are written (see `docs/` and `prompts/`),
+The architecture is designed, the phase specifications are written (see `docs/`),
 and the product is built through **Phase 18**:
 
 - **Phase 0.5** — the technical skeleton: three applications, four packages, fifteen domain modules
@@ -299,11 +297,6 @@ Each report says what its phase deliberately left out.
 
 The rules above are enforced rather than described: layer and module boundaries are lint rules
 in `apps/api/eslint.config.mjs`, and the cross-product ban is the `boundaries` job in CI.
-
-Each phase's report records what it left owing, in `docs/reports/`. The most recent is
-[`phase-15-reporting.md`](./docs/reports/phase-15-reporting.md);
-the original gate is
-[`phase-0.5-architecture-compliance-report.md`](./docs/reports/phase-0.5-architecture-compliance-report.md).
 
 - **Phase 17** — the integration platform, and the phase whose first decision was that its eleven
   brief items are four groups. **SSO, LDAP, Azure AD and Google Workspace are not four

@@ -20,29 +20,13 @@ ports Phase 0.5 declared and bound to nothing, finally bound; the rolling integr
 promised in Phase 0; SMTP for the deployment a customer installs on their own server; and the
 images, the runbooks and the security suite a release needs.
 
-Read the most recent report before starting:
-[Phase 5.2 — accessibility, UI quality and design system completion](./docs/ui/phase-5.2-accessibility-report.md),
-which replaces this product's static accessibility claims with automated verification — axe against
-a rendered tree, colour contrast and screenshots in real Chromium — and records the three defects
-that only running the UI could find. Before it,
-[Phase 5.1 — UI foundation completion](./docs/reports/phase-5.1-ui-foundation-completion.md)
-finishes the platform design system adoption and adds the stylesheet regression guard that makes
-the Phase 19 defect impossible to repeat silently. Before that,
-[Phase 19 — shared platform compliance and integration audit](./docs/reports/phase-19-shared-platform-compliance.md)
-audits the eighteen phases rather than adding a nineteenth — note that its `SkipLink` finding is
-corrected by Phase 5.1 §1.1. The last building phase is
-[Phase 18 — production readiness](./docs/reports/phase-18-production-readiness.md).
-The original gate is the [Phase 0.5 architecture compliance report](./docs/reports/phase-0.5-architecture-compliance-report.md)
-and the [technical debt it records](./docs/reports/phase-0.5-technical-debt.md).
-
 This is now an **independent repository**. It owns its own API, apps, database, migrations,
 infrastructure and CI, and depends on no other product — see
 [`ARCHITECTURE.md`](./ARCHITECTURE.md) for the rules that bind it.
 
 > **On ADR-0001.** That ADR chose `edms/` over `docs/` to avoid colliding with the old
 > monorepo's documentation index. The separation settles the question: this repository *is*
-> the product, its architecture lives at [`docs/`](./docs/README.md), and the Phase
-> specifications live at [`prompts/`](./prompts). The ADR is kept for the record.
+> the product, its architecture lives at [`docs/`](./docs/README.md). The ADR is kept for the record.
 
 ## What this product is
 
@@ -58,7 +42,6 @@ with an identity, a number, a lifecycle, an owner and an audit history.
 | [`ARCHITECTURE.md`](./ARCHITECTURE.md) | **Mandatory.** The dependency rules and what this repo may not own |
 | [`docs/README.md`](./docs/README.md) | The Munaxa Docs documentation index |
 | [`docs/architecture/README.md`](./docs/architecture/README.md) | The binding Phase 0 blueprint |
-| [`docs/reports/repository-analysis.md`](./docs/reports/repository-analysis.md) | What already exists and must be reused |
 
 ## What already exists for you
 
