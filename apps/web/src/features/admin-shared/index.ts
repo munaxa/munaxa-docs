@@ -26,6 +26,7 @@ export {
   NumberField,
   PickerField,
   SelectField,
+  SWITCH_FIELD_LAYOUT,
   SwitchField,
   TextAreaField,
   TextField,

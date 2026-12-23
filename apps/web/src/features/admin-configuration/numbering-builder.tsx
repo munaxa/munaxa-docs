@@ -14,6 +14,9 @@ import { previewNumberingRule } from './actions';
 /** The separator, taken from the contract rather than restated: one definition of what is allowed. */
 export type Separator = NumberingRule['separator'];
 
+/** The "use the rule's separator" choice in a part's own separator picker. Not a real separator. */
+const SAME_AS_RULE = 'same-as-rule';
+
 export const SEGMENT_LABELS: Readonly<Record<NumberSegmentKindKey, MessageKey>> = {
   LITERAL: 'admin.numbering.segmentLITERAL',
   COMPANY_CODE: 'admin.numbering.segmentCOMPANY_CODE',
@@ -96,8 +99,19 @@ export function NumberingBuilder({
     };
   }, [segments, separator]);
 
+  // A part keeps the separator chosen before it when its kind or value changes: the separator
+  // belongs to the place in the number, not to what fills it.
   const replace = (index: number, next: NumberSegment): void => {
-    onSegmentsChange(segments.map((segment, position) => (position === index ? next : segment)));
+    onSegmentsChange(
+      segments.map((segment, position) => {
+        if (position !== index) {
+          return segment;
+        }
+        return segment.separatorBefore === undefined || 'separatorBefore' in next
+          ? next
+          : { ...next, separatorBefore: segment.separatorBefore };
+      }),
+    );
   };
 
   const swap = (index: number, with_: number): void => {
@@ -138,6 +152,43 @@ export function NumberingBuilder({
         <div className="flex flex-col gap-2">
           {segments.map((segment, index) => (
             <div key={index} className="flex flex-wrap items-center gap-2">
+              {index === 0 ? null : (
+                <Select
+                  aria-label={translate('admin.numbering.separatorBefore')}
+                  title={translate('admin.numbering.separatorBefore')}
+                  value={segment.separatorBefore ?? SAME_AS_RULE}
+                  className="w-32"
+                  onChange={(event) => {
+                    const chosen = event.currentTarget.value;
+                    // Straight to `onSegmentsChange` rather than through `replace`, which would put
+                    // the previous separator back when "same as the rule" removes it.
+                    const next: NumberSegment = { ...segment };
+                    delete (next as { separatorBefore?: string }).separatorBefore;
+                    onSegmentsChange(
+                      segments.map((current, position) =>
+                        position !== index
+                          ? current
+                          : chosen === SAME_AS_RULE
+                            ? next
+                            : { ...next, separatorBefore: chosen as Separator },
+                      ),
+                    );
+                  }}
+                >
+                  <option value={SAME_AS_RULE}>
+                    {translate('admin.numbering.separatorSameAsRule', {
+                      separator:
+                        separator === '' ? translate('admin.numbering.separatorNone') : separator,
+                    })}
+                  </option>
+                  {(['-', '/', '.', '_'] as const).map((candidate) => (
+                    <option key={candidate} value={candidate}>
+                      {candidate}
+                    </option>
+                  ))}
+                  <option value="">{translate('admin.numbering.separatorNone')}</option>
+                </Select>
+              )}
               <Select
                 aria-label={translate('admin.numbering.segments')}
                 value={segment.kind}

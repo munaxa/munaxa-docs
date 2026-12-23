@@ -557,3 +557,61 @@ describe('a scoped reset needs its scope in the number (NUM-1)', () => {
     ).toEqual([]);
   });
 });
+
+describe('a different separator before each part', () => {
+  // The owner's ask: one rule, several separators — `QMS/QA-2026.0042`.
+  const mixed = ruleFor({
+    segments: [
+      { kind: NumberSegmentKind.LITERAL, value: 'QMS' },
+      { kind: NumberSegmentKind.DEPARTMENT_CODE, separatorBefore: '/' },
+      { kind: NumberSegmentKind.BRANCH_CODE, optional: true },
+      { kind: NumberSegmentKind.YEAR, digits: 4 },
+      { kind: NumberSegmentKind.SEQUENCE, padding: 4, separatorBefore: '.' },
+    ],
+  });
+
+  it('writes each part’s own separator and the rule’s where a part names none', () => {
+    const context = { departmentCode: 'QA', branchCode: 'AMM', assignedAt: ASSIGNED_AT };
+    expect(formatNumber(mixed, context, 42n).formatted).toBe('QMS/QA-AMM-2026.0042');
+  });
+
+  it('drops an optional part with the separator before it', () => {
+    const context = { departmentCode: 'QA', assignedAt: ASSIGNED_AT };
+    expect(formatNumber(mixed, context, 42n).formatted).toBe('QMS/QA-2026.0042');
+  });
+
+  it('writes no separator before whichever part comes first', () => {
+    const rule = ruleFor({
+      segments: [
+        { kind: NumberSegmentKind.BRANCH_CODE, optional: true, separatorBefore: '/' },
+        { kind: NumberSegmentKind.SEQUENCE, padding: 4, separatorBefore: '_' },
+      ],
+    });
+    expect(formatNumber(rule, { assignedAt: ASSIGNED_AT }, 7n).formatted).toBe('0007');
+    expect(formatNumber(rule, { branchCode: 'AMM', assignedAt: ASSIGNED_AT }, 7n).formatted).toBe(
+      'AMM_0007',
+    );
+  });
+
+  it('matches a manual number written with the same separators', () => {
+    expect(
+      matchManualNumber(mixed, { departmentCode: 'QA', branchCode: 'AMM' }, 'QMS/QA-AMM-2026.0042'),
+    ).toMatchObject({ sequenceValue: 42n });
+    expect(
+      matchManualNumber(mixed, { departmentCode: 'QA', branchCode: 'AMM' }, 'QMS-QA-AMM-2026-0042'),
+    ).toBe('SHAPE_MISMATCH');
+  });
+
+  it('refuses an optional part with no separator on one of its sides', () => {
+    const rule = ruleFor({
+      separator: '-',
+      segments: [
+        { kind: NumberSegmentKind.LITERAL, value: 'QMS' },
+        { kind: NumberSegmentKind.BRANCH_CODE, optional: true },
+        { kind: NumberSegmentKind.SEQUENCE, padding: 4, separatorBefore: '' },
+      ],
+    });
+    expect(checkRule(rule)).toContain('OPTIONAL_WITHOUT_SEPARATOR');
+    expect(checkRule(mixed)).not.toContain('OPTIONAL_WITHOUT_SEPARATOR');
+  });
+});

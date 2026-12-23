@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 
 import {
   ActorChannel,
@@ -79,9 +79,11 @@ import {
 import {
   DOCUMENT_ACTIVITY_REPOSITORY,
   DOCUMENT_CONTENT_GATE,
+  DOCUMENT_NUMBER_SERVICE,
   DOCUMENT_REPOSITORY,
   type DocumentActivityRepository,
   type DocumentContentGate,
+  type DocumentNumberService,
   type DocumentListRequest,
   type DocumentRepository,
   type DocumentRow,
@@ -140,6 +142,14 @@ export class DefaultDocumentService {
     /** Only to clear it: a move changes the chain a decision is resolved over — see `move`. */
     @Inject(ACL_RESOLVER) private readonly acl: AclResolver,
     private readonly writer: AdministeredWriter,
+    /**
+     * Numbers a document whose type needs no approval as soon as it is added. Optional so the
+     * compositions that build this service without numbering (some tests) still construct it;
+     * the application module always binds it.
+     */
+    @Optional()
+    @Inject(DOCUMENT_NUMBER_SERVICE)
+    private readonly numbers: DocumentNumberService | null = null,
   ) {}
 
   // --- Reading ---------------------------------------------------------------------------
@@ -317,6 +327,13 @@ export class DefaultDocumentService {
       });
       await this.content.reference(file.fileObjectId);
       await this.documents.attachLatestRevision(asId<DocumentId>(id), revision.revisionId);
+
+      // A type with no approval workflow never reaches approval, which is where every other
+      // document gets its number. So it gets it now, in this transaction: a document of that kind
+      // is complete the moment it is added, and one left unnumbered would stay so for ever.
+      if (policy.workflowDefinitionId === null && this.numbers !== null) {
+        await this.numbers.assignWithoutApproval(asId<DocumentId>(id));
+      }
 
       // The upload-time thumbnail. Best effort by design — see `thumbnail.port.ts`. A document
       // whose creation failed because a preview could not be drawn would be a document lost to a

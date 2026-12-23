@@ -110,7 +110,8 @@ describe('recently opened, with nothing opened, in the running product', () => {
     const trail = page.getByRole('navigation', { name: en.nav.breadcrumb });
     await trail.waitFor({ state: 'visible' });
     expect(await trail.getByRole('link', { name: en.nav.documents }).getAttribute('href')).toBe(
-      '/documents',
+      // `?start=1`: a bare `/documents` follows the remembered last folder (23 Dec 2026).
+      '/documents?start=1',
     );
   });
 
@@ -259,7 +260,11 @@ describe('recently opened, with nothing opened, in the running product', () => {
       if (stop.href.startsWith('#')) {
         reached.skip = true;
       }
-      if (stop.inBreadcrumb && stop.href === '/documents' && stop.text === en.nav.documents) {
+      if (
+        stop.inBreadcrumb &&
+        stop.href === '/documents?start=1' &&
+        stop.text === en.nav.documents
+      ) {
         reached.crumb = true;
       }
       if (reached.skip && reached.crumb) {

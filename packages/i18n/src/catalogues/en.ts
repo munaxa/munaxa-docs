@@ -273,11 +273,13 @@ export const en = {
     },
     fields: {
       code: 'Code',
-      codeHint: 'Letters, digits and hyphens. It appears in document numbers, so keep it short.',
+      codeHint:
+        'A short abbreviation that appears in document numbers, e.g. SOP for "Standard Operating Procedure" or QA for "Quality". Filled in from the name; change it if you like. English letters, digits and hyphens.',
       codeHintPlain:
-        'Letters, digits and hyphens. A short code that identifies it in lists and reports.',
+        'A short abbreviation shown in lists and reports, e.g. CONF for "Confidential". Filled in from the name; change it if you like. English letters, digits and hyphens.',
       key: 'Key',
-      keyHint: 'A stable identifier. It cannot be changed later.',
+      keyHint:
+        'The name the system uses for it internally, e.g. quality-procedures. Filled in from the name, so you can usually leave it. Small English letters, digits and hyphens; it cannot be changed later.',
       name: 'Name',
       description: 'Description',
       status: 'Status',
@@ -508,6 +510,9 @@ export const en = {
       one: 'numbering rule',
       separator: 'Separator',
       separatorNone: 'None',
+      /** The picker on each part after the first: what is written between it and the part before. */
+      separatorBefore: 'Separator before this part',
+      separatorSameAsRule: 'Same ({separator})',
       segments: 'Parts',
       addSegment: 'Add part',
       sample: 'Example',
@@ -1215,6 +1220,20 @@ export const en = {
       views: 'Views',
       favorites: 'Favourites',
       recent: 'Recently opened',
+      /** The right-click menu on a library or folder in the rail, like a file explorer's. */
+      menu: {
+        label: 'Folder actions',
+        open: 'Open',
+        newFolder: 'New folder',
+        newFolderIn: 'New folder in {name}',
+        properties: 'Properties',
+        propertiesTitle: '{name} properties',
+        location: 'Location',
+        subfolders: 'Subfolders',
+        addDocument: 'Add document',
+        permissions: 'Permissions',
+        documentLabel: 'Document actions',
+      },
       noLibraries:
         'There are no libraries you can open yet. An administrator sets them up and gives access.',
       /**

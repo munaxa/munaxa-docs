@@ -350,6 +350,17 @@ export function MultiPickerField({
  * a field means "leave it alone", so a checkbox turned *off* would silently fail to turn anything
  * off — the single most likely defect in a settings form, and this is what prevents it.
  */
+/**
+ * The layout for a field whose control is an on/off switch: the label and the switch on one row,
+ * centred on each other, and the hint on its own line underneath.
+ *
+ * The platform's `Field` stacks a label over a control. A switch is an inline element, so it ended up
+ * on the label's line anyway, sitting on the text's baseline and touching the last letter
+ * (owner test, 23 Dec 2026). This makes the row deliberate instead of accidental.
+ */
+export const SWITCH_FIELD_LAYOUT =
+  'flex flex-wrap items-center gap-x-3 gap-y-1 space-y-0 [&>p]:basis-full';
+
 export function SwitchField({
   name,
   label,
@@ -361,7 +372,12 @@ export function SwitchField({
   const [checked, setChecked] = useState(defaultChecked);
 
   return (
-    <Field label={label} htmlFor={id} {...(hint !== undefined && { hint })}>
+    <Field
+      label={label}
+      htmlFor={id}
+      className={SWITCH_FIELD_LAYOUT}
+      {...(hint !== undefined && { hint })}
+    >
       <>
         <Switch
           id={id}

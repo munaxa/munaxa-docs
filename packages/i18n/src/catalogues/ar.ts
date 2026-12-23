@@ -258,10 +258,13 @@ export const ar: Catalogue = {
     },
     fields: {
       code: 'الرمز',
-      codeHint: 'حروف وأرقام وشرطات. يظهر في أرقام الوثائق، فاجعله قصيرًا.',
-      codeHintPlain: 'حروف وأرقام وشرطات. رمز قصير يميّزه في القوائم والتقارير.',
+      codeHint:
+        'اختصار قصير يظهر في أرقام الوثائق، مثل SOP لـ "Standard Operating Procedure" أو QA لـ "Quality". يُملأ من الاسم إن كُتب بالإنجليزية، ويمكنك تغييره. حروف إنجليزية وأرقام وشرطات.',
+      codeHintPlain:
+        'اختصار قصير يظهر في القوائم والتقارير، مثل CONF لـ "Confidential". يُملأ من الاسم إن كُتب بالإنجليزية، ويمكنك تغييره. حروف إنجليزية وأرقام وشرطات.',
       key: 'المفتاح',
-      keyHint: 'معرّف ثابت. لا يمكن تغييره لاحقًا.',
+      keyHint:
+        'الاسم الذي يستخدمه النظام داخليًا، مثل quality-procedures. يُملأ من الاسم إن كُتب بالإنجليزية، فاتركه عادةً كما هو. حروف إنجليزية صغيرة وأرقام وشرطات، ولا يمكن تغييره لاحقًا.',
       name: 'الاسم',
       description: 'الوصف',
       status: 'الحالة',
@@ -483,6 +486,8 @@ export const ar: Catalogue = {
       one: 'قاعدة ترقيم',
       separator: 'الفاصل',
       separatorNone: 'بلا فاصل',
+      separatorBefore: 'الفاصل قبل هذا الجزء',
+      separatorSameAsRule: 'نفسه ({separator})',
       segments: 'الأجزاء',
       addSegment: 'إضافة جزء',
       sample: 'مثال',
@@ -1198,6 +1203,19 @@ export const ar: Catalogue = {
       views: 'العروض',
       favorites: 'المفضلة',
       recent: 'فُتحت مؤخرًا',
+      menu: {
+        label: 'إجراءات المجلد',
+        open: 'فتح',
+        newFolder: 'مجلد جديد',
+        newFolderIn: 'مجلد جديد داخل {name}',
+        properties: 'الخصائص',
+        propertiesTitle: 'خصائص {name}',
+        location: 'الموقع',
+        subfolders: 'المجلدات الفرعية',
+        addDocument: 'إضافة مستند',
+        permissions: 'الصلاحيات',
+        documentLabel: 'إجراءات المستند',
+      },
       noLibraries: 'لا توجد مكتبات يمكنك فتحها بعد. يُنشئها المسؤول ويمنح صلاحية الوصول إليها.',
       /**
        * The noun forms are `documents.count.folders` above, unchanged, inside a frame that needs no
