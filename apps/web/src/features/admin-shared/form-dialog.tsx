@@ -122,6 +122,9 @@ export function FormDialog({
         onSubmit={(event) => {
           void submit(event);
         }}
+        onInput={(event) => {
+          fillCodeAndKey(event.currentTarget, event.target);
+        }}
       >
         {problem === null ? null : (
           <Alert tone="danger" live="alert">
@@ -132,4 +135,56 @@ export function FormDialog({
       </form>
     </Dialog>
   );
+}
+
+/**
+ * Fills an empty Code or Key from the Name as it is typed (owner test, 23 Dec 2026: "I don't
+ * understand how to fill the key or code").
+ *
+ * Code: the initials of a name of several words ("Standard Operating Procedure" → `SOP`), or the
+ * word itself for one word ("Internal" → `INTERNAL`). Key: the name in lower case with hyphens
+ * ("Quality Procedures" → `quality-procedures`). Only Latin letters and digits are used, because
+ * that is all either may hold, so an Arabic name leaves them for the person to type.
+ *
+ * A field is filled only while it is empty or still holds what this wrote. Once the person types
+ * in it, it is theirs, and an existing record's code (already filled) is never touched.
+ */
+function fillCodeAndKey(form: HTMLFormElement, target: EventTarget): void {
+  if (
+    !(target instanceof HTMLInputElement) ||
+    (target.name !== 'name' && target.name !== 'label')
+  ) {
+    if (target instanceof HTMLInputElement && (target.name === 'code' || target.name === 'key')) {
+      // Typed by the person: stop filling it.
+      target.dataset['filled'] = 'person';
+    }
+    return;
+  }
+  const words = target.value
+    .normalize('NFKD')
+    .replace(/[^A-Za-z0-9\s-]/g, ' ')
+    .split(/[\s-]+/)
+    .filter((word) => word !== '');
+
+  const code = words.length > 1 ? words.map((word) => word.charAt(0)).join('') : (words[0] ?? '');
+  const key = words
+    .join('-')
+    .toLowerCase()
+    .replace(/^[^a-z]+/, '');
+
+  fill(form, 'code', code.toUpperCase().slice(0, 16));
+  fill(form, 'key', key.slice(0, 64).replace(/-+$/, ''));
+}
+
+function fill(form: HTMLFormElement, name: string, value: string): void {
+  const field = form.elements.namedItem(name);
+  if (!(field instanceof HTMLInputElement) || field.readOnly || field.disabled) {
+    return;
+  }
+  const ours = field.dataset['filled'] === 'auto';
+  if (field.dataset['filled'] === 'person' || (!ours && field.value !== '')) {
+    return;
+  }
+  field.value = value;
+  field.dataset['filled'] = 'auto';
 }

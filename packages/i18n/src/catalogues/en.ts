@@ -273,11 +273,13 @@ export const en = {
     },
     fields: {
       code: 'Code',
-      codeHint: 'Letters, digits and hyphens. It appears in document numbers, so keep it short.',
+      codeHint:
+        'A short abbreviation that appears in document numbers, e.g. SOP for "Standard Operating Procedure" or QA for "Quality". Filled in from the name; change it if you like. English letters, digits and hyphens.',
       codeHintPlain:
-        'Letters, digits and hyphens. A short code that identifies it in lists and reports.',
+        'A short abbreviation shown in lists and reports, e.g. CONF for "Confidential". Filled in from the name; change it if you like. English letters, digits and hyphens.',
       key: 'Key',
-      keyHint: 'A stable identifier. It cannot be changed later.',
+      keyHint:
+        'The name the system uses for it internally, e.g. quality-procedures. Filled in from the name, so you can usually leave it. Small English letters, digits and hyphens; it cannot be changed later.',
       name: 'Name',
       description: 'Description',
       status: 'Status',
