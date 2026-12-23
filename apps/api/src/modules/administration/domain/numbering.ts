@@ -367,9 +367,7 @@ export function scopeKeyFor(rule: NumberingRuleShape, context: NumberingContext)
 }
 
 export type ManualNumberRejection =
-  | 'SHAPE_MISMATCH'
-  | 'REQUIRED_CODE_MISSING'
-  | 'SEQUENCE_OUT_OF_RANGE';
+  'SHAPE_MISMATCH' | 'REQUIRED_CODE_MISSING' | 'SEQUENCE_OUT_OF_RANGE';
 
 export interface ManualNumberMatch {
   readonly sequenceValue: bigint;
