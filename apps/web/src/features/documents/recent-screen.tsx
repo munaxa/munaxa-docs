@@ -9,7 +9,7 @@ import { Badge, Card, EmptyState } from '@munaxa/ui';
 import type { RecentDocument } from '@edms/contracts';
 
 import { useTranslate } from '../../app/providers';
-import { WorkspacePage } from '../../components/workspace-page';
+import { DOCUMENTS_START, WorkspacePage } from '../../components/workspace-page';
 import { useDates } from '../../lib/dates';
 
 /**
@@ -46,7 +46,7 @@ export function RecentScreen({ rows }: { readonly rows: readonly RecentDocument[
     <WorkspacePage
       title={translate('documents.nav.recent')}
       breadcrumb={[
-        { label: translate('nav.documents'), href: '/documents' },
+        { label: translate('nav.documents'), href: DOCUMENTS_START },
         { label: translate('documents.nav.recent') },
       ]}
     >

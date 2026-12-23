@@ -12,7 +12,11 @@ import type { BulkOperationResult, DocumentSummary, Folder, Library } from '@edm
 import { DocumentStatus, type DocumentStatusKey, formatFor } from '@edms/domain';
 import type { MessageKey } from '@edms/i18n';
 
-import { WorkspacePage, type WorkspaceCrumb } from '../../components/workspace-page';
+import {
+  DOCUMENTS_START,
+  WorkspacePage,
+  type WorkspaceCrumb,
+} from '../../components/workspace-page';
 import { useTranslate } from '../../app/providers';
 import type { ListState } from '../../lib/admin/list-state';
 import {
@@ -181,7 +185,7 @@ export function LibraryScreen({
   const libraryName = trail[0]?.libraryName;
 
   const crumbs: WorkspaceCrumb[] = [
-    { label: translate('nav.documents'), href: '/documents' },
+    { label: translate('nav.documents'), href: DOCUMENTS_START },
     ...(view === 'filtered'
       ? // `Documents › Favourites`. No library and no folder, because favourites belong to neither
         // — the whole point of this view is that it crosses both.

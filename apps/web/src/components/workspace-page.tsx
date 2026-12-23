@@ -34,6 +34,16 @@ import { useTranslate } from '../app/providers';
  * The last crumb is the current page and carries no `href`, which is what makes it render as text
  * rather than as a link a reader can follow back to where they already are.
  */
+/**
+ * Where the "Documents" crumb goes: the start of the documents workspace.
+ *
+ * Not a bare `/documents`. A bare `/documents` follows the remembered last folder, and the last
+ * folder is the one the reader is in — so the crumb sent them back to the page they were on and
+ * looked broken (owner test, 23 Dec 2026). Any query parameter turns that redirect off, and this one
+ * names what the link means; the page reads no filter from it.
+ */
+export const DOCUMENTS_START = '/documents?start=1' as Route;
+
 export interface WorkspaceCrumb {
   readonly label: string;
   /** Absent on the last crumb — the page you are already on is not a link. */
@@ -84,7 +94,11 @@ export function WorkspacePage({
                 // route is actually caught — the same arrangement `WorkspaceShell` uses for the
                 // navigation rail.
                 renderLink={({ href, className, children: linkChildren }) => (
-                  <Link href={href as Route} className={className}>
+                  // Underlined on hover so a crumb reads as a link, not as grey text.
+                  <Link
+                    href={href as Route}
+                    className={`${className} underline-offset-4 hover:underline`}
+                  >
                     {linkChildren}
                   </Link>
                 )}

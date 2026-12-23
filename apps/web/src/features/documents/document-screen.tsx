@@ -25,7 +25,7 @@ import { EllipsisVertical, FileText, ListTree } from '@munaxa/icons';
 import type { Document, DocumentWorkflow, RevisionHistory } from '@edms/contracts';
 import { formatFor } from '@edms/domain';
 
-import { WorkspacePage } from '../../components/workspace-page';
+import { DOCUMENTS_START, WorkspacePage } from '../../components/workspace-page';
 import { useTranslate } from '../../app/providers';
 import type { ActionResult } from '../../lib/admin/action-result';
 import {
@@ -376,9 +376,17 @@ export function DocumentScreen({
     <WorkspacePage
       gap={6}
       breadcrumb={[
-        { label: translate('documents.title'), href: '/documents' },
-        { label: document.libraryName },
-        { label: document.folderName },
+        { label: translate('documents.title'), href: DOCUMENTS_START },
+        {
+          label: document.libraryName,
+          href: `/documents?libraryId=${document.libraryId}` as Route,
+        },
+        {
+          label: document.folderName,
+          href: `/documents?libraryId=${document.libraryId}&folderId=${document.folderId}` as Route,
+        },
+        // The document itself, last and not a link: the path ends where the reader is.
+        { label: document.title },
       ]}
       /**
        * The identity block — brief §7's PRIMARY tier, and the thing this screen did not have.

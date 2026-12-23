@@ -53,8 +53,10 @@ describe('recently opened, with nothing opened', () => {
     const trail = screen.getByRole('navigation', { name: en.nav.breadcrumb });
     expect(trail).toBeTruthy();
     // The last crumb is the page you are on and carries no href; the first is the way back.
+    // `?start=1`, not a bare `/documents`: the bare one follows the remembered last folder, which
+    // is the page the reader is already on, so the crumb went nowhere.
     expect(screen.getByRole('link', { name: en.nav.documents }).getAttribute('href')).toBe(
-      '/documents',
+      '/documents?start=1',
     );
   });
 

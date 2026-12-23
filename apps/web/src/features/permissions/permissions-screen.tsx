@@ -23,7 +23,7 @@ import { ShieldCheck, Waypoints } from '@munaxa/icons';
 import type { EffectivePermissions, ScopeChainNode, StoredAclEntry } from '@edms/contracts';
 import { AclSubjectType } from '@edms/domain';
 
-import { WorkspacePage } from '../../components/workspace-page';
+import { DOCUMENTS_START, WorkspacePage } from '../../components/workspace-page';
 import { useTranslate } from '../../app/providers';
 import { AccessList } from '../access/access-list';
 import { searchAclSubjects, setFolderInheritance } from './actions';
@@ -151,7 +151,7 @@ export function PermissionsScreen({
       title={translate('permissions.title')}
       description={translate('permissions.subtitle', { name: documentTitle })}
       breadcrumb={[
-        { label: translate('documents.title'), href: '/documents' },
+        { label: translate('documents.title'), href: DOCUMENTS_START },
         { label: documentTitle, href: `/documents/${scopeId}` as Route },
       ]}
     >
