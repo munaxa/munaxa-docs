@@ -79,5 +79,5 @@ most important line in this module.
 
 What is deliberately not built: a `report_schedule` table. "Scheduling ready" is the lane, the
 export record, the idempotent claim and the audited run — all of which exist and none of which is
-specific to being asked for by a person. See `docs/reports/phase-15-reporting.md` for the phase this
+specific to being asked for by a person. See the Phase 15 notes in Git history for the phase this
 is owed to.

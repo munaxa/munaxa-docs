@@ -8,8 +8,8 @@ proceeds to the [go-live runbook](./go-live-runbook.md) §21.
 
 - [go-live runbook](./go-live-runbook.md) (procedures);
 - [production prerequisites checklist](./production-prerequisites-checklist.md) (status);
-- [release package `4e8e1ca`](../reports/production-release-package-4e8e1ca.md) (artifact identity: the published digests) and [`27a8daa`](../reports/production-release-package-27a8daa.md) (application approval and validation);
-- [staging acceptance report](../reports/staging-acceptance-gate-e94c295.md) (what staging proved).
+- release package `4e8e1ca` (artifact identity: the published digests) and `27a8daa` (application approval and validation);
+- staging acceptance report (what staging proved).
 
 **Release.** Application release candidate `27a8daa69f878df56ddc8e8e6360ecec6c5ef1a5` (`27a8daa`) = `f5d5bb2` plus the tenant-resolution
 and TOTP-enrolment fixes (as `c87519e`), the web sign-out revocation (WEB-1, `efcb955`) and the
@@ -249,7 +249,7 @@ recorded as READY.
 
 **Done for release `4e8e1ca`:** tag `image/4e8e1ca825b4bc376dc15566c9ba9e5938a6ae7b`, run
 `36819091004`, every job succeeded. The digests are recorded in
-[production-release-package-4e8e1ca.md](../reports/production-release-package-4e8e1ca.md) §2. The
+production-release-package-4e8e1ca.md §2. The
 procedure below is how any later release is published.
 
 Publishing is a tag push; the workflow builds exactly the commit the tag names, in GitHub Actions
@@ -293,7 +293,7 @@ pass prerequisite 5 in the production network. **Never deploy the root-starting 
 
 **Where the digests are recorded:**
 
-1. The release package, [production-release-package-4e8e1ca.md](../reports/production-release-package-4e8e1ca.md)
+1. The release package, production-release-package-4e8e1ca.md
    §2 — **recorded** for release `4e8e1ca`. A later release records its own digests in its own
    package, as a documentation change.
 2. The go-live **change record** (runbook §21 steps 1 and 21).

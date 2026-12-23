@@ -1,8 +1,7 @@
 # UI
 
 Documents about the web client specifically — how it is verified, and what it is verified against.
-Architecture lives in [`../architecture/`](../architecture/README.md); phase evidence lives in
-[`../reports/`](../reports/).
+Architecture lives in [`../architecture/`](../architecture/README.md).
 
 ## How the UI is checked
 
@@ -17,4 +16,4 @@ Four gates, each answering something the others cannot:
 
 The third exists because a stylesheet that is silently 64% too small is not a type error, a lint
 error, a test failure or a build failure — see
-[Phase 19](../reports/phase-19-shared-platform-compliance.md).
+Phase 19.

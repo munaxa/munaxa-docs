@@ -7,7 +7,7 @@ in `docs/operations/`.
 
 **This runbook has not yet been executed against a production environment.** Every step comes
 from the repository and from the RC validation
-([release-candidate-final-validation.md](../reports/release-candidate-final-validation.md), Part II).
+(release-candidate-final-validation.md, Part II).
 The first production run is the first time this sequence is performed end to end on real
 infrastructure, so it must be rehearsed in staging first (§14, §25).
 
@@ -37,7 +37,7 @@ rotation), [backup-and-restore.md](./backup-and-restore.md) and
 > - **Selected release: `f8a8bea`** (Option A, remediated runtime). It was published to ECR by run
 >   [40225272398](https://github.com/munaxa/munaxa-docs/actions/runs/40225272398) (2026-10-25)
 >   from tag `image/f8a8bea62256abb80ad4e33e367ba03bd426d1d8`. Published, **not deployed**.
->   [production-release-package-f8a8bea.md](../reports/production-release-package-f8a8bea.md) has:
+>   production-release-package-f8a8bea.md has:
 >   - its digests and publishing checks;
 >   - the release smoke on the published digests: 18/18, read-only, no capabilities;
 >   - ECR scans: no CRITICAL or HIGH finding;
@@ -54,7 +54,7 @@ rotation), [backup-and-restore.md](./backup-and-restore.md) and
 >   predate #143, #145, #148 and #150. Its digests stay in ECR and in the prerequisites checklist §2
 >   as history.
 > - `041e827` was the release selected for the hosted environment
->   ([package](../reports/production-release-package-041e827.md)). `4e8e1ca` is superseded for
+>   (package). `4e8e1ca` is superseded for
 >   it: it predates ECS task-role S3 credentials and the pool-size fix, so it cannot run the
 >   ADR-0024 architecture. The `4e8e1ca` sections of this runbook remain the validated
 >   procedure; apply them to the selected release's commit.
@@ -64,11 +64,11 @@ rotation), [backup-and-restore.md](./backup-and-restore.md) and
 
 | Item | Value |
 | --- | --- |
-| Release to deploy | **`f8a8bea62256abb80ad4e33e367ba03bd426d1d8`** (`f8a8bea`), selected under Option A, published and not deployed, pending its approval gates ([package](../reports/production-release-package-f8a8bea.md)). `f8a8bea` is superseded (above). Earlier releases (`041e827` and `4e8e1ca`, GHCR only) are historical. Where this runbook names `4e8e1ca`, read `f8a8bea` |
-| Images | **ECR by digest, from [production-release-package-f8a8bea.md](../reports/production-release-package-f8a8bea.md) §2** (`munaxa-docs/api`, `munaxa-docs/web`, `munaxa-docs/antivirus` in `229251310592`, eu-central-1), each labelled `org.opencontainers.image.revision=f8a8bea62256abb80ad4e33e367ba03bd426d1d8` (checked by the publishing run). `4e8e1ca`'s GHCR digests are historical: [production-release-package-4e8e1ca.md](../reports/production-release-package-4e8e1ca.md) |
-| Application code | `f8a8bea`, the same as `c6a6d8c`: `041e827`'s ECS architecture plus the Docs v2 web design (#137), the antivirus Ubuntu updates (#143), runtime images without setuid/setgid programs (#145), the SMK-1 sign-in fix (#148) and the D-10 fix (#150) ([package](../reports/production-release-package-f8a8bea.md) §1). Beyond `c6a6d8c`, it adds Debian 12 updates at build time (#151), the minimal API and web runtime (#154) and the ECS hardening (#152). *Historical:* `4e8e1ca` carried the application code of `27a8daa69f878df56ddc8e8e6360ecec6c5ef1a5` (`27a8daa`) plus the non-root antivirus image |
-| Validated by | For `f8a8bea`:<br>• CI run [40222555678](https://github.com/munaxa/munaxa-docs/actions/runs/40222555678) on the exact commit: every job green;<br>• the release smoke on the published digests in "Publish images" run [40225272398](https://github.com/munaxa/munaxa-docs/actions/runs/40225272398): 18/18, with api, web and provisioning read-only and with no capabilities ([package](../reports/production-release-package-f8a8bea.md) §2, §5).<br>The Tier A browser rows and Tier B have **not** run, and nothing has run on Fargate. *Historical, not evidence for `f8a8bea`:* CI run 554 on `27a8daa`, 9/9 jobs green, plus the local gate and the staging smoke in [production-release-package-27a8daa.md](../reports/production-release-package-27a8daa.md) |
-| Staging gate | For `f8a8bea`: **not run.** The staging smoke on the release digests (Tier B) is an open gate that the owner authorises ([release-validation-option-a.md](./release-validation-option-a.md) §2, step 7). *Historical, not rerun on `f8a8bea`:* the full gate passed on `416ca94` ([staging-acceptance-gate-e94c295.md](../reports/staging-acceptance-gate-e94c295.md)); `f5d5bb2` added the web image's brand artwork (STG-12); `c87519e` added the tenant-resolution and TOTP-enrolment fixes; `27a8daa` added the web sign-out revocation (WEB-1) and numbering-collision (NUM-1) fixes and repeated the §16 smoke (29/29, browser 8/8) on its own images |
+| Release to deploy | **`f8a8bea62256abb80ad4e33e367ba03bd426d1d8`** (`f8a8bea`), selected under Option A, published and not deployed, pending its approval gates (package). `f8a8bea` is superseded (above). Earlier releases (`041e827` and `4e8e1ca`, GHCR only) are historical. Where this runbook names `4e8e1ca`, read `f8a8bea` |
+| Images | **ECR by digest, from production-release-package-f8a8bea.md §2** (`munaxa-docs/api`, `munaxa-docs/web`, `munaxa-docs/antivirus` in `229251310592`, eu-central-1), each labelled `org.opencontainers.image.revision=f8a8bea62256abb80ad4e33e367ba03bd426d1d8` (checked by the publishing run). `4e8e1ca`'s GHCR digests are historical: production-release-package-4e8e1ca.md |
+| Application code | `f8a8bea`, the same as `c6a6d8c`: `041e827`'s ECS architecture plus the Docs v2 web design (#137), the antivirus Ubuntu updates (#143), runtime images without setuid/setgid programs (#145), the SMK-1 sign-in fix (#148) and the D-10 fix (#150) (package §1). Beyond `c6a6d8c`, it adds Debian 12 updates at build time (#151), the minimal API and web runtime (#154) and the ECS hardening (#152). *Historical:* `4e8e1ca` carried the application code of `27a8daa69f878df56ddc8e8e6360ecec6c5ef1a5` (`27a8daa`) plus the non-root antivirus image |
+| Validated by | For `f8a8bea`:<br>• CI run [40222555678](https://github.com/munaxa/munaxa-docs/actions/runs/40222555678) on the exact commit: every job green;<br>• the release smoke on the published digests in "Publish images" run [40225272398](https://github.com/munaxa/munaxa-docs/actions/runs/40225272398): 18/18, with api, web and provisioning read-only and with no capabilities (package §2, §5).<br>The Tier A browser rows and Tier B have **not** run, and nothing has run on Fargate. *Historical, not evidence for `f8a8bea`:* CI run 554 on `27a8daa`, 9/9 jobs green, plus the local gate and the staging smoke in production-release-package-27a8daa.md |
+| Staging gate | For `f8a8bea`: **not run.** The staging smoke on the release digests (Tier B) is an open gate that the owner authorises ([release-validation-option-a.md](./release-validation-option-a.md) §2, step 7). *Historical, not rerun on `f8a8bea`:* the full gate passed on `416ca94` (staging-acceptance-gate-e94c295.md); `f5d5bb2` added the web image's brand artwork (STG-12); `c87519e` added the tenant-resolution and TOTP-enrolment fixes; `27a8daa` added the web sign-out revocation (WEB-1) and numbering-collision (NUM-1) fixes and repeated the §16 smoke (29/29, browser 8/8) on its own images |
 | Branch | `main` |
 
 **The selected release is `f8a8bea`.** Its images are deployed by digest only, from its package,
@@ -92,13 +92,13 @@ them can be deployed from ECR; the selected release is `f8a8bea` (above):
 
 | Role | Commit | Status |
 | --- | --- | --- |
-| Historical RC baseline | `a560bb0` | Validated by the RC gate ([release-candidate-final-validation.md](../reports/release-candidate-final-validation.md)). **Staging NO-GO** (STG-1, [staging-acceptance-gate-a560bb0.md](../reports/staging-acceptance-gate-a560bb0.md)). **Never deploy it** |
+| Historical RC baseline | `a560bb0` | Validated by the RC gate (release-candidate-final-validation.md). **Staging NO-GO** (STG-1, staging-acceptance-gate-a560bb0.md). **Never deploy it** |
 | Functional staging baseline | `416ca946f6afaee8bcea7fcf94c9705af800c5a8` (`416ca94`) | Passed the full staging gate (CI run 548). Not deployable: its web image lacks the brand artwork (STG-12) |
-| Previous production baseline (historical) | `f5d5bb28146c57ab7937eff90cebd7621a28c9f2` (`f5d5bb2`) | `416ca94` plus STG-12, CI run 550 ([production-release-package-f5d5bb2.md](../reports/production-release-package-f5d5bb2.md)). **Superseded — do not deploy**: a blank organisation field is resolved from the hostname (a sign-in at `docs.munaxa.com` could reach a tenant slugged `docs`), and TOTP enrolment answers 500 |
-| Superseded release candidate | `c87519eeade4392ab656d9bfef5ff694b9c4c594` (`c87519e`) | `f5d5bb2` plus `6f135e5` and `14311c2`, CI run 552, staging smoke 27/27 ([production-release-package-c87519e.md](../reports/production-release-package-c87519e.md)). **Superseded — do not deploy**: web sign-out does not revoke the session at the API (WEB-1), and colliding numbering rules answer 500 (NUM-1) |
-| Approved application release | `27a8daa69f878df56ddc8e8e6360ecec6c5ef1a5` (`27a8daa`) | `c87519e` plus `efcb955` (WEB-1) and `27a8daa` (NUM-1), CI run 554, staging smoke 29/29, browser 8/8 ([production-release-package-27a8daa.md](../reports/production-release-package-27a8daa.md)). Its application code is published as `4e8e1ca`; no image was ever published from `27a8daa` itself |
+| Previous production baseline (historical) | `f5d5bb28146c57ab7937eff90cebd7621a28c9f2` (`f5d5bb2`) | `416ca94` plus STG-12, CI run 550 (production-release-package-f5d5bb2.md). **Superseded — do not deploy**: a blank organisation field is resolved from the hostname (a sign-in at `docs.munaxa.com` could reach a tenant slugged `docs`), and TOTP enrolment answers 500 |
+| Superseded release candidate | `c87519eeade4392ab656d9bfef5ff694b9c4c594` (`c87519e`) | `f5d5bb2` plus `6f135e5` and `14311c2`, CI run 552, staging smoke 27/27 (production-release-package-c87519e.md). **Superseded — do not deploy**: web sign-out does not revoke the session at the API (WEB-1), and colliding numbering rules answer 500 (NUM-1) |
+| Approved application release | `27a8daa69f878df56ddc8e8e6360ecec6c5ef1a5` (`27a8daa`) | `c87519e` plus `efcb955` (WEB-1) and `27a8daa` (NUM-1), CI run 554, staging smoke 29/29, browser 8/8 (production-release-package-27a8daa.md). Its application code is published as `4e8e1ca`; no image was ever published from `27a8daa` itself |
 | Superseded image line | `8cb4c14454e2e0e3b4508ef4e6eba76d3e1b0051` (`8cb4c14`) | Published by run `36722457128`. **Superseded — do not deploy**: its antivirus image (`sha256:02298beca666…`) is the old **root-starting** scanner |
-| Last GHCR production release (historical) | `4e8e1ca825b4bc376dc15566c9ba9e5938a6ae7b` (`4e8e1ca`) | `27a8daa`'s application code plus the non-root antivirus image. Published to GHCR by run `36819091004`. **Superseded for the hosted (ECS) environment by `041e827`, and GHCR-only: it cannot be deployed from ECR** (note above) ([production-release-package-4e8e1ca.md](../reports/production-release-package-4e8e1ca.md)) |
+| Last GHCR production release (historical) | `4e8e1ca825b4bc376dc15566c9ba9e5938a6ae7b` (`4e8e1ca`) | `27a8daa`'s application code plus the non-root antivirus image. Published to GHCR by run `36819091004`. **Superseded for the hosted (ECS) environment by `041e827`, and GHCR-only: it cannot be deployed from ECR** (note above) (production-release-package-4e8e1ca.md) |
 
 | Scanner | Value |
 | --- | --- |
@@ -543,7 +543,7 @@ and for the scanner its versions, `verify-container.sh` and `probe.mjs`), pushes
 (`munaxa-docs/{api,web,antivirus}`) through GitHub OIDC, never as `latest`, and confirms each
 digest is in ECR. Production pulls with the ECS execution roles. No registry credential exists.
 Before the registry change, release `4e8e1ca` was published to GHCR by run `36819091004`
-([production-release-package-4e8e1ca.md](../reports/production-release-package-4e8e1ca.md)).
+(production-release-package-4e8e1ca.md).
 Those GHCR images are historical and are never deployed. A release reaches Production only from
 ECR, by the digests in its own release package. A rebuild is a new artifact.
 
@@ -950,7 +950,7 @@ Execute in order. Record each step's result, time and operator in the change rec
 
 1. **Confirm the final release SHA:** `f8a8bea62256abb80ad4e33e367ba03bd426d1d8`. Confirm the API,
    web and scanner images by **registry digest** (§1, §10, and the
-   [package](../reports/production-release-package-f8a8bea.md) §2); all three carry
+   package §2); all three carry
    `org.opencontainers.image.revision=f8a8bea62256abb80ad4e33e367ba03bd426d1d8`. Not `c6a6d8c`, not `db97825`, not a GHCR image
    (`4e8e1ca`, `041e827`), not `a560bb0`, `416ca94` or `f5d5bb2`, and not the `8cb4c14` images.
 2. **Confirm the production change window** and the approver **[PRODUCTION-SPECIFIC]**. The
@@ -958,11 +958,11 @@ Execute in order. Record each step's result, time and operator in the change rec
 3. **Confirm the staging gate:** the staging smoke on the `f8a8bea` digests (Tier B,
    [release-validation-option-a.md](./release-validation-option-a.md) §2 step 7) has passed. It
    has **not run yet**. The earlier evidence below is historical and was not rerun on `f8a8bea`:
-   - [staging-acceptance-gate-e94c295.md](../reports/staging-acceptance-gate-e94c295.md): the full gate
+   - staging-acceptance-gate-e94c295.md: the full gate
      passed on `416ca94`;
    - §14 of that report: STG-12 on `f5d5bb2`; the release candidate `27a8daa` repeated the §16 smoke on its own images (release package §4);
-   - the release packages: [`27a8daa`](../reports/production-release-package-27a8daa.md) (application
-     approval and validation) and [`4e8e1ca`](../reports/production-release-package-4e8e1ca.md)
+   - the release packages: `27a8daa` (application
+     approval and validation) and `4e8e1ca`
      (published images).
 4. **Confirm the production prerequisites:** the readiness gate (§D) of
    [production-infrastructure-implementation.md](./production-infrastructure-implementation.md) is

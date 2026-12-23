@@ -224,7 +224,7 @@ itself a question, and the Phase 18 report names it rather than half-building it
 
 Incidents follow a written runbook: contain (revoke sessions, quarantine content), assess with the
 audit trail, notify per the tenant's contractual window, remediate, and record the outcome as a
-dated report in `docs/reports/`. **The runbook exists from Phase 18**:
+dated report outside the repository. **The runbook exists from Phase 18**:
 [`docs/operations/disaster-recovery.md`](../operations/disaster-recovery.md), whose §3 is the
 ransomware path in the order that keeps the evidence. The preparation a penetration test needs —
 the surface, the scope boundary, the test-account story and what a tester may do to a tenant's

@@ -168,7 +168,7 @@ the time of the whole sequence recorded
 ([ADR-0021](../architecture/adr/0021-multi-tenant-hosted-launch.md) §8;
 [production-infrastructure-implementation.md](./production-infrastructure-implementation.md) 7b).
 
-Record the result, dated, in `docs/reports/`. A quarter with no record is a failed test.
+Record the result, dated, outside the repository (for example in the project files). A quarter with no record is a failed test.
 
 ## 4. What has and has not been performed
 
@@ -178,7 +178,7 @@ Record the result, dated, in `docs/reports/`. A quarter with no record is a fail
 tenants in two databases were backed up, a fresh PostgreSQL cluster was provisioned empty, the
 procedure above was run into it, and the product was booted against the result and driven through a
 real browser. The record is
-[phase-6.10](../reports/phase-6.10-disaster-recovery-and-notification-verification.md), and what it
+phase-6.10, and what it
 proved and did not prove is worth carrying here rather than leaving in a report:
 
 | §3's condition | Result |
@@ -197,7 +197,7 @@ is the logical restore of §2.1. Point-in-time recovery (§2.2) needs a WAL arch
 needs a running cluster to have been producing one. Cluster-level recovery to a timestamp was later
 exercised in staging — a base backup plus the WAL archive, recovered into a new container with both
 tenant databases present
-([staging-acceptance-gate-e94c295.md §9](../reports/staging-acceptance-gate-e94c295.md)). **The
+(staging-acceptance-gate-e94c295.md §9). **The
 rest of §2.2 — extracting one tenant's database from the recovered cluster and restoring it beside
 the live one — has not been executed.**
 

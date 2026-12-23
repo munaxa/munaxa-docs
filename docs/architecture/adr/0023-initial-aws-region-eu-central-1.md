@@ -16,7 +16,7 @@ before the region and account structure are decided**. It chose no region.
 The account structure for validation is now in use: a dedicated non-production AWS account. The
 region was first planned as `me-central-1` (UAE). Working in that region for the non-production
 validation produced two findings, both recorded as evidence in
-[aws-region-validation-eu-central-1.md](../../reports/aws-region-validation-eu-central-1.md):
+aws-region-validation-eu-central-1.md:
 
 1. **An Availability Zone limitation.** AWS refused every subnet in `me-central-1b`
    (`InvalidParameterValue: Availability Zone mec1-az2 is unavailable`), leaving two usable zones.

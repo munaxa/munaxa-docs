@@ -57,7 +57,7 @@ script becomes School-specific or Docs-specific: `pnpm build`, `pnpm lint`, `pnp
 > The root `prisma.schema` key in the root `package.json` currently points at School's schema. Docs
 > owns its own schema and its own `prisma:*` scripts inside `@edms/api`; the root shortcut stays
 > School's until it is made product-explicit — recorded in
-> [technical debt](../reports/technical-debt.md).
+> technical debt.
 
 ## 3. Backend layout — one shape for every module
 
