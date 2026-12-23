@@ -156,7 +156,11 @@ export interface NumberingService {
     readonly numberingRuleId: NumberingRuleId;
     readonly codes: NumberingCodes;
     readonly documentId: DocumentId;
-    readonly workflowInstanceId: WorkflowInstanceId;
+    /**
+     * The approval the number is held for. Null for a document whose type needs no approval: its
+     * number is drawn and assigned at once, when the document is added.
+     */
+    readonly workflowInstanceId: WorkflowInstanceId | null;
   }): Promise<IssuedNumber>;
   /** Turns a reservation into the value assignment writes. Refuses one that is not claimable. */
   commit(reservationId: NumberReservationId, documentId: DocumentId): Promise<string>;

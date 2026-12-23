@@ -119,6 +119,26 @@ export class DefaultDocumentNumberService implements DocumentNumberService {
     return { documentNumber };
   }
 
+  async assignWithoutApproval(documentId: DocumentId): Promise<{ documentNumber: string }> {
+    const document = await this.require(documentId);
+    if (document.documentNumber !== null) {
+      return { documentNumber: document.documentNumber };
+    }
+    const policy = await this.numbering.policyFor(asId<DocumentTypeId>(document.documentTypeId));
+    if (policy === null) {
+      throw new NotFoundError('The numbering rule for this document');
+    }
+    const issued = await this.numbering.reserve({
+      numberingRuleId: policy.numberingRuleId,
+      codes: await this.codesFor(document),
+      documentId,
+      workflowInstanceId: null,
+    });
+    const documentNumber = await this.numbering.commit(issued.reservationId, documentId);
+    await this.writeNumber(document, documentNumber, issued.numberingRuleId, issued.sequenceValue);
+    return { documentNumber };
+  }
+
   async voidReservation(
     _documentId: DocumentId,
     workflowInstanceId: string,

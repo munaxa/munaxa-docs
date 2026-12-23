@@ -589,6 +589,12 @@ export interface DocumentNumberService {
     documentId: DocumentId,
     workflowInstanceId: string,
   ): Promise<{ readonly documentNumber: string }>;
+  /**
+   * Gives a document whose type needs no approval its number straight away: drawn and assigned in
+   * one step, inside the caller's transaction. There is no approval to wait for, so there is no
+   * other moment at which it could ever be numbered. A document already numbered keeps its number.
+   */
+  assignWithoutApproval(documentId: DocumentId): Promise<{ readonly documentNumber: string }>;
   /** Voids the approval's reservation, if it holds one. The value never returns to the pool. */
   voidReservation(
     documentId: DocumentId,
