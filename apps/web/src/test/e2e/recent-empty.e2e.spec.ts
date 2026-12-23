@@ -260,7 +260,11 @@ describe('recently opened, with nothing opened, in the running product', () => {
       if (stop.href.startsWith('#')) {
         reached.skip = true;
       }
-      if (stop.inBreadcrumb && stop.href === '/documents?start=1' && stop.text === en.nav.documents) {
+      if (
+        stop.inBreadcrumb &&
+        stop.href === '/documents?start=1' &&
+        stop.text === en.nav.documents
+      ) {
         reached.crumb = true;
       }
       if (reached.skip && reached.crumb) {
