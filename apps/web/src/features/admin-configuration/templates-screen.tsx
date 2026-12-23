@@ -104,11 +104,12 @@ export function TemplatesScreen({
   if (documentTypes.length === 0 || confidentialityLevels.length === 0) {
     return (
       <AdminScreen titleKey="admin.templates.title" descriptionKey="admin.templates.description">
-        <Prerequisite
-          nameKey={
-            documentTypes.length === 0 ? 'admin.documentTypes.one' : 'admin.confidentiality.one'
-          }
-        />
+        {documentTypes.length === 0 ? (
+          <Prerequisite nameKey="admin.documentTypes.one" href="/admin/document-types" />
+        ) : null}
+        {confidentialityLevels.length === 0 ? (
+          <Prerequisite nameKey="admin.confidentiality.one" href="/admin/confidentiality" />
+        ) : null}
       </AdminScreen>
     );
   }

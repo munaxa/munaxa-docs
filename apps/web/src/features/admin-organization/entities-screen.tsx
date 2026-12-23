@@ -51,7 +51,9 @@ export function EntitiesScreen({
 
   return (
     <AdminScreen titleKey="admin.entities.title" descriptionKey="admin.entities.description">
-      {companies.length === 0 ? <Prerequisite nameKey="admin.companies.one" /> : null}
+      {companies.length === 0 ? (
+        <Prerequisite nameKey="admin.companies.one" href="/admin/companies" />
+      ) : null}
       <ResourceList<Entity>
         rows={rows}
         total={total}

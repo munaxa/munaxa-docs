@@ -70,7 +70,9 @@ export function DepartmentsScreen({
 
   return (
     <AdminScreen titleKey="admin.departments.title" descriptionKey="admin.departments.description">
-      {entities.length === 0 ? <Prerequisite nameKey="admin.entities.one" /> : null}
+      {entities.length === 0 ? (
+        <Prerequisite nameKey="admin.entities.one" href="/admin/entities" />
+      ) : null}
       <ResourceList<Department>
         rows={rows}
         total={total}

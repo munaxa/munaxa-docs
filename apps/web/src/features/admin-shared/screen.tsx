@@ -2,9 +2,11 @@
 
 import type { ReactNode } from 'react';
 
+import type { Route } from 'next';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
-import { Alert, Button, ErrorState, Page, PageHeader, Stack } from '@munaxa/ui';
+import { Alert, Button, ErrorState, Page, PageHeader, Stack, buttonVariants } from '@munaxa/ui';
 
 import type { MessageKey } from '@edms/i18n';
 
@@ -111,11 +113,30 @@ export function RateLimited(): ReactNode {
  * a document type needs both a numbering rule and a confidentiality level; a picker with no options
  * in a dialogue that cannot be submitted tells somebody they are stuck without telling them why.
  */
-export function Prerequisite({ nameKey }: { nameKey: MessageKey }): ReactNode {
+export function Prerequisite({
+  nameKey,
+  href,
+}: {
+  nameKey: MessageKey;
+  /**
+   * The screen where the missing record is added. The link opens that screen with its add form
+   * already showing (`?add=1`, which `ResourceList` reads), so the fix is one click from the
+   * warning rather than a trip through the menu.
+   */
+  href: Route;
+}): ReactNode {
   const translate = useTranslate();
+  const name = translate(nameKey);
   return (
-    <Alert tone="warning">
-      {translate('admin.list.needsPrerequisite', { name: translate(nameKey) })}
+    <Alert
+      tone="warning"
+      actions={
+        <Link href={`${href}?add=1` as Route} className={buttonVariants('outline', 'sm')}>
+          {translate('admin.list.addPrerequisite', { name })}
+        </Link>
+      }
+    >
+      {translate('admin.list.needsPrerequisite', { name })}
     </Alert>
   );
 }

@@ -52,7 +52,9 @@ export function BranchesScreen({
 
   return (
     <AdminScreen titleKey="admin.branches.title" descriptionKey="admin.branches.description">
-      {entities.length === 0 ? <Prerequisite nameKey="admin.entities.one" /> : null}
+      {entities.length === 0 ? (
+        <Prerequisite nameKey="admin.entities.one" href="/admin/entities" />
+      ) : null}
       <ResourceList<Branch>
         rows={rows}
         total={total}
