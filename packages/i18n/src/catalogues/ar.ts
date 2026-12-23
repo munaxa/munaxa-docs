@@ -85,6 +85,7 @@ export const ar: Catalogue = {
       'يطلب منك Munaxa بريدك الإلكتروني وكلمة المرور، ثم يعيدك إلى Docs. لا حاجة لكتابة أي شيء هنا.',
     federationNotSetUp: 'لم يُفعَّل تسجيل الدخول عبر Munaxa في Docs بعد. استخدم كلمة مرور Docs.',
     federationContinue: 'متابعة',
+    signInToOtherOrganisation: 'تسجيل الدخول إلى مؤسسة أخرى',
     federationNotOffered: 'لم تُعدّ مؤسستك طريقة الدخول هذه لهذا البريد. استخدم كلمة مرور Docs.',
     federationFailed: 'تعذّر إتمام تسجيل الدخول. يرجى المحاولة مرة أخرى.',
     mfaStatusUnavailable:

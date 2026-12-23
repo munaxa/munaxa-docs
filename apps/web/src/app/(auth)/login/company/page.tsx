@@ -22,11 +22,18 @@ export default async function CompanySignInPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }): Promise<ReactNode> {
   const params = await searchParams;
+  // `?organisation=` (even empty) asks for the organisation instead of the one-click sign-in: how a
+  // customer Munaxa Control made in the cloud reaches its own Docs (ADR-0027). Only a short name
+  // is prefilled; anything else is dropped, and the API decides what the name means.
+  const asked = params.organisation;
+  const named = typeof asked === 'string';
+  const organisation = named && /^[a-z0-9][a-z0-9-]{0,62}$/.test(asked) ? asked : '';
   return (
     <CompanyForm
       next={safeDestination(params.next)}
       failed={params.failed === '1'}
-      oneClick={(await federationOrganisation()) === 'optional'}
+      oneClick={!named && (await federationOrganisation()) === 'optional'}
+      organisation={organisation}
     />
   );
 }
