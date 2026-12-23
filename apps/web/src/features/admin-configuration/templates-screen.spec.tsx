@@ -4,7 +4,7 @@ import type { DocumentTemplate } from '@edms/contracts';
 import { Permission } from '@edms/domain';
 
 import { ADMIN_PERMISSIONS, ADMIN_SECTIONS, sectionsFor } from '../../lib/admin/sections';
-import { expectAccessible } from '../../test/a11y';
+import { expectAccessible, renderWithProviders } from '../../test/a11y';
 import { listState } from '../../test/fixtures';
 import { TemplatesScreen } from './templates-screen';
 
@@ -80,6 +80,26 @@ describe('the document templates screen', () => {
     await expectAccessible(
       <TemplatesScreen rows={[]} total={0} state={listState()} {...CHOICES} documentTypes={[]} />,
     );
+  });
+});
+
+describe('a missing prerequisite', () => {
+  it('links each warning to the add form for what is missing', () => {
+    // One warning per missing record, each with a link that opens that record's screen with its
+    // add form already showing, so the fix is one click from the warning.
+    const container = renderWithProviders(
+      <TemplatesScreen
+        rows={[]}
+        total={0}
+        state={listState()}
+        {...CHOICES}
+        documentTypes={[]}
+        confidentialityLevels={[]}
+      />,
+    );
+    const hrefs = [...container.querySelectorAll('a')].map((link) => link.getAttribute('href'));
+    expect(hrefs).toContain('/admin/document-types?add=1');
+    expect(hrefs).toContain('/admin/confidentiality?add=1');
   });
 });
 

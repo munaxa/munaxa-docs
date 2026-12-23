@@ -1,6 +1,8 @@
 'use client';
 
-import { type ReactNode, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import type { Route } from 'next';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import {
   Badge,
@@ -176,6 +178,25 @@ export function ResourceList<TRow>({
   const translate = useTranslate();
   const toast = useToast();
   const { pending, apply, refresh } = useListNavigation(state);
+
+  // `?add=1` is how a setup warning elsewhere ("Add at least one numbering rule before this") links
+  // straight to the add form here. It opens the form once and then leaves the address bar, so
+  // reloading or going back does not open it again.
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const openedFromLink = useRef(false);
+  useEffect(() => {
+    if (openedFromLink.current || onCreate === undefined || searchParams.get('add') !== '1') {
+      return;
+    }
+    openedFromLink.current = true;
+    onCreate();
+    const rest = new URLSearchParams(searchParams.toString());
+    rest.delete('add');
+    const query = rest.toString();
+    router.replace(`${pathname}${query === '' ? '' : `?${query}`}` as Route, { scroll: false });
+  }, [onCreate, pathname, router, searchParams]);
 
   // Column visibility and dragged widths are the reader's view of the table, not a description of
   // which rows matter. They stay local: putting them in the URL would make every shared link carry

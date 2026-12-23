@@ -268,6 +268,8 @@ export const en = {
        * than as an empty picker in a form that cannot be submitted.
        */
       needsPrerequisite: 'Add at least one {name} before this.',
+      /** The link beside that warning, which opens the add form for the missing record. */
+      addPrerequisite: 'Add {name}',
     },
     fields: {
       code: 'Code',

@@ -254,6 +254,7 @@ export const ar: Catalogue = {
         other: 'يحتوي على {count} عنصر.',
       }),
       needsPrerequisite: 'أضف {name} واحدًا على الأقل قبل ذلك.',
+      addPrerequisite: 'أضف {name}',
     },
     fields: {
       code: 'الرمز',

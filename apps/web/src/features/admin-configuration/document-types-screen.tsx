@@ -86,9 +86,11 @@ export function DocumentTypesScreen({
       titleKey="admin.documentTypes.title"
       descriptionKey="admin.documentTypes.description"
     >
-      {numberingRules.length === 0 ? <Prerequisite nameKey="admin.numbering.one" /> : null}
+      {numberingRules.length === 0 ? (
+        <Prerequisite nameKey="admin.numbering.one" href="/admin/numbering" />
+      ) : null}
       {confidentialityLevels.length === 0 ? (
-        <Prerequisite nameKey="admin.confidentiality.one" />
+        <Prerequisite nameKey="admin.confidentiality.one" href="/admin/confidentiality" />
       ) : null}
 
       <ResourceList<DocumentType>
