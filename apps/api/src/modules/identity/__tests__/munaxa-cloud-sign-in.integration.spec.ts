@@ -114,6 +114,12 @@ const registry: typeof named = {
         ? { organisation: directoryOrganisation }
         : null,
     ),
+  cloudTenantOf: (organisation: string) =>
+    Promise.resolve(
+      directoryOrganisation !== null && organisation === directoryOrganisation
+        ? { id: TENANT }
+        : null,
+    ),
 };
 const provisioning = new ProvisioningService(
   new PrismaProvisioningRepository(),
@@ -319,5 +325,82 @@ describe('Munaxa sign-in for a customer Control made (ADR-0027)', () => {
 
   it('leaves a catalogue tenant with no configuration of its own out of the cloud client', async () => {
     expect((await service.offerFor('', OTHER_SLUG)).federated).toBe(false);
+  });
+});
+
+describe('one-step Munaxa sign-in (owner, 23 Dec 2026)', () => {
+  async function oneStep(subject: string, email: string, claims: Record<string, unknown> = {}) {
+    const offer = await service.offerFor('', '');
+    expect(offer.federated).toBe(true);
+    const url = new URL(offer.authorizationUrl ?? '');
+    const code = uuidv7();
+    tokensByCode.set(code, idTokenFor(subject, email, url.searchParams.get('nonce') ?? '', claims));
+    return service.complete({
+      code,
+      state: url.searchParams.get('state') ?? '',
+      tenantSlug: '',
+      ipAddress: '127.0.0.1',
+      userAgent: 'cloud-sign-in-suite',
+      correlationId: `one-step-${code.slice(-8)}`,
+      locale: 'en',
+    });
+  }
+
+  it('asks for no organisation on the sign-in screen', async () => {
+    expect(await service.organisationNeeded()).toBe(false);
+  });
+
+  it('starts with the cloud client and names no organisation: Identity finds the person’s', async () => {
+    const offer = await service.offerFor('', '');
+    const url = new URL(offer.authorizationUrl ?? '');
+    expect(url.searchParams.get('client_id')).toBe(CLIENT_ID);
+    expect(url.searchParams.has('organization')).toBe(false);
+    expect(url.searchParams.has('login_hint')).toBe(false);
+  });
+
+  it('signs the person in to the tenant made for the organisation their token carries', async () => {
+    const result = await oneStep('identity-sub-admin', ADMIN_EMAIL);
+    expect(result.tenantSlug).toBe(SLUG);
+  });
+
+  it('refuses a token for an organisation with no Docs here, or with none', async () => {
+    await expect(
+      oneStep('identity-sub-admin', ADMIN_EMAIL, { org: 'no-docs-here' }),
+    ).rejects.toThrow(/could not be completed/);
+    await expect(oneStep('identity-sub-admin', ADMIN_EMAIL, { org: undefined })).rejects.toThrow(
+      /could not be completed/,
+    );
+  });
+
+  it('refuses a token from another client, even for the right organisation', async () => {
+    await expect(oneStep('identity-sub-admin', ADMIN_EMAIL, { aud: 'docs-other' })).rejects.toThrow(
+      /could not be completed/,
+    );
+  });
+
+  it('refuses a replayed state', async () => {
+    const offer = await service.offerFor('', '');
+    const url = new URL(offer.authorizationUrl ?? '');
+    const code = uuidv7();
+    tokensByCode.set(
+      code,
+      idTokenFor('identity-sub-admin', ADMIN_EMAIL, url.searchParams.get('nonce') ?? '', {}),
+    );
+    const input = {
+      code,
+      state: url.searchParams.get('state') ?? '',
+      tenantSlug: '',
+      ipAddress: '127.0.0.1',
+      userAgent: 'cloud-sign-in-suite',
+      correlationId: 'one-step-replay',
+      locale: 'en',
+    };
+    await service.complete(input);
+    await expect(service.complete(input)).rejects.toThrow(/could not be completed/);
+  });
+
+  it('is not used when the screen asks for this Docs’ own organisation', async () => {
+    // No configured tenant and two tenants: there is no own organisation to start.
+    expect((await service.offerFor('', '', { internal: true })).federated).toBe(false);
   });
 });

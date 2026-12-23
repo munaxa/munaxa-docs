@@ -16,6 +16,13 @@ export const metadata: Metadata = {
  * button when this Docs knows the organisation (owner, 1 Dec 2026: no organisation to type);
  * otherwise the address and the organisation, as before.
  */
+/** PASSWORD_SIGN_IN, as the sign-in page reads it: the Docs password link only where it can work. */
+const passwordSignIn = (): 'enabled' | 'disabled' | 'emergency' => {
+  const value = process.env['PASSWORD_SIGN_IN'];
+  if (value === 'enabled' || value === 'disabled' || value === 'emergency') return value;
+  return process.env.NODE_ENV === 'production' ? 'disabled' : 'enabled';
+};
+
 export default async function CompanySignInPage({
   searchParams,
 }: {
@@ -34,6 +41,7 @@ export default async function CompanySignInPage({
       failed={params.failed === '1'}
       oneClick={!named && (await federationOrganisation()) === 'optional'}
       organisation={organisation}
+      passwordLink={passwordSignIn() !== 'disabled'}
     />
   );
 }

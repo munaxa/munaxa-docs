@@ -45,4 +45,10 @@ export interface TenantRegistry {
    * null for any other tenant. Only a registry backed by the cloud tenant directory has it.
    */
   cloudTenant?(tenantId: string): Promise<{ readonly organisation: string } | null>;
+
+  /**
+   * The tenant Munaxa Control made for a Munaxa Identity organisation, or null. Asked only with an
+   * organisation a verified ID token carried (one-step sign-in), never with one a caller typed.
+   */
+  cloudTenantOf?(organisation: string): Promise<{ readonly id: string } | null>;
 }

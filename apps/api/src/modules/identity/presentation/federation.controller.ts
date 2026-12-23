@@ -53,7 +53,9 @@ export class FederationController {
     @Query(new ZodValidationPipe(federationDiscoverySchema))
     query: ReturnType<typeof federationDiscoverySchema.parse>,
   ): Promise<FederationDiscovery> {
-    const offer = await this.federation.offerFor(query.email ?? '', query.tenant ?? '');
+    const offer = await this.federation.offerFor(query.email ?? '', query.tenant ?? '', {
+      internal: query.internal === '1',
+    });
     return { federated: offer.federated, authorizationUrl: offer.authorizationUrl };
   }
 

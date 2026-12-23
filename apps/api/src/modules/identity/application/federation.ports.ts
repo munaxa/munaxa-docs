@@ -157,7 +157,11 @@ export interface FederationService {
    * with no provider, and for a provider that is configured but disabled — three states that are
    * indistinguishable from outside, so the endpoint is not a probe for which customers federate.
    */
-  offerFor(email: string, tenantSlug: string): Promise<FederationOffer>;
+  offerFor(
+    email: string,
+    tenantSlug: string,
+    options?: { readonly internal?: boolean },
+  ): Promise<FederationOffer>;
 
   /**
    * Whether a sign-in screen must ask for the organisation: false when this deployment knows
@@ -203,7 +207,14 @@ export interface FederationService {
  * yield neither value in a usable form, and the lookup is still one key.
  */
 export interface PendingAuthorization {
-  readonly tenantId: TenantId;
+  /** The tenant the flow is for; null for a one-step flow, which learns it from the ID token. */
+  readonly tenantId: TenantId | null;
+  /**
+   * One-step sign-in (owner, 23 Dec 2026): started through the cloud client naming no organisation,
+   * so Munaxa Identity signs the person in to their own; the tenant is the one Munaxa Control made
+   * for the organisation the verified ID token carries.
+   */
+  readonly discover?: boolean;
   readonly nonceDigest: string;
   readonly redirectUri: string;
   readonly createdAt: string;

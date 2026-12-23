@@ -1,6 +1,10 @@
 import type { NextRequest } from 'next/server';
 
-import { abandonFederatedSignIn, completeFederatedSignIn } from '../../../../lib/auth';
+import {
+  abandonFederatedSignIn,
+  completeFederatedSignIn,
+  startFederatedSignIn,
+} from '../../../../lib/auth';
 import { safeDestination } from '../../../../lib/destination';
 
 /**
@@ -18,8 +22,20 @@ const FAILED = '/login/company?failed=1';
 
 export async function GET(request: NextRequest): Promise<Response> {
   const params = request.nextUrl.searchParams;
-  if (params.get('error') !== null) {
-    await abandonFederatedSignIn();
+  const error = params.get('error');
+  if (error !== null) {
+    const abandoned = await abandonFederatedSignIn(params.get('state'));
+    // One-step sign-in found no customer organisation for this person: this Docs' own one, once.
+    // A second refusal ends on the failure page, because that flow is not one-step.
+    if (error === 'access_denied' && abandoned.oneStep) {
+      const started = await startFederatedSignIn({
+        email: '',
+        tenant: '',
+        next: safeDestination(abandoned.next),
+        internal: true,
+      });
+      if (started.ok) return seeOther(started.authorizationUrl);
+    }
     return seeOther(FAILED);
   }
   const outcome = await completeFederatedSignIn({
