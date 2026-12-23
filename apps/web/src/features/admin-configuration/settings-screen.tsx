@@ -21,7 +21,7 @@ import type { MessageKey } from '@edms/i18n';
 
 import { useTranslate } from '../../app/providers';
 import type { ActionResult } from '../../lib/admin/action-result';
-import { AdminScreen } from '../admin-shared';
+import { AdminScreen, SWITCH_FIELD_LAYOUT } from '../admin-shared';
 import { requestSearchRebuild, resetSetting, updateSetting } from './actions';
 
 const GROUP_LABELS: Readonly<Record<string, MessageKey>> = {
@@ -300,7 +300,10 @@ function SettingRow({
 
       <div className="docs-setting-control mt-auto flex items-end gap-2">
         <div className="min-w-0 flex-1">
-          <Field label={known ? named : setting.key}>
+          <Field
+            label={known ? named : setting.key}
+            {...(setting.kind === 'boolean' && { className: SWITCH_FIELD_LAYOUT })}
+          >
             {setting.kind === 'boolean' ? (
               <Switch checked={enabled} onCheckedChange={setEnabled} disabled={busy} />
             ) : setting.kind === 'choice' ? (
