@@ -94,7 +94,7 @@ verify and HIGH/CRITICAL scan gate, plus the API or worker composition that call
 
 `OCR_DRIVER=TESSERACT_WASM` (since 25 Dec 2026) needs no such image: it runs Tesseract compiled to
 WebAssembly from the `tesseract.js` and `@tesseract.js-data/ara`/`eng` npm packages the lockfile
-pins, in a child process that inherits none of the API's environment, with a pixel cap checked
+pins, in a child process that inherits none of the API's environment, with a pixel cap (25 million) checked
 before the engine starts. The API image ships it; the hosted Docs runs it.
 
 ## 2. The order the migration runner enforces, and why it fails loudly

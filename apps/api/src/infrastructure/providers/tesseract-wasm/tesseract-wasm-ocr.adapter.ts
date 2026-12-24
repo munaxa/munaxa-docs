@@ -9,11 +9,11 @@ import { readImageSize } from './image-size';
 const READABLE = ['image/png', 'image/jpeg', 'image/tiff', 'image/bmp', 'image/webp', 'image/gif'];
 
 /**
- * The largest picture handed to the engine, in pixels. An A4 page scanned at 600 dpi is about
- * 35 million; the engine holds roughly 4 bytes a pixel while it works, so this keeps one reading
- * well inside the task's memory.
+ * The largest picture handed to the engine, in pixels: an A4 page scanned at 450 dpi, or A3 at
+ * 300 dpi, with room to spare. A 40-million-pixel page peaked near 800 MB in a test, so this
+ * keeps one reading to about half that, beside the API process in the same task.
  */
-export const MAX_OCR_PIXELS = 40_000_000;
+export const MAX_OCR_PIXELS = 25_000_000;
 
 /** Heap for the engine process, megabytes. The WebAssembly memory is separate and capped above. */
 const ENGINE_HEAP_MB = 256;
