@@ -70,6 +70,8 @@ import type { MfaEnrolmentRecord, MfaRepository } from '../application/mfa.ports
  * when its owner proves a code. `V2` is the deployment's own key.
  */
 const SealVersion = { V1: 'v1', V2: 'v2' } as const;
+/** AES-GCM tag size we write; a shorter stored tag is refused. */
+const AUTH_TAG_BYTES = 16;
 type SealVersionKey = (typeof SealVersion)[keyof typeof SealVersion];
 
 @Injectable()
@@ -313,12 +315,17 @@ export class PrismaMfaRepository implements MfaRepository {
     if (nonce === undefined || sealed === undefined || tag === undefined) {
       throw new Error('The stored authenticator secret is not in the sealed format.');
     }
+    const authTag = Buffer.from(tag, 'base64');
+    if (authTag.length !== AUTH_TAG_BYTES) {
+      throw new Error('The stored authenticator secret is not in the sealed format.');
+    }
     const decipher = createDecipheriv(
       'aes-256-gcm',
       this.keyFor(version),
       Buffer.from(nonce, 'base64'),
+      { authTagLength: AUTH_TAG_BYTES },
     );
-    decipher.setAuthTag(Buffer.from(tag, 'base64'));
+    decipher.setAuthTag(authTag);
     return Buffer.concat([
       decipher.update(Buffer.from(sealed, 'base64')),
       decipher.final(),

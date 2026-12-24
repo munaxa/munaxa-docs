@@ -1,7 +1,26 @@
 import { type NextRequest, NextResponse } from 'next/server';
 
+import {
+  EXTRA_ORIGINS_ENV,
+  extraOrigins,
+  freshNonce,
+  pageContentSecurityPolicy,
+} from './lib/content-security';
 import { ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE, TENANT_COOKIE } from './lib/session';
 import { CLIENT_ADDRESS_HEADER, refreshSession } from './lib/session-refresh';
+
+const CSP_HEADER = 'content-security-policy';
+
+/**
+ * Lets the request through with this request's Content-Security-Policy on it (so Next.js nonces
+ * its own scripts) and on the answer (so the browser enforces it).
+ */
+function pass(headers: Headers, policy: string): NextResponse {
+  headers.set(CSP_HEADER, policy);
+  const response = NextResponse.next({ request: { headers } });
+  response.headers.set(CSP_HEADER, policy);
+  return response;
+}
 
 /** Mirrors `REQUEST_PATH_HEADER` in `lib/session-check.ts` (that module is server-only). */
 const REQUEST_PATH_HEADER = 'x-edms-request-path';
@@ -19,9 +38,14 @@ const PUBLIC_PATHS = ['/login', '/forgot-password', '/mfa', '/auth/federation/']
 
 export async function middleware(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
+  const policy = pageContentSecurityPolicy({
+    nonce: freshNonce(),
+    production: process.env.NODE_ENV === 'production',
+    origins: extraOrigins(process.env[EXTRA_ORIGINS_ENV]),
+  });
 
   if (PUBLIC_PATHS.some((path) => pathname.startsWith(path))) {
-    return NextResponse.next();
+    return pass(new Headers(request.headers), policy);
   }
 
   if (!request.cookies.get(ACCESS_TOKEN_COOKIE)) {
@@ -39,7 +63,7 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
       if (renewed) {
         request.cookies.set(ACCESS_TOKEN_COOKIE, renewed.accessToken);
         request.cookies.set(REFRESH_TOKEN_COOKIE, renewed.refreshToken);
-        const response = NextResponse.next({ request: { headers: request.headers } });
+        const response = pass(request.headers, policy);
         const shared = {
           httpOnly: true,
           secure: process.env.NODE_ENV === 'production',
@@ -76,7 +100,7 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
   // overwritten.
   const forwarded = new Headers(request.headers);
   forwarded.set(REQUEST_PATH_HEADER, `${pathname}${request.nextUrl.search}`);
-  return NextResponse.next({ request: { headers: forwarded } });
+  return pass(forwarded, policy);
 }
 
 export const config = {

@@ -307,6 +307,9 @@ export async function startServers(fixture: Fixture, extraEnv: ExtraEnv = {}): P
       ...process.env,
       PORT: String(WEB_PORT),
       PASSWORD_SIGN_IN: process.env.PASSWORD_SIGN_IN ?? 'enabled',
+      // Uploads go from the browser straight to the API's local transfer route (another origin
+      // here), so the page's Content-Security-Policy has to allow it, as it allows S3 in the cloud.
+      CONTENT_SECURITY_EXTRA_ORIGINS: `http://localhost:${String(API_PORT)} http://127.0.0.1:${String(API_PORT)}`,
     },
     detached: true,
     stdio: ['ignore', 'pipe', 'pipe'],
