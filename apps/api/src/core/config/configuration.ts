@@ -362,7 +362,12 @@ export const configSchema = z
      * as it did, and a production deployment states the key it is willing to be held to.
      */
     MFA_TOTP_SEALING_KEY: z.string().min(32).optional(),
-    OCR_DRIVER: z.enum(['NONE', 'TESSERACT', 'HOSTED']).default('NONE'),
+    /**
+     * `TESSERACT` runs the system binary below; `TESSERACT_WASM` runs the same engine compiled to
+     * WebAssembly from the pinned npm packages, in its own process, with no system package
+     * (`tesseract-wasm-ocr.adapter.ts`). It reads the languages its data packages ship: `ara`, `eng`.
+     */
+    OCR_DRIVER: z.enum(['NONE', 'TESSERACT', 'TESSERACT_WASM', 'HOSTED']).default('NONE'),
     /** Where the `TESSERACT` driver finds its binary. A path, so an installer can pin one. */
     OCR_TESSERACT_PATH: z.string().default('tesseract'),
     /** The languages the engine is asked to read, in its own syntax. */

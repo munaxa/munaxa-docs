@@ -92,6 +92,11 @@ runtime: they installed the binaries into an image that never called them. A dep
 an engine needs a separate image target, built on the same pinned Alpine base and passing the same
 verify and HIGH/CRITICAL scan gate, plus the API or worker composition that calls it.
 
+`OCR_DRIVER=TESSERACT_WASM` (since 25 Dec 2026) needs no such image: it runs Tesseract compiled to
+WebAssembly from the `tesseract.js` and `@tesseract.js-data/ara`/`eng` npm packages the lockfile
+pins, in a child process that inherits none of the API's environment, with a pixel cap (25 million) checked
+before the engine starts. The API image ships it; the hosted Docs runs it.
+
 ## 2. The order the migration runner enforces, and why it fails loudly
 
 `scripts/migrate-tenants.mjs` applies, per tenant, in this order: the per-database grants, the

@@ -29,6 +29,7 @@ import { IcapAntivirusAdapter } from './providers/icap/icap-antivirus.adapter';
 import { ResendMailAdapter } from './providers/resend-mail.adapter';
 import { SmtpMailAdapter } from './providers/smtp/smtp-mail.adapter';
 import { TesseractOcrAdapter } from './providers/tesseract-ocr.adapter';
+import { TesseractWasmOcrAdapter } from './providers/tesseract-wasm/tesseract-wasm-ocr.adapter';
 import {
   UnconfiguredAntivirusAdapter,
   UnconfiguredNotificationAdapter,
@@ -201,8 +202,12 @@ function ocrAdapterFor(config: AppConfig): OcrPort {
   switch (config.providers.ocr) {
     case 'TESSERACT':
       return new TesseractOcrAdapter(config.ocr.tesseractPath);
+    case 'TESSERACT_WASM':
+      return new TesseractWasmOcrAdapter();
     case 'HOSTED':
-      throw new Error('OCR_DRIVER=HOSTED has no adapter yet; use TESSERACT or NONE.');
+      throw new Error(
+        'OCR_DRIVER=HOSTED has no adapter yet; use TESSERACT, TESSERACT_WASM or NONE.',
+      );
     case 'NONE':
     default:
       return new UnconfiguredOcrAdapter();

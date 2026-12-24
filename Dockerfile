@@ -36,6 +36,10 @@
 # The API image has neither, and refuses honestly if configured for them. An image that carries an
 # engine is a separate, scanned target to design when a deployment needs one (docs/operations/
 # deployment.md).
+#
+# Scanned text is read without the system package since 25 Dec 2026: `OCR_DRIVER=TESSERACT_WASM`
+# runs Tesseract compiled to WebAssembly from the npm packages the lockfile pins
+# (`tesseract-wasm-ocr.adapter.ts`), in its own process, so the API image carries it as it is.
 
 # --- Base images ---------------------------------------------------------------------------------
 #
