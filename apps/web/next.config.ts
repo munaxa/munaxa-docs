@@ -3,7 +3,8 @@ import type { NextConfig } from 'next';
 /**
  * The security headers the browser enforces for the workspace.
  *
- * `frame-ancestors 'none'` and a nonce-based script policy are the two that matter: user
+ * `frame-ancestors 'none'` and a nonce-based script policy are the two that matter (the policy
+ * itself is set per request by `src/middleware.ts`, because its nonce changes every time): user
  * content is served from a separate origin so it can never inherit application privileges,
  * and no inline script means an injected `<script>` cannot run
  * (`docs/architecture/17-security-architecture.md` §6).
