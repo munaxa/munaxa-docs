@@ -16,7 +16,9 @@ const READABLE = ['image/png', 'image/jpeg', 'image/tiff', 'image/bmp', 'image/w
  *
  * A subprocess rather than a WASM build, deliberately: the WASM distributions fetch their
  * engine and language data from a CDN at runtime, which is exactly what an air-gapped
- * deployment cannot do, while a system package is something an installer pins. The binary's
+ * deployment cannot do, while a system package is something an installer pins.
+ * (`OCR_DRIVER=TESSERACT_WASM`, since 25 Dec 2026, is the WASM build without the CDN: its engine
+ * and language data are npm packages the lockfile pins — `tesseract-wasm/`.) The binary's
  * path and languages are configuration (`OCR_TESSERACT_PATH`, `OCR_LANGUAGES`, default
  * `ara+eng`), the process is killed at the caller's wall-clock budget, and it inherits nothing
  * but a PATH — no database URL, no storage secret, the same posture as the office converter.
@@ -103,7 +105,7 @@ export class TesseractOcrAdapter implements OcrPort {
  * paragraph boundaries come from the level column, so the extracted text keeps the shape a
  * paragraph diff can work with.
  */
-function parseTsv(tsv: string, maxTextBytes: number): { text: string; confidence: number } {
+export function parseTsv(tsv: string, maxTextBytes: number): { text: string; confidence: number } {
   const pieces: string[] = [];
   const confidences: number[] = [];
   let bytes = 0;

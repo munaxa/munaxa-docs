@@ -321,7 +321,8 @@ Every other variable in `.env.example` has a documented default and may be left 
 tuning of pools, timeouts, preview caps, rate limits, OCR, office conversion, search, audit batches and
 reporting limits. `OCR_DRIVER=TESSERACT` and `OFFICE_DRIVER=LIBREOFFICE` need those binaries **in the
 API image**, which does not carry them. Leave both `NONE` unless you build an image that does:
-degraded, not misconfigured, per `.env.example`.
+degraded, not misconfigured, per `.env.example`. `OCR_DRIVER=TESSERACT_WASM` needs nothing in the
+image and reads Arabic and English scans with the API image as it is.
 
 ### 5.2 Web
 
