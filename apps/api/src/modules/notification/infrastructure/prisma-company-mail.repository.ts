@@ -15,6 +15,8 @@ import type {
 
 /** The format version written in front of every sealed value, so a key rotation stays readable. */
 const SEAL_VERSION = 'm1';
+/** AES-GCM tag size we write; a shorter stored tag is refused. */
+const AUTH_TAG_BYTES = 16;
 
 /**
  * `company_mail_server` — one row per tenant at most (Settings > Company email, 20 Dec 2026).
@@ -308,9 +310,15 @@ export class PrismaCompanyMailServerRepository implements CompanyMailServerRepos
     ) {
       throw new Error('The stored mail server secret is not in the sealed format.');
     }
-    const decipher = createDecipheriv('aes-256-gcm', this.key, Buffer.from(nonce, 'base64'));
+    const authTag = Buffer.from(tag, 'base64');
+    if (authTag.length !== AUTH_TAG_BYTES) {
+      throw new Error('The stored mail server secret is not in the sealed format.');
+    }
+    const decipher = createDecipheriv('aes-256-gcm', this.key, Buffer.from(nonce, 'base64'), {
+      authTagLength: AUTH_TAG_BYTES,
+    });
     decipher.setAAD(Buffer.from(`company-mail:${tenantId}`, 'utf8'));
-    decipher.setAuthTag(Buffer.from(tag, 'base64'));
+    decipher.setAuthTag(authTag);
     return Buffer.concat([
       decipher.update(Buffer.from(sealed, 'base64')),
       decipher.final(),
