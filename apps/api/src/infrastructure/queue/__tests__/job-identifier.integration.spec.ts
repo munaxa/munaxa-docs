@@ -72,7 +72,7 @@ beforeAll(async () => {
   const clock = { now: () => new Date(), timestamp: () => Date.now() } as unknown as ClockPort;
 
   adapter = new BullMqQueueAdapter(config, logger, metrics, clock);
-  inspector = new Queue(LANE, { connection: { url: REDIS_URL } as never });
+  inspector = new Queue(LANE, { connection: { url: REDIS_URL } });
   await inspector.obliterate({ force: true }).catch(() => undefined);
 });
 
