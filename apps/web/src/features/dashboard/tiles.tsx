@@ -3,7 +3,7 @@
 import type { Route } from 'next';
 import type { ReactNode } from 'react';
 
-import { Card, CardContent, CardHeader, CardTitle, EmptyState } from '@munaxa/ui';
+import { Card, CardContent, CardHeader, CardTitle, CountUp, EmptyState } from '@munaxa/ui';
 
 import type { BreakdownTile, CountTile, TileState } from '@edms/contracts';
 import type { MessageKey } from '@edms/i18n';
@@ -55,7 +55,8 @@ export function CountStat({
   const translate = useTranslate();
   const note = tileNote(tile.state, translate);
 
-  const value = tile.count === null ? '—' : tile.count.toLocaleString();
+  // The kit's CountUp rolls the figure into place (owner, 31 Dec 2026: NumberFlow in the kit).
+  const value = tile.count === null ? '—' : <CountUp value={tile.count} />;
   const hint = note ?? (hintKey === undefined ? undefined : translate(hintKey));
 
   /*
