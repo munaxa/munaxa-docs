@@ -2,7 +2,7 @@
   "name": "munaxa-docs",
   "version": "0.1.0",
   "private": true,
-  "description": "Munaxa Docs \u2014 an independent Munaxa product repository. Consumes the shared design system from @munaxa/*.",
+  "description": "Munaxa Docs — an independent Munaxa product repository. Consumes the shared design system from @munaxa/*.",
   "license": "UNLICENSED",
   "packageManager": "pnpm@10.33.0",
   "engines": {
@@ -57,7 +57,8 @@
       "cross-spawn": "^7.1.2",
       "parse5": "^8.1.1",
       "semver@7": "^7.8.6",
-      "semver@6": "^6.3.2"
+      "semver@6": "^6.3.2",
+      "js-yaml@^4": "^4.3.3"
     }
   },
   "prisma": {
